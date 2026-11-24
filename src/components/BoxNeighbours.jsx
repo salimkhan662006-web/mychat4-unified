@@ -7,6 +7,7 @@ import { useState, useMemo } from "react";
 import { ChevronRight } from "lucide-react";
 import { aiLinkType, AI_TYPE_COLORS, AI_TYPE_NAMES } from "./lineKinds";
 import { groupColor, patternText } from "./groupKinds";
+import ProposalList from "./ProposalList";
 import Icon from "./Icon";
 
 export default function BoxNeighbours({
@@ -18,6 +19,13 @@ export default function BoxNeighbours({
   onPromoteLine,
   onPromoteGroup,
   onDeleteGroup,
+  proposals = [],
+  groupLimits,
+  suggesting,
+  busyProposalId,
+  onSuggest,
+  onApproveProposal,
+  onDismissProposal,
   onRescan,
   scanning,
 }) {
@@ -60,7 +68,7 @@ export default function BoxNeighbours({
     return (
       <span
         key={g.id}
-        className={`bx-gchip ${ai ? "ai" : ""} ${openGroupId === g.id ? "open" : ""}`}
+        className={`bx-gchip ${ai ? "ai" : ""} ${g.kind === "f" ? "f" : ""} ${openGroupId === g.id ? "open" : ""}`}
         style={{ "--gc": groupColor(g.id) }}
         onClick={() => setOpenGroupId(openGroupId === g.id ? null : g.id)}
       >
@@ -73,12 +81,41 @@ export default function BoxNeighbours({
 
   return (
     <div className="bx-nb">
-      {onRescan && (
+      {(onRescan || onSuggest) && (
         <div className="bx-scan-row">
-          <button className="bx-btn ghost small" disabled={scanning} onClick={onRescan}>
-            {scanning ? "Scanning…" : "Re-scan files"}
-          </button>
+          {onRescan && (
+            <button className="bx-btn ghost small" disabled={scanning} onClick={onRescan}>
+              {scanning ? "Scanning…" : "Re-scan files"}
+            </button>
+          )}
+          {onSuggest && (
+            <button
+              className="bx-btn ghost small"
+              disabled={
+                suggesting ||
+                files.length < (groupLimits?.min_suggest_files ?? 4) ||
+                proposals.length >= (groupLimits?.max_proposals ?? 3)
+              }
+              onClick={onSuggest}
+            >
+              {suggesting ? "Thinking…" : "Suggest groups"}
+            </button>
+          )}
         </div>
+      )}
+
+      {proposals.length > 0 && (
+        <>
+          <div className="bx-section-label">Proposed by AI ({proposals.length})</div>
+          <ProposalList
+            proposals={proposals}
+            files={files}
+            limits={groupLimits}
+            busyId={busyProposalId}
+            onApprove={onApproveProposal}
+            onDismiss={onDismissProposal}
+          />
+        </>
       )}
 
       <select className="bx-select" value={focus.id} onChange={(e) => setFocusId(e.target.value)}>

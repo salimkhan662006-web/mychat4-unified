@@ -18,6 +18,9 @@ import {
   deleteBoxGroup,
   promoteBoxGroup,
   renameBoxGroup,
+  suggestBoxGroups,
+  approveBoxGroup,
+  editBoxGroupFiles,
 } from "../api";
 
 export default function BoxGraphView({ boxId, title, onBack, onError }) {
@@ -25,6 +28,10 @@ export default function BoxGraphView({ boxId, title, onBack, onError }) {
   const [files, setFiles] = useState([]);
   const [lines, setLines] = useState([]);
   const [groups, setGroups] = useState([]);
+  const [proposals, setProposals] = useState([]); // groups the AI proposed; nothing is real until approved
+  const [groupLimits, setGroupLimits] = useState(null);
+  const [suggesting, setSuggesting] = useState(false);
+  const [busyProposalId, setBusyProposalId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState({ text: "", info: false });
   const [scanning, setScanning] = useState(false);
@@ -39,6 +46,8 @@ export default function BoxGraphView({ boxId, title, onBack, onError }) {
         setFiles(f.files || []);
         setLines(l.lines || []);
         setGroups(g ? g.groups || [] : []);
+        setProposals(g ? g.proposals || [] : []);
+        setGroupLimits(g ? g.limits || null : null);
       })
       .catch((err) => {
         if (!cancelled) onError(err.message);
@@ -126,6 +135,76 @@ export default function BoxGraphView({ boxId, title, onBack, onError }) {
     }
   }
 
+  async function reloadGroups() {
+    const g = await listBoxGroups(boxId);
+    setGroups(g.groups || []);
+    setProposals(g.proposals || []);
+    setGroupLimits(g.limits || null);
+  }
+
+  async function handleSuggest() {
+    if (suggesting) return;
+    say("");
+    setSuggesting(true);
+    try {
+      const r = await suggestBoxGroups(boxId);
+      await reloadGroups();
+      const n = (r.proposals || []).length;
+      say(
+        n
+          ? `${n} proposal${n === 1 ? "" : "s"} waiting for your approval. Open Proposals to review.`
+          : "Nothing worth proposing right now.",
+        true
+      );
+    } catch (err) {
+      say(err.message);
+    } finally {
+      setSuggesting(false);
+    }
+  }
+
+  // Resolves to true when it worked, so an open editor knows whether to close.
+  async function handleApproveProposal(id, updates) {
+    say("");
+    setBusyProposalId(id);
+    try {
+      await approveBoxGroup(boxId, id, updates || {});
+      await reloadGroups();
+      say("Approved. It is now one of your groups.", true);
+      return true;
+    } catch (err) {
+      say(err.message);
+      return false;
+    } finally {
+      setBusyProposalId(null);
+    }
+  }
+
+  async function handleDismissProposal(id) {
+    say("");
+    setBusyProposalId(id);
+    try {
+      await deleteBoxGroup(boxId, id);
+      setProposals((prev) => prev.filter((p) => p.id !== id));
+    } catch (err) {
+      say(err.message);
+    } finally {
+      setBusyProposalId(null);
+    }
+  }
+
+  async function handleEditGroupFiles(id, fileIds) {
+    say("");
+    try {
+      await editBoxGroupFiles(boxId, id, fileIds);
+      await reloadGroups();
+      return true;
+    } catch (err) {
+      say(err.message);
+      return false;
+    }
+  }
+
   async function handleRescan() {
     if (scanning) return;
     say("");
@@ -137,7 +216,10 @@ export default function BoxGraphView({ boxId, title, onBack, onError }) {
       } else {
         const [fresh, freshGroups] = await Promise.all([listBoxLines(boxId), listBoxGroups(boxId).catch(() => null)]);
         setLines(fresh.lines || []);
-        if (freshGroups) setGroups(freshGroups.groups || []);
+        if (freshGroups) {
+          setGroups(freshGroups.groups || []);
+          setProposals(freshGroups.proposals || []);
+        }
         say(
           r.added || r.removed || r.updated
             ? `AI lines: ${r.added || 0} added, ${r.removed || 0} removed.`
@@ -162,6 +244,14 @@ export default function BoxGraphView({ boxId, title, onBack, onError }) {
     onDeleteGroup: handleDeleteGroup,
     onPromoteGroup: handlePromoteGroup,
     onRenameGroup: handleRenameGroup,
+    onEditGroupFiles: handleEditGroupFiles,
+    proposals,
+    groupLimits,
+    suggesting,
+    busyProposalId,
+    onSuggest: handleSuggest,
+    onApproveProposal: handleApproveProposal,
+    onDismissProposal: handleDismissProposal,
     onRescan: handleRescan,
     scanning,
   };

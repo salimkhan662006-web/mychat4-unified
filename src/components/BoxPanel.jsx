@@ -18,6 +18,7 @@ import {
   updateBoxNote,
   deleteBoxNote,
   listConversations,
+  listBoxGroups,
 } from "../api";
 
 const MAX_BOXES = 10;
@@ -80,6 +81,7 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
   const [chatDraft, setChatDraft] = useState("");
   const [recent, setRecent] = useState([]); // chats that used this workforce
   const [graphOpen, setGraphOpen] = useState(false); // full-page graph view
+  const [waiting, setWaiting] = useState(0); // AI group proposals waiting for approval in the open workforce
 
   useEffect(() => {
     if (open) {
@@ -110,6 +112,7 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
     setOpenBoxId(id);
     setDetail(null);
     setRecent([]);
+    setWaiting(0);
     setCards({});
     setChatDraft("");
     setError("");
@@ -131,6 +134,10 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
     listConversations()
       .then((all) => setRecent((all || []).filter((c) => c.box_id === id).slice(0, 8)))
       .catch((err) => console.warn("Recent chats unavailable (non-fatal):", err.message));
+    // Also a nice-to-have: how many group proposals are waiting (shown on the Lines card).
+    listBoxGroups(id)
+      .then((g) => setWaiting((g.proposals || []).length))
+      .catch(() => setWaiting(0));
   }
 
   function backToList() {
@@ -499,11 +506,21 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
 
                 <Card
                   title="Lines"
-                  sub="Connect files, and see groups of files with similar names"
+                  sub={
+                    waiting > 0
+                      ? `${waiting} group proposal${waiting === 1 ? "" : "s"} waiting for your approval`
+                      : "Connect files, and group them by name or by hand"
+                  }
                   open={!!cards.lines}
                   onToggle={() => toggleCard("lines")}
                 >
-                  <BoxLines boxId={detail.box.id} version={filesVersion} onError={setError} onOpenGraph={() => setGraphOpen(true)} />
+                  <BoxLines
+                    boxId={detail.box.id}
+                    version={filesVersion}
+                    onError={setError}
+                    onOpenGraph={() => setGraphOpen(true)}
+                    onProposalsChange={setWaiting}
+                  />
                 </Card>
 
                 <div className="bx-danger-zone">

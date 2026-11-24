@@ -13,6 +13,8 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { aiLinkType, aiColorNumber, AI_TYPE_COLORS, AI_TYPE_NAMES } from "./lineKinds";
 import { groupColor, groupColorNumber, patternText } from "./groupKinds";
+import ProposalList from "./ProposalList";
+import FilePicker from "./FilePicker";
 import Icon from "./Icon";
 
 // ---- Look and feel: change values here only ----
@@ -29,6 +31,8 @@ const THEME = {
   aiAlpha: 0.42,          // AI lines are a little dimmer than yours
   aiDash: 7,              // dash and gap length of AI lines, in screen pixels
   aiGap: 5,
+  dotDash: 2,             // hand-picked groups: a dotted edge
+  dotGap: 4,
   aiStrength: 0.25,       // AI lines pull files together less than yours (0.5)
   labelColor: 0xe0d0cc,
   labelSize: 12,
@@ -111,11 +115,20 @@ export default function BoxGraph({
   onDeleteGroup,
   onPromoteGroup,
   onRenameGroup,
+  onEditGroupFiles,
+  proposals = [],
+  groupLimits,
+  suggesting,
+  busyProposalId,
+  onSuggest,
+  onApproveProposal,
+  onDismissProposal,
   onRescan,
   scanning,
 }) {
   const hostRef = useRef(null);
   const menuRef = useRef(null);
+  const propRef = useRef(null);
   const [selectedId, setSelectedId] = useState(null);
   const [selectedGroupId, setSelectedGroupId] = useState(null);
   const [drawMode, setDrawMode] = useState(false);
@@ -123,6 +136,9 @@ export default function BoxGraph({
   const [menuOpen, setMenuOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [renameDraft, setRenameDraft] = useState("");
+  const [proposalsOpen, setProposalsOpen] = useState(false); // the Proposals panel
+  const [editingFiles, setEditingFiles] = useState(false); // changing the files of a hand-picked group
+  const [filesDraft, setFilesDraft] = useState(() => new Set());
   const S = useRef({ setData: null, fit: null, select: null, cb: {}, drawMode: false, data: { files, lines } }).current;
   S.data = { files, lines };
   S.groups = groups;
@@ -139,7 +155,9 @@ export default function BoxGraph({
     let cleanup = () => {};
 
     (async () => {
-      const [pixi, d3] = await Promise.all([import("pixi.js"), import("d3-force")]);
+      // "pixi.js/unsafe-eval" must load BEFORE the renderer starts: without it Pixi tests new Function(),
+      // which our Content-Security-Policy (no unsafe-eval) blocks, and the graph never appears.
+      const [pixi, d3] = await Promise.all([import("pixi.js"), import("d3-force"), import("pixi.js/unsafe-eval")]);
       if (disposed) return;
 
       const app = new pixi.Application();
@@ -198,6 +216,7 @@ export default function BoxGraph({
       let selectedGroupId = null;
       let hoverLineId = null;
       let hoverGroup = null;
+      let proposalHover = null; // files of a proposal the pointer is on in the Proposals panel
       let groupList = []; // visible groups: { id, ai, color, nodes, ids, label }
       let nodeById = new Map();
       let userMoved = false;
@@ -263,6 +282,7 @@ export default function BoxGraph({
       }
 
       function hoverGroupSet() {
+        if (proposalHover) return proposalHover;
         if (!hoverGroup) return null;
         const gr = groupList.find((x) => x.id === hoverGroup);
         return gr ? gr.ids : null;
@@ -299,7 +319,7 @@ export default function BoxGraph({
             selectGroup(selectedGroupId === g.id ? null : g.id);
           });
           hullLabelLayer.addChild(t);
-          groupList.push({ id: g.id, ai: g.created_by === "a", color, nodes: members, ids: new Set(members.map((m) => m.id)), label: t });
+          groupList.push({ id: g.id, ai: g.created_by === "a", f: g.kind === "f", color, nodes: members, ids: new Set(members.map((m) => m.id)), label: t });
         });
         if (selectedGroupId && !groupList.some((x) => x.id === selectedGroupId)) selectGroup(null);
       }
@@ -324,11 +344,14 @@ export default function BoxGraph({
           const flat = hull.flat();
           hullG.poly(flat, true).fill({ color: gr.color, alpha: sel ? THEME.hullFillSel : THEME.hullFill });
           const stroke = { width: sel ? w * 2.2 : w * 1.2, color: gr.color, alpha: sel ? 1 : THEME.hullStroke };
-          if (gr.ai) {
+          if (gr.ai || gr.f) {
+            // dashed edge = found by the AI, dotted edge = hand-picked
+            const d = gr.f ? THEME.dotDash / view.k : dash;
+            const gp = gr.f ? THEME.dotGap / view.k : gap;
             for (let i = 0; i < hull.length; i++) {
               const a = hull[i];
               const b = hull[(i + 1) % hull.length];
-              pathDashed(hullG, a[0], a[1], b[0], b[1], dash, gap);
+              pathDashed(hullG, a[0], a[1], b[0], b[1], d, gp);
             }
             hullG.stroke(stroke);
           } else {
@@ -672,6 +695,10 @@ export default function BoxGraph({
       S.setData = setData;
       S.select = select;
       S.selectGroup = selectGroup;
+      S.hoverFiles = (ids) => {
+        proposalHover = ids && ids.length ? new Set(ids) : null;
+        refreshFocus();
+      };
       S.applyGroups = () => {
         buildGroups();
         render();
@@ -693,6 +720,7 @@ export default function BoxGraph({
         S.select = null;
         S.selectGroup = null;
         S.applyGroups = null;
+        S.hoverFiles = null;
         app.destroy(true, { children: true });
       };
     })().catch((err) => console.warn("Graph view failed to start:", err));
@@ -720,7 +748,26 @@ export default function BoxGraph({
 
   useEffect(() => {
     setRenaming(false);
+    setEditingFiles(false);
   }, [selectedGroupId]);
+
+  // The Proposals panel closes when you click anywhere else, or when no proposal is left.
+  // Closing it also stops lighting up the files of a proposal.
+  useEffect(() => {
+    if (!proposalsOpen) {
+      if (S.hoverFiles) S.hoverFiles(null);
+      return;
+    }
+    function onOutside(e) {
+      if (propRef.current && !propRef.current.contains(e.target)) setProposalsOpen(false);
+    }
+    document.addEventListener("pointerdown", onOutside);
+    return () => document.removeEventListener("pointerdown", onOutside);
+  }, [proposalsOpen]);
+
+  useEffect(() => {
+    if (proposals.length === 0) setProposalsOpen(false);
+  }, [proposals.length]);
 
   // The Groups menu closes when you click anywhere else.
   useEffect(() => {
@@ -748,6 +795,17 @@ export default function BoxGraph({
   const selType = selAi ? aiLinkType(sel.label) : null;
   const selGroup = !sel && selectedGroupId ? groups.find((g) => g.id === selectedGroupId) : null;
   const selGroupAi = !!selGroup && selGroup.created_by === "a";
+  const minSuggest = groupLimits?.min_suggest_files ?? 4;
+  const maxProposals = groupLimits?.max_proposals ?? 3;
+  const minF = groupLimits?.min_f_group_files ?? 2;
+  const maxFiles = groupLimits?.max_files_per_group ?? 20;
+  const suggestDisabled = suggesting || files.length < minSuggest || proposals.length >= maxProposals;
+  const suggestTitle =
+    files.length < minSuggest
+      ? `Add at least ${minSuggest} files first`
+      : proposals.length >= maxProposals
+      ? "Approve or dismiss a waiting proposal first"
+      : "Ask the AI to propose groups of files that belong together";
 
   async function saveRename() {
     const name = renameDraft.trim();
@@ -765,6 +823,35 @@ export default function BoxGraph({
           {aiCount > 0 ? ` · ${aiCount} AI` : ""}
           {groups.length > 0 ? ` · ${groups.length} group${groups.length === 1 ? "" : "s"}` : ""}
         </span>
+        {onSuggest && (
+          <button className="bx-btn small ghost" disabled={suggestDisabled} title={suggestTitle} onClick={onSuggest}>
+            {suggesting ? "Thinking…" : "Suggest groups"}
+          </button>
+        )}
+        {proposals.length > 0 && (
+          <div className="bx-groups-wrap" ref={propRef}>
+            <button
+              className={`bx-btn small ${proposalsOpen ? "primary" : "ghost"}`}
+              onClick={() => setProposalsOpen((v) => !v)}
+              title="Groups the AI proposed. Nothing changes until you approve one."
+            >
+              Proposals <span className="bx-count-badge">{proposals.length}</span>
+            </button>
+            {proposalsOpen && (
+              <div className="bx-prop-panel">
+                <ProposalList
+                  proposals={proposals}
+                  files={files}
+                  limits={groupLimits}
+                  busyId={busyProposalId}
+                  onApprove={onApproveProposal}
+                  onDismiss={onDismissProposal}
+                  onHover={(ids) => S.hoverFiles && S.hoverFiles(ids)}
+                />
+              </div>
+            )}
+          </div>
+        )}
         {groups.length > 0 && (
           <div className="bx-groups-wrap" ref={menuRef}>
             <button
@@ -852,7 +939,25 @@ export default function BoxGraph({
             )}{" "}
             {patternText(selGroup)} · {selGroup.files.length} file{selGroup.files.length === 1 ? "" : "s"}
           </div>
-          {renaming ? (
+          {editingFiles ? (
+            <>
+              <FilePicker files={files} selected={filesDraft} onChange={setFilesDraft} max={maxFiles} />
+              <div className="bx-row-meta">{filesDraft.size} selected (needs {minF} to {maxFiles})</div>
+              <div className="bx-save-row" style={{ marginTop: 8 }}>
+                <button
+                  className="bx-btn primary small"
+                  disabled={filesDraft.size < minF || filesDraft.size > maxFiles}
+                  onClick={async () => {
+                    const ok = await onEditGroupFiles(selGroup.id, [...filesDraft]);
+                    if (ok) setEditingFiles(false);
+                  }}
+                >
+                  Save files
+                </button>
+                <button className="bx-btn ghost small" onClick={() => setEditingFiles(false)}>Cancel</button>
+              </div>
+            </>
+          ) : renaming ? (
             <>
               <input
                 className="bx-input"
@@ -884,6 +989,17 @@ export default function BoxGraph({
                   Rename
                 </button>
               )}
+              {selGroup.kind === "f" && onEditGroupFiles && (
+                <button
+                  className="bx-btn ghost small"
+                  onClick={() => {
+                    setFilesDraft(new Set(selGroup.files.map((f) => f.id)));
+                    setEditingFiles(true);
+                  }}
+                >
+                  Edit files
+                </button>
+              )}
               <button className="bx-btn danger small" onClick={() => onDeleteGroup && onDeleteGroup(selGroup.id)}>Delete group</button>
               <button className="bx-btn ghost small" onClick={() => S.selectGroup && S.selectGroup(null)}>Close</button>
             </div>
@@ -894,7 +1010,7 @@ export default function BoxGraph({
       <div className="bx-graph-hint">
         {drawMode
           ? "Drag from one file onto another to link them · Esc to stop"
-          : "Scroll to zoom · drag background to pan · drag a file to move it · click a line or a group name to select it · Shift-drag draws a line · dashed = found by the AI"}
+          : "Scroll to zoom · drag background to pan · drag a file to move it · click a line or a group name to select it · Shift-drag draws a line · dashed = found by the AI · dotted group edge = hand-picked"}
       </div>
     </div>
   );

@@ -16,13 +16,19 @@ import {
   createBoxGroup,
   deleteBoxGroup,
   promoteBoxGroup,
+  suggestBoxGroups,
+  createHandPickedGroup,
+  approveBoxGroup,
+  editBoxGroupFiles,
 } from "../api";
 import { useIsMobile } from "../useIsMobile";
 import { aiLinkType, AI_TYPE_COLORS, AI_TYPE_NAMES } from "./lineKinds";
 import { PATTERN_KINDS, groupColor, patternText } from "./groupKinds";
+import FilePicker from "./FilePicker";
+import ProposalList from "./ProposalList";
 import Icon from "./Icon";
 
-export default function BoxLines({ boxId, version, onError, onOpenGraph }) {
+export default function BoxLines({ boxId, version, onError, onOpenGraph, onProposalsChange }) {
   const [files, setFiles] = useState([]);
   const [lines, setLines] = useState([]);
   const [limits, setLimits] = useState(null);
@@ -40,6 +46,16 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph }) {
   const [gWord, setGWord] = useState("");
   const [gName, setGName] = useState("");
   const [gBusy, setGBusy] = useState(false);
+  const [proposals, setProposals] = useState([]); // groups the AI proposed; nothing is real until approved
+  const [gLoaded, setGLoaded] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
+  const [busyId, setBusyId] = useState(null);
+  const [pickOpen, setPickOpen] = useState(false); // the hand-pick form
+  const [hpName, setHpName] = useState("");
+  const [hpIds, setHpIds] = useState(() => new Set());
+  const [hpBusy, setHpBusy] = useState(false);
+  const [editFilesId, setEditFilesId] = useState(null); // hand-picked group whose files are being changed
+  const [editFilesIds, setEditFilesIds] = useState(() => new Set());
   const isMobile = useIsMobile();
   const seq = useRef(0); // ignores answers from a load that has been replaced by a newer one
   const firstVersion = useRef(version);
@@ -61,7 +77,9 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph }) {
       setLimits(l.limits || null);
       if (g) {
         setGroups(g.groups || []);
+        setProposals(g.proposals || []);
         setGLimits(g.limits || null);
+        setGLoaded(true);
       }
       // forget a choice whose file no longer exists
       setAId((cur) => (fileList.some((x) => x.id === cur) ? cur : ""));
@@ -146,11 +164,31 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph }) {
     }
   }
 
-  const userGroups = groups.filter((g) => g.created_by !== "a");
-  const aiGroups = groups.filter((g) => g.created_by === "a");
+  // Tell the Workforce page how many proposals are waiting (its Lines card shows it).
+  useEffect(() => {
+    if (gLoaded && onProposalsChange) onProposalsChange(proposals.length);
+  }, [proposals, gLoaded]);
+
+  const userGroups = groups.filter((g) => g.kind !== "f" && g.created_by !== "a");
+  const aiGroups = groups.filter((g) => g.kind !== "f" && g.created_by === "a");
+  const fGroups = groups.filter((g) => g.kind === "f");
   const maxGroups = gLimits?.max_groups ?? 12;
   const maxAiGroups = gLimits?.max_a_groups ?? 8;
+  const maxF = gLimits?.max_f_groups ?? 12;
+  const maxProposals = gLimits?.max_proposals ?? 3;
+  const minF = gLimits?.min_f_group_files ?? 2;
+  const maxFilesPerGroup = gLimits?.max_files_per_group ?? 20;
+  const minSuggest = gLimits?.min_suggest_files ?? 4;
   const groupsFull = userGroups.length >= maxGroups;
+  const fFull = fGroups.length >= maxF;
+  const suggestDisabled = suggesting || files.length < minSuggest || proposals.length >= maxProposals;
+  const suggestTitle =
+    files.length < minSuggest
+      ? `Add at least ${minSuggest} files first`
+      : proposals.length >= maxProposals
+      ? "Approve or dismiss a waiting proposal first"
+      : "Ask the AI to propose groups of files that belong together";
+  const canHandPick = hpIds.size >= minF && hpIds.size <= maxFilesPerGroup && !hpBusy && !fFull;
   const canCreateGroup = (gKind === "tests" || !!gWord.trim()) && !gBusy && !groupsFull;
   const kindInfo = PATTERN_KINDS.find((k) => k.id === gKind) || PATTERN_KINDS[0];
 
@@ -194,6 +232,94 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph }) {
       setGroups((prev) => prev.map((x) => (x.id === mine.id ? mine : x)));
     } catch (err) {
       onError(err.message);
+    }
+  }
+
+  async function handleSuggest() {
+    if (suggesting) return;
+    onError("");
+    setNote("");
+    setSuggesting(true);
+    try {
+      const r = await suggestBoxGroups(boxId);
+      await load(true);
+      const n = (r.proposals || []).length;
+      const parts = [n ? `${n} proposal${n === 1 ? "" : "s"} waiting for your approval.` : "Nothing worth proposing right now."];
+      if (r.skipped) parts.push(`${r.skipped} skipped because it looked sensitive.`);
+      setNote(parts.join(" "));
+    } catch (err) {
+      onError(err.message);
+    } finally {
+      setSuggesting(false);
+    }
+  }
+
+  // Resolves to true when it worked, so an open editor knows whether to close.
+  async function handleApprove(id, updates) {
+    onError("");
+    setBusyId(id);
+    try {
+      await approveBoxGroup(boxId, id, updates || {});
+      await load(true);
+      setNote("Approved. It is now one of your groups.");
+      return true;
+    } catch (err) {
+      onError(err.message);
+      return false;
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDismiss(id) {
+    onError("");
+    setBusyId(id);
+    try {
+      await deleteBoxGroup(boxId, id);
+      setProposals((prev) => prev.filter((p) => p.id !== id));
+    } catch (err) {
+      onError(err.message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleCreateHandPicked() {
+    if (!canHandPick) return;
+    onError("");
+    setHpBusy(true);
+    try {
+      const g = await createHandPickedGroup(boxId, [...hpIds], hpName.trim());
+      setGroups((prev) => [...prev, g]);
+      setHpIds(new Set());
+      setHpName("");
+      setPickOpen(false);
+      setExpanded(g.id);
+    } catch (err) {
+      onError(err.message);
+    } finally {
+      setHpBusy(false);
+    }
+  }
+
+  function startEditFiles(g) {
+    setExpanded(g.id);
+    setEditFilesId(g.id);
+    setEditFilesIds(new Set(g.files.map((f) => f.id)));
+  }
+
+  async function handleSaveFiles(g) {
+    onError("");
+    setBusyId(g.id);
+    try {
+      await editBoxGroupFiles(boxId, g.id, [...editFilesIds]);
+      await load(true);
+      setEditFilesId(null);
+      setNote("Files changed.");
+    } catch (err) {
+      onError(err.message);
+    } finally {
+      setBusyId(null);
     }
   }
 
@@ -349,21 +475,74 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph }) {
           <div className="bx-section-label">
             Groups{" "}
             <span className="bx-counter-inline">
-              {userGroups.length} / {maxGroups} yours · {aiGroups.length} / {maxAiGroups} AI
+              {userGroups.length} / {maxGroups} yours · {aiGroups.length} / {maxAiGroups} AI · {fGroups.length} / {maxF} hand-picked
             </span>
           </div>
           <div className="bx-hint">
-            A group collects files that share a name pattern: test files, names that start with the same word,
-            or the same extension. AI groups are found by reading your file names. Groups are for you to see;
-            the AI does not follow them in chat. Names are notes for you and are not sent to the AI.
+            A group collects files. Pattern groups (test files, names that start with the same word, or the same
+            extension) are found by reading your file names, or made by you. Hand-picked groups are made by ticking
+            files. Groups are for you to see; the AI does not follow them in chat. Group names go to an AI provider
+            only when you press Suggest groups.
           </div>
 
-          {groups.length === 0 && (
-            <div className="bx-muted">None yet. Add three or more files that share a pattern, or press Re-scan files.</div>
+          <div className="bx-scan-row">
+            <button className="bx-btn primary small" disabled={suggestDisabled} title={suggestTitle} onClick={handleSuggest}>
+              {suggesting ? "Thinking…" : "Suggest groups"}
+            </button>
+            <button className="bx-btn ghost small" onClick={() => setPickOpen((v) => !v)}>
+              {pickOpen ? "Close picker" : "Pick files by hand"}
+            </button>
+          </div>
+          <div className="bx-hint">
+            Suggest groups sends file names, the first few hundred characters of each file (never a part that holds a
+            secret or personal number), which files are connected and how, and your group names with their files to
+            an AI provider. Nothing becomes a group until you approve it.
+          </div>
+
+          {pickOpen && (
+            <div className="bx-line-form">
+              <input
+                className="bx-input"
+                style={{ marginBottom: 8 }}
+                placeholder="Name (optional, only for you)"
+                value={hpName}
+                maxLength={gLimits?.max_name_chars || 60}
+                onChange={(e) => setHpName(e.target.value)}
+              />
+              <FilePicker files={files} selected={hpIds} onChange={setHpIds} max={maxFilesPerGroup} />
+              <div className="bx-row-meta">{hpIds.size} selected (needs {minF} to {maxFilesPerGroup})</div>
+              <div className="bx-save-row" style={{ marginTop: 8 }}>
+                <button className="bx-btn primary" disabled={!canHandPick} onClick={handleCreateHandPicked}>
+                  {hpBusy ? "…" : "+ Add hand-picked group"}
+                </button>
+                {fFull && <span className="bx-counter-inline">Hand-picked group limit reached</span>}
+              </div>
+            </div>
+          )}
+
+          {proposals.length > 0 && (
+            <>
+              <div className="bx-section-label">
+                Waiting for your approval <span className="bx-counter-inline">{proposals.length} / {maxProposals}</span>
+              </div>
+              <ProposalList
+                proposals={proposals}
+                files={files}
+                limits={gLimits}
+                busyId={busyId}
+                onApprove={handleApprove}
+                onDismiss={handleDismiss}
+              />
+            </>
+          )}
+
+          {groups.length === 0 && proposals.length === 0 && (
+            <div className="bx-muted">None yet. Add three or more files that share a pattern, press Re-scan files, or press Suggest groups.</div>
           )}
 
           {groups.map((g) => {
             const ai = g.created_by === "a";
+            const isF = g.kind === "f";
             const color = groupColor(g.id);
             const open = expanded === g.id;
             return (
@@ -380,6 +559,17 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph }) {
                     <span className="bx-badge ai" style={{ "--ai": color }} title="Found by reading your file names">AI</span>
                   ) : (
                     <span className="bx-badge">You</span>
+                  )}
+                  {isF && (
+                    <span
+                      className="bx-link"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        startEditFiles(g);
+                      }}
+                    >
+                      Edit files
+                    </span>
                   )}
                   {ai && (
                     <span
@@ -406,9 +596,25 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph }) {
                 {open && (
                   <div className="bx-group-files">
                     {g.files.length === 0 && <div className="bx-group-file">No files match any more.</div>}
-                    {g.files.map((f) => (
+                    {editFilesId !== g.id && g.files.map((f) => (
                       <div key={f.id} className="bx-group-file">{f.filename}</div>
                     ))}
+                    {editFilesId === g.id && (
+                      <>
+                        <FilePicker files={files} selected={editFilesIds} onChange={setEditFilesIds} max={maxFilesPerGroup} />
+                        <div className="bx-row-meta">{editFilesIds.size} selected (needs {minF} to {maxFilesPerGroup})</div>
+                        <div className="bx-save-row" style={{ marginTop: 8 }}>
+                          <button
+                            className="bx-btn primary small"
+                            disabled={busyId === g.id || editFilesIds.size < minF || editFilesIds.size > maxFilesPerGroup}
+                            onClick={() => handleSaveFiles(g)}
+                          >
+                            {busyId === g.id ? "…" : "Save files"}
+                          </button>
+                          <button className="bx-btn ghost small" onClick={() => setEditFilesId(null)}>Cancel</button>
+                        </div>
+                      </>
+                    )}
                   </div>
                 )}
               </div>

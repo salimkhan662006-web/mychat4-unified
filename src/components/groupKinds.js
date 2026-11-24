@@ -34,6 +34,7 @@ export function groupColorNumber(id) {
 // Plain-words description of what a group matches.
 export function patternText(g) {
   if (!g) return "";
+  if (g.kind === "f") return g.status === "proposed" ? "proposed by the AI" : "hand-picked";
   if (g.pattern_type === "tests") return "test files";
   if (g.pattern_type === "prefix") return `names start with "${g.pattern_value}"`;
   if (g.pattern_type === "extension") return `${g.pattern_value} files`;

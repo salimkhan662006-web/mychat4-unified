@@ -306,3 +306,40 @@
   margin: 0 0 12px; padding: 12px; border-radius: var(--r-lg);
   background: rgba(255, 46, 46, 0.05); border: 1px solid var(--gc, var(--edge-strong));
 }
+
+/* IM-4: hand-picked groups and AI proposals */
+.bx-pick {
+  max-height: 200px; overflow-y: auto; margin: 6px 0; padding: 4px;
+  border: 1px solid var(--edge); border-radius: var(--r-md); background: rgba(255, 255, 255, 0.02);
+}
+.bx-pick-row {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r-sm);
+  cursor: pointer; font-size: 12px; color: #C9B8B4;
+}
+.bx-pick-row:hover { background: rgba(255, 46, 46, 0.08); }
+.bx-pick-row.on { color: #F2E0DC; }
+.bx-pick-row.locked { opacity: 0.4; cursor: not-allowed; }
+.bx-pick-row input { accent-color: #FF2E2E; flex-shrink: 0; }
+.bx-pick-name { font-family: var(--mono); font-size: 11px; overflow-wrap: anywhere; min-width: 0; }
+
+.bx-prop {
+  margin-bottom: 8px; padding: 10px 12px; border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.03); border: 1px dotted var(--gc, var(--edge-strong));
+}
+.bx-prop-head { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.bx-prop-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+.bx-count-badge {
+  display: inline-block; min-width: 16px; padding: 0 5px; margin-left: 4px; border-radius: 8px;
+  background: rgba(255, 46, 46, 0.3); color: #FFE3E0; font-size: 10px; line-height: 16px; text-align: center;
+}
+.bx-prop-panel {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 5; width: 330px; max-width: calc(100vw - 36px);
+  max-height: 60vh; overflow-y: auto; padding: 8px; background: rgba(10, 5, 6, 0.96);
+  border: 1px solid var(--edge-strong); border-radius: var(--r-lg);
+}
+.bx-gchip.f { border-style: dotted; }
+.bx-graph-card { max-height: calc(100% - 80px); overflow-y: auto; }
+@media (max-width: 720px) {
+  .bx-prop-actions .bx-btn { flex: 1; }
+}

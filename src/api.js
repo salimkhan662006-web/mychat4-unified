@@ -434,3 +434,13 @@ export async function uploadBoxFile(boxId, file) {
   if (!res.ok) throw new Error(await readErrorDetail(res));
   return res.json();
 }
+
+// IM-4: hand-picked groups and AI proposals
+export const suggestBoxGroups = (boxId) =>
+  boxRequest("POST", `/boxes/${boxId}/groups/suggest`, null, "Could not get group suggestions");
+export const createHandPickedGroup = (boxId, fileIds, name = "") =>
+  boxRequest("POST", `/boxes/${boxId}/groups/hand-picked`, { file_ids: fileIds, name }, "Could not create group");
+export const approveBoxGroup = (boxId, groupId, updates = {}) =>
+  boxRequest("POST", `/boxes/${boxId}/groups/${groupId}/approve`, updates, "Could not approve the proposal");
+export const editBoxGroupFiles = (boxId, groupId, fileIds) =>
+  boxRequest("PATCH", `/boxes/${boxId}/groups/${groupId}/files`, { file_ids: fileIds }, "Could not change the group's files");

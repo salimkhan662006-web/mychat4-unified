@@ -12,6 +12,7 @@ import {
   Search,
   Presentation,
   Lightbulb,
+  Layers,
 } from "lucide-react";
 import AccountSection from "./AccountSection";
 import AppearanceSection from "./AppearanceSection";
@@ -26,6 +27,7 @@ const ENDPOINT_LABELS = {
   search: "Web search",
   document_gen: "Slides & sheets",
   box_suggest: "Workforce suggestions",
+  group_suggest: "Group suggestions",
 };
 const ENDPOINT_ICONS = {
   chat: MessageSquare,
@@ -33,6 +35,7 @@ const ENDPOINT_ICONS = {
   search: Search,
   document_gen: Presentation,
   box_suggest: Lightbulb,
+  group_suggest: Layers,
 };
 
 // Bar width as a percentage — safe when the total is zero.

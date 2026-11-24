@@ -180,10 +180,7 @@ export default function AccountSection() {
                 removed with the file, the workforce, Reset data and Delete account. Groups collect files
                 whose names share a pattern (test files, the same first word, or the same extension). They
                 are found by the app reading file names, with no AI call, or created by you. A group is
-                stored as its pattern, a name and the references of its files. Group names are never sent
-                to the AI, and the AI does not follow groups in chat. Deleting an AI group remembers its
-                pattern so it does not come back. Groups and that memory are removed with the workforce,
-                Reset data and Delete account.
+                stored as its pattern, a name and the references of its files. You can also make a hand-picked group by ticking files; it is stored as a name and the references of its files. The AI does not follow groups in chat. The Suggest groups button is the only place group names are sent: it sends to an AI provider the file names, the first few hundred characters of each file (only if that part holds no secrets or personal numbers), which files are connected and by what kind of link (never the link labels), and the names and file names of your existing groups. It never sends notes, instructions or chat messages. The answer is saved only as a waiting proposal and does nothing until you press Approve. Dismissing a proposal remembers a one-way fingerprint of its file set, so the same set is not offered again. Deleting an AI group remembers its pattern so it does not come back. Groups, proposals and that memory are removed with the workforce, Reset data and Delete account.
               </div>
             </div>
           </div>
