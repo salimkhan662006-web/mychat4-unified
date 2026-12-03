@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { MessageSquare, Bot, Activity, Hash, KeyRound, Package, VenetianMask } from "lucide-react";
+import { MessageSquare, Bot, Activity, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon } from "lucide-react";
 import { useAuth } from "./AuthContext";
 import { getAccountSummary, resetAccountData, requestAccountDeletion } from "./api";
 import Icon from "./components/Icon";
@@ -106,7 +106,7 @@ export default function AccountSection() {
               <div className="acc-transparency-label">AI & search providers</div>
               <div className="acc-transparency-desc">
                 To answer you, your message and recent conversation are sent to an AI
-                provider (Groq, Google Gemini, or OpenRouter; Frontier mode sends your message to Moonshot AI's Kimi model through OpenRouter, and a small counter of your free Frontier messages is kept), and web searches go to
+                provider (Groq, Google Gemini, or OpenRouter; Frontier mode sends your message to Moonshot AI's Kimi model through OpenRouter, and a small counter of your free Frontier messages is kept), image creation goes to Black Forest Labs (see Images below), and web searches go to
                 Tavily. Each has its own privacy terms, and some free tiers may keep
                 or use data to improve their services. Don't share anything you
                 wouldn't want a third-party AI service to process.
@@ -185,6 +185,25 @@ export default function AccountSection() {
             </div>
           </div>
           <div className="acc-transparency-row">
+            <span className="acc-transparency-icon"><Icon icon={ImageIcon} size={18} /></span>
+            <div>
+              <div className="acc-transparency-label">Images</div>
+              <div className="acc-transparency-desc">
+                When you press Build prompt, the two notes you typed (what to show and what to leave out) are sent to an
+                AI provider, the same free providers as chat, to be rewritten into one prompt. When you press Generate,
+                only that finished prompt and the picture size are sent to Black Forest Labs (BFL), which makes the
+                image. Never sent: your chat messages, workforces, files, name or email. Notes that look like they hold
+                secrets or personal numbers are blocked before they leave the server. We do not store your notes,
+                prompts or images. The finished picture is held in the server's memory for up to 10 minutes so your
+                browser can fetch it, then dropped, so download what you want to keep. Image requests are counted so
+                the limits and the spending cap work: your free flex trial count, today's free klein images, and one
+                row per image with its tier, time and price but no text. The trial count is kept when you Reset data
+                and removed when you delete your account. The per-image rows lose your id on Reset data and on
+                deletion. Images are never made in incognito chats. BFL has its own privacy terms.
+              </div>
+            </div>
+          </div>
+          <div className="acc-transparency-row">
             <span className="acc-transparency-icon"><Icon icon={VenetianMask} size={18} /></span>
             <div>
               <div className="acc-transparency-label">Incognito chats</div>
@@ -229,7 +248,7 @@ export default function AccountSection() {
         <div className="acc-danger-desc">
           Permanently deletes all your conversations, messages, workforces, notes, files, lines and groups, and detaches
           your usage history from your account. Your account and login stay
-          intact — this just wipes the slate clean.
+          intact — this just wipes the slate clean. Your free Frontier and image trial counters are kept, so limits can't be dodged.
         </div>
         {resetDone ? (
           <div className="acc-success">✓ All your data has been reset.</div>

@@ -81,6 +81,8 @@ export default function App() {
   const [generating, setGenerating] = useState(false);
   const [expandedPreview, setExpandedPreview] = useState(null); // { plan, docType } | null
   const [searchMode, setSearchMode] = useState(false);
+  const [imageOpen, setImageOpen] = useState(false); // the Image Meter panel (SU-3)
+  const [imageBusyId, setImageBusyId] = useState(null); // chat message of the picture being made (one at a time)
   const [searching, setSearching] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [boxPanelOpen, setBoxPanelOpen] = useState(false);
@@ -671,6 +673,25 @@ export default function App() {
     }
   }
 
+  // SU-3 images: the panel is opened and closed here; the card in the chat owns the progress and the picture.
+  function handleImageStarted(info) {
+    const id = pushMessage({ role: "assistant", type: "image-card", content: "Image", job: info });
+    setImageBusyId(id);
+    setImageOpen(false);
+  }
+
+  function handleImageSettled(messageId) {
+    setImageBusyId((cur) => (cur === messageId ? null : cur));
+  }
+
+  // Images are never made in incognito chats, and a picture whose chat was left stops counting as running.
+  useEffect(() => {
+    if (isIncognito) setImageOpen(false);
+  }, [isIncognito]);
+  useEffect(() => {
+    if (imageBusyId && !messages.some((m) => m.id === imageBusyId)) setImageBusyId(null);
+  }, [messages, imageBusyId]);
+
   function handleKeyDown(e) {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -764,6 +785,7 @@ export default function App() {
             onPresetTask={handlePresetTask}
             boxId={effectiveBoxId}
             onExpandPreview={setExpandedPreview}
+            onImageSettled={handleImageSettled}
             onDownload={handleDownloadGenerated}
           />
 
@@ -774,6 +796,11 @@ export default function App() {
             onSend={handleSend}
             onGenerate={handleGenerateDocument}
             onToggleSearch={() => setSearchMode(!searchMode)}
+            isIncognito={isIncognito}
+            imageOpen={imageOpen}
+            onToggleImage={() => setImageOpen((o) => !o)}
+            onImageStarted={handleImageStarted}
+            imageBusy={!!imageBusyId}
             searchMode={searchMode}
             loading={loading}
             generating={generating}

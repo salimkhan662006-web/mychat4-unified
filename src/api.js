@@ -444,3 +444,17 @@ export const approveBoxGroup = (boxId, groupId, updates = {}) =>
   boxRequest("POST", `/boxes/${boxId}/groups/${groupId}/approve`, updates, "Could not approve the proposal");
 export const editBoxGroupFiles = (boxId, groupId, fileIds) =>
   boxRequest("PATCH", `/boxes/${boxId}/groups/${groupId}/files`, { file_ids: fileIds }, "Could not change the group's files");
+
+// SU-3: images. Tiers, prices, sizes and limits come from the server (imageStatus).
+export const getImageStatus = () => boxRequest("GET", "/images/status", null, "Could not load image settings");
+export const buildImagePrompt = (positive, negative, ratio, tier) =>
+  boxRequest("POST", "/images/prompt", { positive, negative, ratio, tier }, "Could not build the prompt");
+export const startImage = (positive, negative, prompt, ratio, tier) =>
+  boxRequest("POST", "/images", { positive, negative, prompt, ratio, tier }, "Could not start the image");
+export const getImageProgress = (jobId) =>
+  boxRequest("GET", `/images/${jobId}`, null, "Could not check the image");
+export async function fetchImageBlob(jobId) {
+  const res = await fetch(`${BACKEND_URL}/images/${jobId}/file`, { headers: await authHeaders() });
+  if (!res.ok) throw new Error(await readErrorDetail(res));
+  return res.blob();
+}

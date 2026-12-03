@@ -5,6 +5,7 @@ import MessageBubble from "./MessageBubble";
 import SearchCard from "./SearchCard";
 import DocCard from "./DocCard";
 import GenCard from "./GenCard";
+import ImageCard from "./ImageCard";
 import SuggestChip from "./SuggestChip";
 import HeroMark from "./HeroMark";
 
@@ -36,6 +37,7 @@ export default function MessageList({
   onPresetTask,
   onExpandPreview,
   onDownload,
+  onImageSettled,
   boxId,
   hero,
 }) {
@@ -79,6 +81,10 @@ export default function MessageList({
               onDownload={onDownload}
             />
           );
+        }
+
+        if (m.type === "image-card") {
+          return <ImageCard key={m.id} message={m} onSettled={onImageSettled} />;
         }
 
         const showSuggest = m.id === suggestTargetId && streamingMsgId !== m.id && !busy;

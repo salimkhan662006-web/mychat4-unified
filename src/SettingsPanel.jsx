@@ -13,6 +13,7 @@ import {
   Presentation,
   Lightbulb,
   Layers,
+  Image as ImageIcon,
 } from "lucide-react";
 import AccountSection from "./AccountSection";
 import AppearanceSection from "./AppearanceSection";
@@ -28,6 +29,7 @@ const ENDPOINT_LABELS = {
   document_gen: "Slides & sheets",
   box_suggest: "Workforce suggestions",
   group_suggest: "Group suggestions",
+  image_prompt: "Image prompts",
 };
 const ENDPOINT_ICONS = {
   chat: MessageSquare,
@@ -36,6 +38,7 @@ const ENDPOINT_ICONS = {
   document_gen: Presentation,
   box_suggest: Lightbulb,
   group_suggest: Layers,
+  image_prompt: ImageIcon,
 };
 
 // Bar width as a percentage — safe when the total is zero.

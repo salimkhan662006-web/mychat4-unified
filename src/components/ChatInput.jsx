@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
-import { Paperclip, Presentation, Table, Search, ArrowUp, Plus, X, Check } from "lucide-react";
+import { Paperclip, Presentation, Table, Search, ArrowUp, Plus, X, Check, Image as ImageIcon } from "lucide-react";
 import ModelPicker from "./ModelPicker";
+import ImagePanel from "./ImagePanel";
 import Icon from "./Icon";
 import { useIsMobile } from "../useIsMobile";
 
@@ -11,6 +12,7 @@ export default function ChatInput({
   input, onInputChange, onKeyDown, onSend, onGenerate, onToggleSearch, searchMode,
   loading, generating, searching, uploading, fileInputRef, onFileChange,
   activeDoc, onClearDoc, models, frontierInfo, selectedModel, onSelectModel,
+  isIncognito, imageOpen, onToggleImage, onImageStarted, imageBusy,
 }) {
   const isMobile = useIsMobile();
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -54,6 +56,13 @@ export default function ChatInput({
 
   return (
     <div className="input-zone">
+      <ImagePanel
+        open={!!imageOpen && !isIncognito}
+        onClose={onToggleImage}
+        onStarted={onImageStarted}
+        busy={!!imageBusy}
+      />
+
       {activeDoc && (
         <div className="attach-indicator">
           <span className="attach-indicator-icon"><Icon icon={Paperclip} size={14} /></span>
@@ -111,6 +120,15 @@ export default function ChatInput({
                   <Icon icon={Search} size={16} />Search the web
                   {searchMode && <Icon icon={Check} size={14} className="tools-check" />}
                 </div>
+                {!isIncognito && (
+                  <div
+                    className={`tools-item ${imageOpen ? "on" : ""}`}
+                    onClick={() => { setToolsOpen(false); if (onToggleImage) onToggleImage(); }}
+                  >
+                    <Icon icon={ImageIcon} size={16} />Create an image
+                    {imageOpen && <Icon icon={Check} size={14} className="tools-check" />}
+                  </div>
+                )}
                 <div className="tools-hint">Presentation and spreadsheet use the text you typed as the request.</div>
               </div>
             )}
@@ -148,6 +166,15 @@ export default function ChatInput({
           >
             <Icon icon={Search} />
           </div>
+          {!isIncognito && (
+            <div
+              className={`attach-btn ${imageOpen ? "active-mode" : ""}`}
+              title={imageOpen ? "Image mode ON — click to close" : "Create an image"}
+              onClick={onToggleImage}
+            >
+              <Icon icon={ImageIcon} />
+            </div>
+          )}
           {textarea}
           {sendBtn}
         </div>
