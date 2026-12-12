@@ -41,6 +41,12 @@ function systemMessage(content, extra = {}) {
   return { id: nextId(), role: "assistant", type: "text", content, isGreeting: true, ...extra };
 }
 
+// "groq" or, when it thought harder than Low, "groq · mid".
+function providerTag(data) {
+  const level = data.thinking && data.thinking !== "low" ? ` · ${data.thinking}` : "";
+  return `${data.provider || ""}${level}`;
+}
+
 function firstNameOf(user) {
   const full = user?.user_metadata?.full_name || user?.user_metadata?.name;
   return full ? String(full).trim().split(/\s+/)[0] : "";
@@ -93,6 +99,8 @@ export default function App() {
   const [models, setModels] = useState([]);
   const [frontierInfo, setFrontierInfo] = useState(null);
   const [selectedModel, setSelectedModel] = useState("auto");
+  // Thinking level (UP-2a): low | mid | high | max. Kept for this session only, so a costly level is never left on by accident.
+  const [selectedThinking, setSelectedThinking] = useState("low");
   // Incognito chats never use a box, whatever is selected.
   const effectiveBoxId = isIncognito ? null : activeBoxId;
   const importFileRef = useRef(null);
@@ -409,7 +417,7 @@ export default function App() {
       persistMessage(convId, "user", text);
 
       const history = messages;
-      const data = await withWakeDetection(sendMessage(history, text, effectiveBoxId, selectedModel));
+      const data = await withWakeDetection(sendMessage(history, text, effectiveBoxId, selectedModel, selectedThinking));
       if (data.trial_left !== null && data.trial_left !== undefined) {
         setFrontierInfo((f) => (f ? { ...f, trial_left: data.trial_left } : f));
         if (data.trial_left <= 0) setSelectedModel("auto"); // trial used up: back to the free chain
@@ -418,13 +426,16 @@ export default function App() {
         role: "assistant",
         type: "text",
         content: data.reply,
-        provider: data.provider,
+        provider: providerTag(data),
         structure: data.structure || null,
       });
       streamIntoMessage(msgId, data.reply);
+      // A plain note when the answer used a lower level than the one picked (a daily limit, or Max on a free model).
+      // It is a status line: never saved, never sent to the AI.
+      if (data.thinking_note) pushMessage(systemMessage(data.thinking_note, { isStatus: true }));
       persistMessage(convId, "assistant", data.reply, {
         type: "text",
-        provider: data.provider,
+        provider: providerTag(data),
         ...(data.structure ? { structure: data.structure } : {}),
       });
     } catch (err) {
@@ -642,6 +653,7 @@ export default function App() {
     setModels([]);
     setFrontierInfo(null);
     setSelectedModel("auto");
+    setSelectedThinking("low");
     if (!user?.id) return;
     let cancelled = false;
     listModels()
@@ -662,6 +674,22 @@ export default function App() {
       cancelled = true;
     };
   }, [user?.id]);
+
+  // The level must be one the chosen model offers. If not (a different model, or the trial ran out), step DOWN to the
+  // nearest one it does offer, the same rule the server uses.
+  useEffect(() => {
+    const order = ["low", "mid", "high", "max"];
+    const cur = models.find((m) => m.id === selectedModel) || models[0];
+    if (!cur || !Array.isArray(cur.thinking)) return;
+    if (cur.thinking.includes(selectedThinking)) return;
+    for (let i = order.indexOf(selectedThinking); i >= 0; i--) {
+      if (cur.thinking.includes(order[i])) {
+        setSelectedThinking(order[i]);
+        return;
+      }
+    }
+    setSelectedThinking("low");
+  }, [models, selectedModel, selectedThinking]);
 
   function handleSelectModel(id) {
     setSelectedModel(id);
@@ -760,6 +788,8 @@ export default function App() {
               selectedModel={selectedModel}
               onSelectModel={handleSelectModel}
               modelDisabled={loading || searching || generating}
+              selectedThinking={selectedThinking}
+              onSelectThinking={setSelectedThinking}
             />
           ) : (
             <TopBar
@@ -812,6 +842,8 @@ export default function App() {
             frontierInfo={frontierInfo}
             selectedModel={selectedModel}
             onSelectModel={handleSelectModel}
+            selectedThinking={selectedThinking}
+            onSelectThinking={setSelectedThinking}
             activeDoc={activeDoc}
             onClearDoc={clearActiveDoc}
           />

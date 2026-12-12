@@ -43,7 +43,7 @@ async function readErrorDetail(res) {
  * Sends a chat message and returns the AI's reply plus which provider
  * answered. Works whether or not the user is logged in.
  */
-export async function sendMessage(history, newMessage, boxId = null, model = null) {
+export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null) {
   // Only real conversation turns go to the AI: skip document cards, generated-file
   // cards, and the app's own greeting/status messages (isGreeting).
   const formattedHistory = history
@@ -61,6 +61,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
       message: newMessage,
       ...(boxId ? { box_id: boxId } : {}),
       ...(model && model !== "auto" ? { model } : {}),
+      ...(thinking && thinking !== "low" ? { thinking } : {}), // UP-2a: low is the default, so it is not sent
     }),
   });
 
@@ -69,7 +70,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
     throw new Error(`Backend error ${res.status}: ${errText}`);
   }
 
-  return res.json(); // { reply, provider }
+  return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note }
 }
 
 /**

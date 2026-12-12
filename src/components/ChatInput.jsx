@@ -13,6 +13,7 @@ export default function ChatInput({
   loading, generating, searching, uploading, fileInputRef, onFileChange,
   activeDoc, onClearDoc, models, frontierInfo, selectedModel, onSelectModel,
   isIncognito, imageOpen, onToggleImage, onImageStarted, imageBusy,
+  selectedThinking, onSelectThinking,
 }) {
   const isMobile = useIsMobile();
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -80,6 +81,8 @@ export default function ChatInput({
           value={selectedModel}
           onChange={onSelectModel}
           disabled={loading || generating || searching}
+          thinking={selectedThinking}
+          onThinking={onSelectThinking}
         />
       )}
 

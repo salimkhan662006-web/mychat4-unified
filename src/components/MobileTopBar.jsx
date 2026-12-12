@@ -9,6 +9,7 @@ export default function MobileTopBar({
   user, isIncognito, onToggleIncognito, onOpenHistory, onOpenSettings,
   boxAttached, onDetachBox, onOpenBox, activeDoc, onClearDoc,
   models, frontierInfo, selectedModel, onSelectModel, modelDisabled,
+  selectedThinking, onSelectThinking,
 }) {
   const { signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -59,6 +60,8 @@ export default function MobileTopBar({
             value={selectedModel}
             onChange={onSelectModel}
             disabled={modelDisabled}
+            thinking={selectedThinking}
+            onThinking={onSelectThinking}
           />
           <div className="mt-btn" onClick={onOpenHistory} title="Chats and menu">
             <Icon icon={Menu} size={18} />

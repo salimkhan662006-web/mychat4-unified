@@ -44,3 +44,28 @@
 }
 
 .md-tag.frontier { background: rgba(255,46,46,0.25); color: #FFB3B0; }
+/* UP-2a: thinking-level control */
+.md-wrap { flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.md-think { display: inline-flex; align-items: center; gap: 4px; }
+.md-think-label { font-family: var(--mono, monospace); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #6B5551; margin-right: 4px; }
+.md-think-btn {
+  font-family: inherit; font-size: 11px; padding: 5px 10px; border-radius: 20px; cursor: pointer; color: #C9B8B4;
+  background: rgba(255,255,255,0.03); border: 1px solid rgba(255,46,46,0.2); transition: all 0.15s;
+}
+.md-think-btn:hover:not(:disabled) { background: rgba(255,46,46,0.1); color: #FFC7C4; }
+.md-think-btn.on { background: rgba(255,46,46,0.2); border-color: #FF2E2E; color: #FFE3E0; }
+.md-think-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.md-think-lock { margin: 0 0 0 4px; vertical-align: -1px; }
+.md-chip-think { color: #FFD9D6; }
+.md-think-hint { flex-basis: 100%; font-size: 11px; line-height: 1.5; color: #8A7570; }
+.md-menu-think { margin-top: 6px; padding: 10px 12px 6px; border-top: 1px solid rgba(255,46,46,0.15); }
+.md-think.in-menu { flex-wrap: wrap; }
+.md-menu-think .md-think-hint { margin-top: 6px; }
+/* desktop: the control sits next to the chip; phone: it lives inside the opened menu */
+.md-think.in-menu, .md-menu-think { display: none; }
+@media (max-width: 720px) {
+  .md-think.inline, .md-think-hint.inline { display: none; }
+  .md-menu-think { display: block; }
+  .md-think.in-menu { display: inline-flex; }
+  .md-think-btn { padding: 8px 12px; font-size: 12px; }
+}

@@ -1,12 +1,58 @@
-// Small model chooser above the input bar (SU-2).
+// Small model chooser above the input bar (SU-2), with the thinking-level control (UP-2a).
 // "Auto" is the free fallback chain. Free models are remembered on this device.
 // A Frontier model is metered: it shows how many free trial messages are left
 // and locks itself when they run out.
+// Thinking: Low / Mid / High / Max. Each model offers only some of them (the server says which, in
+// model.thinking); the rest are greyed out. A level the model does not offer is answered at the nearest lower one.
+// On a desktop the control sits next to the chip; on a phone it sits inside the opened menu.
 import { useState, useEffect, useRef } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Lock } from "lucide-react";
 import Icon from "./Icon";
 
-export default function ModelPicker({ models, frontierInfo, value, onChange, disabled }) {
+const LEVELS = [
+  ["low", "Low"],
+  ["mid", "Mid"],
+  ["high", "High"],
+  ["max", "Max"],
+];
+
+function ThinkingControl({ offered, value, onChange, disabled, maxLockedReason, className }) {
+  return (
+    <div className={`md-think ${className}`} role="group" aria-label="Thinking level">
+      <span className="md-think-label">Thinking</span>
+      {LEVELS.map(([id, label]) => {
+        const has = offered.includes(id);
+        const locked = id === "max" && has && !!maxLockedReason;
+        const off = !has || locked || disabled;
+        const title = !has
+          ? "This model doesn't offer this level"
+          : locked
+          ? maxLockedReason
+          : id === "low"
+          ? "Quick answers"
+          : id === "max"
+          ? "Deepest thinking. Costs the most."
+          : "Thinks longer. Uses more of your daily quota.";
+        return (
+          <button
+            key={id}
+            type="button"
+            className={`md-think-btn ${value === id ? "on" : ""}`}
+            aria-pressed={value === id}
+            disabled={off}
+            title={title}
+            onClick={() => onChange && onChange(id)}
+          >
+            {label}
+            {locked && <Icon icon={Lock} size={10} className="ico-inline md-think-lock" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function ModelPicker({ models, frontierInfo, value, onChange, disabled, thinking = "low", onThinking }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
 
@@ -26,6 +72,19 @@ export default function ModelPicker({ models, frontierInfo, value, onChange, dis
   const trialLeft = frontierInfo?.trial_left ?? 0;
   const trialTotal = frontierInfo?.trial_total ?? 0;
   const frontierReady = !!frontierInfo?.available && trialLeft > 0;
+  const isFrontier = current.tier === "frontier";
+  const offered = Array.isArray(current.thinking) && current.thinking.length ? current.thinking : ["low"];
+  const showThinking = !!onThinking && offered.length > 1;
+  const maxLockedReason = isFrontier && !frontierReady ? "Your free trial messages are used up." : "";
+
+  const hint =
+    thinking === "low"
+      ? ""
+      : isFrontier
+      ? thinking === "max"
+        ? "Uses one of your free trial messages, and costs the most."
+        : "Uses one of your free trial messages, like any Frontier message."
+      : "Uses more of your daily free quota. A daily limit applies; past it, answers use Low.";
 
   function choose(m) {
     if (m.tier === "frontier" && !frontierReady) return;
@@ -33,18 +92,35 @@ export default function ModelPicker({ models, frontierInfo, value, onChange, dis
     setOpen(false);
   }
 
+  const control = (className) => (
+    <ThinkingControl
+      offered={offered}
+      value={thinking}
+      onChange={onThinking}
+      disabled={disabled}
+      maxLockedReason={maxLockedReason}
+      className={className}
+    />
+  );
+
   return (
     <div className="md-wrap" ref={wrapRef}>
       <div
-        className={`md-chip ${current.tier === "frontier" ? "frontier" : ""} ${disabled ? "disabled" : ""}`}
+        className={`md-chip ${isFrontier ? "frontier" : ""} ${disabled ? "disabled" : ""}`}
         onClick={() => !disabled && setOpen((o) => !o)}
         title="Choose which AI model answers"
       >
         <span className="md-chip-dot"></span>
         <span>{current.label}</span>
-        {current.tier === "frontier" && <span className="md-chip-count">{trialLeft} left</span>}
+        {isFrontier && <span className="md-chip-count">{trialLeft} left</span>}
+        {showThinking && thinking !== "low" && (
+          <span className="md-chip-count md-chip-think">{LEVELS.find(([id]) => id === thinking)?.[1]}</span>
+        )}
         <span className="md-chip-caret"><Icon icon={ChevronDown} size={12} /></span>
       </div>
+
+      {showThinking && control("inline")}
+      {showThinking && hint && <div className="md-think-hint inline">{hint}</div>}
 
       {open && (
         <div className="md-menu">
@@ -77,6 +153,12 @@ export default function ModelPicker({ models, frontierInfo, value, onChange, dis
               </div>
             );
           })}
+          {showThinking && (
+            <div className="md-menu-think">
+              {control("in-menu")}
+              {hint && <div className="md-think-hint">{hint}</div>}
+            </div>
+          )}
         </div>
       )}
     </div>
