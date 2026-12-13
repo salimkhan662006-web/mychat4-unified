@@ -218,8 +218,8 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
                   </div>
 
                   <div className="usage-note">
-                    These numbers are your own usage across all providers (Groq, Gemini,
-                    OpenRouter). Only token counts are recorded — never the text of your
+                    These numbers are your own usage across all providers (Groq and
+                    OpenRouter). Only token counts and the thinking level are recorded — never the text of your
                     messages. Free-tier rate limits reset daily per provider.
                   </div>
                 </>
@@ -284,7 +284,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
             <div className="settings-body">
               <div className="settings-placeholder">
                 IsahiriAI — built by Salim.<br />
-                Powered by Groq, Gemini, and OpenRouter with automatic fallback.<br />
+                Powered by Groq and OpenRouter with automatic fallback.<br />
                 <span style={{ opacity: 0.7 }}>Build: {BUILD_ID}</span>
               </div>
             </div>

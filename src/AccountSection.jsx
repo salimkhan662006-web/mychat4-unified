@@ -106,10 +106,16 @@ export default function AccountSection() {
               <div className="acc-transparency-label">AI & search providers</div>
               <div className="acc-transparency-desc">
                 To answer you, your message and recent conversation are sent to an AI
-                provider (Groq, Google Gemini, or OpenRouter; Frontier mode sends your message to Moonshot AI's Kimi model through OpenRouter, and a small counter of your free Frontier messages is kept), image creation goes to Black Forest Labs (see Images below), and web searches go to
-                Tavily. Each has its own privacy terms, and some free tiers may keep
-                or use data to improve their services. Don't share anything you
-                wouldn't want a third-party AI service to process.
+                provider: Groq, or OpenRouter, which passes it to a company that hosts the model (for
+                example Qwen4). Requests that go through OpenRouter are limited to hosts that promise
+                not to keep your prompts and not to train on them, and one host (Alibaba Cloud) is
+                excluded on purpose. That promise is made by those hosts, not by us, and it does not
+                cover Groq, which is called directly and has its own terms. Frontier mode sends your
+                message to the Kimi K3.1 Pro model through OpenRouter under the same rule, and a small
+                counter of your free Frontier messages is kept. Image creation goes to Black Forest Labs
+                (see Images below), and web searches go to Tavily. Each has its own privacy terms. Google
+                Gemini is not used. Don't share anything you wouldn't want a third-party AI service to
+                process.
               </div>
             </div>
           </div>
@@ -118,9 +124,10 @@ export default function AccountSection() {
             <div>
               <div className="acc-transparency-label">Usage & token counts</div>
               <div className="acc-transparency-desc">
-                Which AI provider answered each request and how many tokens it used —
-                powers the Usage and Rate Limits screens. No message content is
-                included in this data.
+                Which AI provider answered each request, how many tokens it used and, when
+                you chose a thinking level above Low, which level (low, mid, high or max) — powers
+                the Usage and Rate Limits screens and your daily thinking limits. No message content
+                is included in this data.
               </div>
             </div>
           </div>
