@@ -71,7 +71,7 @@ export default function App() {
 
   // messages: { id, role: "user"|"assistant", type: "text"|"doc-card"|"search-card"|"doc-gen-card", content, ... }
   const [messages, setMessages] = useState(() => [
-    systemMessage("I'm ready when you are. Ask me anything, or attach a document and I'll read it for you."),
+    systemMessage("I'm ready when you are. Ask me anything, or upload a file (a document, code, a picture or a video) and I'll read it for you."),
   ]);
 
   const [input, setInput] = useState("");
@@ -172,7 +172,7 @@ export default function App() {
   useEffect(() => {
     loadSeqRef.current += 1;
     incognitoStoreRef.current = {};
-    setMessages([greetingFor(user, "ready when you are. Ask me anything, or attach a document.")]);
+    setMessages([greetingFor(user, "ready when you are. Ask me anything, or upload a file.")]);
     setActiveBoxId(null);
     setConversationId(null);
     setIsIncognito(false);
@@ -393,7 +393,7 @@ export default function App() {
     setBoxPanelOpen(false);
     setStarterHint("");
     loadSeqRef.current += 1;
-    setMessages([greetingFor(user, "ready when you are. Ask me anything, or attach a document.")]);
+    setMessages([greetingFor(user, "ready when you are. Ask me anything, or upload a file.")]);
     setConversationId(null);
     setIsIncognito(false);
     clearActiveDoc();
@@ -467,7 +467,7 @@ export default function App() {
 
     if (active?.vaulted) {
       loadSeqRef.current += 1;
-      setMessages([greetingFor(user, "ready when you are. Ask me anything, or attach a document.")]);
+      setMessages([greetingFor(user, "ready when you are. Ask me anything, or upload a file.")]);
       setConversationId(null);
       setIsIncognito(false);
       clearActiveDoc();

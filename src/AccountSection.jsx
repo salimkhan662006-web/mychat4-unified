@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { MessageSquare, Bot, Activity, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon, ImagePlus, Palette } from "lucide-react";
+import { MessageSquare, Bot, Activity, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon, ImagePlus, Palette, FileText, Film } from "lucide-react";
 import { useAuth } from "./AuthContext";
 import { getAccountSummary, resetAccountData, requestAccountDeletion } from "./api";
 import Icon from "./components/Icon";
@@ -120,7 +120,8 @@ export default function AccountSection() {
                 counter of your free Frontier messages is kept. Image creation goes to Black Forest Labs
                 (see Images below), and web searches go to Tavily. Pictures you attach for the AI to read go
                 only to Qwen4 35B or Kimi K3.1 Pro through OpenRouter, under the same rule, never to Groq (see
-                "Pictures you attach" below). Each has its own privacy terms. Google
+                "Pictures you attach" below), and so do the stills of a video (see "Videos you attach"). The text
+                of a document you upload goes to the same free providers as chat when you ask about it. Each has its own privacy terms. Google
                 Gemini is not used. Don't share anything you wouldn't want a third-party AI service to
                 process.
               </div>
@@ -133,7 +134,7 @@ export default function AccountSection() {
               <div className="acc-transparency-desc">
                 Which AI provider answered each request, how many tokens it used and, when
                 you chose a thinking level above Low, which level (low, mid, high or max), and how many
-                pictures (0, 1 or 2) the AI read — powers the Usage and Rate Limits screens and your daily
+                pictures (0, 1 or 2; a video counts as 2) the AI read — powers the Usage and Rate Limits screens and your daily
                 thinking and picture limits. No message content and no picture is included in this data. A message you stop with the Stop button is still counted,
                 because the AI provider had already received it.
               </div>
@@ -240,13 +241,46 @@ export default function AccountSection() {
             </div>
           </div>
           <div className="acc-transparency-row">
+            <span className="acc-transparency-icon"><Icon icon={Film} size={18} /></span>
+            <div>
+              <div className="acc-transparency-label">Videos you attach for the AI to read</div>
+              <div className="acc-transparency-desc">
+                The video never leaves your device. Your browser plays it silently, takes up to 8 stills spread
+                across it and redraws each as a new, small JPEG (at most 1024 pixels), like a picture. Only those
+                stills are uploaded, with the video's length and the time of each still: never the video, its
+                sound, its file name or its hidden data (location, camera). They follow the same path as pictures:
+                memory only for up to 10 minutes, only Qwen4 35B or Kimi K3.1 Pro through hosts that keep nothing,
+                never stored. The AI is told they are stills with no sound, so it can't hear speech or see what
+                happens between them. We save only that a message had a video, so a reopened chat shows "Video
+                (not stored)". One video per message, up to 10 minutes long; it counts as 2 of your 10 pictures a
+                day. Videos can't be attached in incognito chats.
+              </div>
+            </div>
+          </div>
+          <div className="acc-transparency-row">
+            <span className="acc-transparency-icon"><Icon icon={FileText} size={18} /></span>
+            <div>
+              <div className="acc-transparency-label">Documents you upload in a chat</div>
+              <div className="acc-transparency-desc">
+                PDF, Word, PowerPoint, Excel, text and code files (up to 10 MB). Our server reads the text out of
+                the file in its memory and sends only the text back to your browser; it keeps neither the file nor
+                the text, and its log records only the kind of file and its length, never the name or the text.
+                The text stays in your browser for that chat. When you ask about it (a chip such as Summarise, or a
+                question you type), the text, or the AI's last answer about it, is sent to the same free AI
+                providers as chat. The chat saves the document's name and length on its card, and your questions
+                and the answers, like other messages. Old .doc, .xls and .ppt files, archives, programs and audio
+                are refused before upload.
+              </div>
+            </div>
+          </div>
+          <div className="acc-transparency-row">
             <span className="acc-transparency-icon"><Icon icon={VenetianMask} size={18} /></span>
             <div>
               <div className="acc-transparency-label">Incognito chats</div>
               <div className="acc-transparency-desc">
                 Never written to our database — they exist only in your browser's
                 memory for that session. (The text is still sent to an AI provider to
-                get a reply, like any other chat.) Pictures can't be attached and images
+                get a reply, like any other chat.) Pictures and videos can't be attached and images
                 can't be made in incognito chats.
               </div>
             </div>
@@ -448,4 +482,4 @@ export default function AccountSection() {
       `}</style>
     </div>
   );
-}
+}
