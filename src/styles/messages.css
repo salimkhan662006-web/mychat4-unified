@@ -212,3 +212,11 @@
   html[data-reading="narrow"] .app-root .msg-bubble { max-width: 80%; }
   html[data-reading="narrow"] .app-root .ai-response-stack .msg-bubble { max-width: 100%; }
 }
+
+/* UP-2b: pictures on a message you sent */
+.msg-pictures { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.msg-picture { max-width: 220px; max-height: 180px; border-radius: 10px; object-fit: cover; display: block; border: 1px solid rgba(255,255,255,0.08); }
+.msg-pictures-gone {
+  display: inline-flex; align-items: center; gap: 2px; margin-bottom: 6px;
+  font-size: 11px; color: #8A7570; padding: 3px 8px; border-radius: 20px; background: rgba(255,255,255,0.05);
+}

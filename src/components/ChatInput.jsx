@@ -1,12 +1,50 @@
 import { useState, useEffect, useRef } from "react";
-import { Paperclip, Presentation, Table, Search, ArrowUp, Plus, X, Check, Square, Image as ImageIcon } from "lucide-react";
+import { Paperclip, Presentation, Table, Search, ArrowUp, Plus, X, Check, Square, Image as ImageIcon, ImagePlus } from "lucide-react";
 import ModelPicker from "./ModelPicker";
 import ImagePanel from "./ImagePanel";
 import Icon from "./Icon";
 import { useIsMobile } from "../useIsMobile";
+import { ACCEPT as PICTURE_TYPES, MAX_PICTURES } from "../pictureEncode";
 
 // Bottom input zone. Desktop: attach / generate / search buttons in the bar.
 // Phone: one "+" Tools button that opens a vertical menu.
+// UP-2b: a Picture button (desktop) / "Add a picture" row (phone) attaches up to 2 pictures for the AI to read.
+// Hidden in incognito. Dimmed when the chosen model can't read pictures, with a one-tap switch to Qwen4 35B.
+
+function kb(n) {
+  return n >= 1024 * 1024 ? `${(n / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+}
+
+function PictureTray({ pictures, busy, onRemove, modelSees, modelLabel, visionModel, onUseVisionModel, reasonOpen }) {
+  const switcher = visionModel && (
+    <button type="button" className="pic-switch" onClick={onUseVisionModel}>Use {visionModel.label}</button>
+  );
+  if (!pictures.length && !busy && !reasonOpen) return null;
+  return (
+    <div className="pic-tray">
+      {pictures.map((p) => (
+        <div key={p.key} className="pic-chip">
+          <img className="pic-thumb" src={p.url} alt="" />
+          <div className="pic-info">
+            <div className="pic-name" title={p.name}>{p.name || "Picture"}</div>
+            <div className="pic-meta">{p.width}×{p.height} · {kb(p.bytes || 0)}</div>
+          </div>
+          <button type="button" className="pic-remove" title="Remove this picture" aria-label="Remove picture" onClick={() => onRemove(p.key)}>
+            <Icon icon={X} size={13} />
+          </button>
+        </div>
+      ))}
+      {busy && <div className="pic-chip pic-busy">Preparing the picture…</div>}
+      <div className={`pic-note ${modelSees ? "" : "warn"}`}>
+        {modelSees ? (
+          <>Sent only to {modelLabel}, through hosts that keep nothing. Never stored by us. Don't send pictures of ID cards, bank cards or passwords.</>
+        ) : (
+          <>{modelLabel} can't read pictures. {switcher}</>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function ChatInput({
   input, onInputChange, onKeyDown, onSend, onGenerate, onToggleSearch, searchMode,
@@ -14,10 +52,39 @@ export default function ChatInput({
   activeDoc, onClearDoc, models, frontierInfo, selectedModel, onSelectModel,
   isIncognito, imageOpen, onToggleImage, onImageStarted, imageBusy,
   selectedThinking, onSelectThinking, canStop, onStop,
+  pictures = [], pictureBusy = false, onAddPictures, onRemovePicture, modelSees = false, visionModel = null, onUseVisionModel,
 }) {
   const isMobile = useIsMobile();
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [pictureReason, setPictureReason] = useState(false); // the "can't read pictures" line after a click on a dimmed button
   const toolsRef = useRef(null);
+  const pictureInputRef = useRef(null);
+  const modelLabel = (models || []).find((m) => m.id === selectedModel)?.label || "This model";
+  const picturesFull = pictures.length >= MAX_PICTURES;
+
+  function pickPicture() {
+    if (isIncognito || pictureBusy) return;
+    if (!modelSees) {
+      setPictureReason(true);
+      return;
+    }
+    if (picturesFull) return;
+    pictureInputRef.current?.click();
+  }
+
+  const pictureInput = !isIncognito && (
+    <input
+      ref={pictureInputRef}
+      type="file"
+      accept={PICTURE_TYPES}
+      multiple
+      style={{ display: "none" }}
+      onChange={(e) => {
+        if (onAddPictures) onAddPictures(e.target.files);
+        e.target.value = "";
+      }}
+    />
+  );
 
   useEffect(() => {
     if (!toolsOpen) return;
@@ -69,6 +136,19 @@ export default function ChatInput({
         busy={!!imageBusy}
       />
 
+      {!isIncognito && (
+        <PictureTray
+          pictures={pictures}
+          busy={pictureBusy}
+          onRemove={onRemovePicture}
+          modelSees={modelSees}
+          modelLabel={modelLabel}
+          visionModel={visionModel}
+          onUseVisionModel={onUseVisionModel}
+          reasonOpen={pictureReason && !modelSees}
+        />
+      )}
+
       {activeDoc && (
         <div className="attach-indicator">
           <span className="attach-indicator-icon"><Icon icon={Paperclip} size={14} /></span>
@@ -109,6 +189,15 @@ export default function ChatInput({
                 >
                   <Icon icon={Paperclip} size={16} />Attach a document
                 </div>
+                {!isIncognito && (
+                  <div
+                    className={`tools-item ${modelSees && !picturesFull ? "" : "dim"}`}
+                    onClick={() => { setToolsOpen(false); pickPicture(); }}
+                  >
+                    <Icon icon={ImagePlus} size={16} />Add a picture
+                    {pictures.length > 0 && <span className="tools-count">{pictures.length}/{MAX_PICTURES}</span>}
+                  </div>
+                )}
                 <div
                   className={`tools-item ${canGenerate ? "" : "dim"}`}
                   onClick={() => { setToolsOpen(false); onGenerate("pptx"); }}
@@ -142,6 +231,7 @@ export default function ChatInput({
             )}
           </div>
           <input ref={fileInputRef} type="file" onChange={onFileChange} style={{ display: "none" }} disabled={uploading} />
+          {pictureInput}
           {textarea}
           {sendBtn}
         </div>
@@ -151,6 +241,22 @@ export default function ChatInput({
             {uploading ? "…" : <Icon icon={Paperclip} />}
             <input ref={fileInputRef} type="file" onChange={onFileChange} style={{ display: "none" }} disabled={uploading} />
           </label>
+          {!isIncognito && (
+            <div
+              className={`attach-btn ${pictures.length ? "active-mode" : ""} ${modelSees && !picturesFull ? "" : "dimmed"}`}
+              title={
+                !modelSees
+                  ? `${modelLabel} can't read pictures`
+                  : picturesFull
+                  ? `Up to ${MAX_PICTURES} pictures per message`
+                  : "Add a picture for the AI to read"
+              }
+              onClick={pickPicture}
+            >
+              {pictureBusy ? "…" : <Icon icon={ImagePlus} />}
+            </div>
+          )}
+          {pictureInput}
           <div
             className="attach-btn"
             title="Create a PowerPoint from your message"
@@ -189,4 +295,4 @@ export default function ChatInput({
       )}
     </div>
   );
-}
+}

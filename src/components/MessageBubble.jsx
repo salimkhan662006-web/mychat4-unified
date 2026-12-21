@@ -2,8 +2,33 @@
 // effect and any tree/chart the AI attached.
 // UP-1a: AI replies are drawn as markdown (bold, lists, tables, code blocks with Copy).
 // Your own messages stay plain text, exactly as you typed them.
+// UP-2b: a message you sent with pictures shows their previews for this visit only (they live in this browser's
+// memory). Reopened later, it shows "Picture (not stored)", because pictures are never saved.
+import { Image as ImageIcon } from "lucide-react";
 import StructuredResponse from "./StructuredResponse";
 import Markdown from "./Markdown";
+import Icon from "./Icon";
+
+function Pictures({ message }) {
+  const shown = Array.isArray(message.pictures) ? message.pictures : [];
+  if (shown.length) {
+    return (
+      <div className="msg-pictures">
+        {shown.map((p, i) => (
+          <img key={i} className="msg-picture" src={p.url} alt={`Picture ${i + 1} you attached`} />
+        ))}
+      </div>
+    );
+  }
+  const n = message.picturesNotStored || 0;
+  if (!n) return null;
+  return (
+    <div className="msg-pictures-gone" title="Pictures are sent to the AI and never stored">
+      <Icon icon={ImageIcon} size={13} className="ico-inline" />
+      {n === 1 ? "Picture (not stored)" : `${n} pictures (not stored)`}
+    </div>
+  );
+}
 
 export default function MessageBubble({ message, isStreaming, displayed }) {
   const m = message;
@@ -19,6 +44,7 @@ export default function MessageBubble({ message, isStreaming, displayed }) {
             <Markdown text={shownText} streaming={isStreaming} tail={cursor} />
           ) : (
             <>
+              <Pictures message={m} />
               {shownText.split("\n").map((line, j, arr) => (
                 <span key={j}>
                   {line}

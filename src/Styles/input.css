@@ -67,3 +67,32 @@
   color: #FFB3B0; opacity: 1;
 }
 .app-root .send-btn.stop-btn:hover { background: rgba(255, 46, 46, 0.24); color: #fff; }
+
+/* UP-2b: pictures attached to the next message */
+.attach-btn.dimmed { opacity: 0.4; }
+.pic-tray {
+  display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin-bottom: 10px;
+}
+.pic-chip {
+  display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%;
+  background: rgba(255,46,46,0.07); border: 1px solid rgba(255,46,46,0.25);
+  border-radius: 12px; padding: 6px 8px 6px 6px; font-size: 12px; color: #E0A8A3;
+}
+.pic-busy { padding: 10px 14px; color: #8A7570; }
+.pic-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; flex-shrink: 0; background: #1a0d0c; }
+.pic-info { min-width: 0; }
+.pic-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #F2C4BF; font-weight: 600; }
+.pic-meta { font-size: 10.5px; color: #8A7570; margin-top: 2px; font-family: var(--mono, monospace); }
+.pic-remove {
+  border: none; background: transparent; color: #8A7570; cursor: pointer;
+  width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
+}
+.pic-remove:hover { color: #FF9E9E; background: rgba(255,46,46,0.1); }
+.pic-note { flex-basis: 100%; font-size: 11px; line-height: 1.5; color: #8A7570; }
+.pic-note.warn { color: #FFB3B0; }
+.pic-switch {
+  margin-left: 6px; font-family: inherit; font-size: 11px; padding: 3px 10px; border-radius: 20px; cursor: pointer;
+  background: rgba(255,46,46,0.18); border: 1px solid #FF2E2E; color: #FFE3E0;
+}
+.pic-switch:hover { background: rgba(255,46,46,0.3); }
+.tools-count { margin-left: auto; font-size: 10.5px; font-family: var(--mono, monospace); color: #FF9E9E; }
