@@ -5,8 +5,10 @@
 // Thinking: Low / Mid / High / Max. Each model offers only some of them (the server says which, in
 // model.thinking); the rest are greyed out. A level the model does not offer is answered at the nearest lower one.
 // On a desktop the control sits next to the chip; on a phone it sits inside the opened menu.
+// UP-2b: each model in the menu shows its capability chips (model.caps from the server: "vision", "code") and the
+// thinking levels it offers. The server decides the flags; the picker only shows them.
 import { useState, useEffect, useRef } from "react";
-import { ChevronDown, Lock } from "lucide-react";
+import { ChevronDown, Lock, Eye, Code, Brain } from "lucide-react";
 import Icon from "./Icon";
 
 const LEVELS = [
@@ -15,6 +17,31 @@ const LEVELS = [
   ["high", "High"],
   ["max", "Max"],
 ];
+
+const CAP_CHIPS = {
+  vision: { icon: Eye, label: "Images", title: "Reads pictures you attach" },
+  code: { icon: Code, label: "Code", title: "Strong at writing and explaining code" },
+};
+
+function CapChips({ model }) {
+  const caps = Array.isArray(model.caps) ? model.caps.filter((c) => CAP_CHIPS[c]) : [];
+  const levels = Array.isArray(model.thinking) && model.thinking.length ? model.thinking : ["low"];
+  const names = levels.map((id) => LEVELS.find(([l]) => l === id)?.[1]).filter(Boolean);
+  return (
+    <div className="md-caps">
+      {caps.map((c) => (
+        <span key={c} className={`md-cap md-cap-${c}`} title={CAP_CHIPS[c].title}>
+          <Icon icon={CAP_CHIPS[c].icon} size={11} className="ico-inline" />
+          {CAP_CHIPS[c].label}
+        </span>
+      ))}
+      <span className="md-cap md-cap-think" title="Thinking levels this model offers">
+        <Icon icon={Brain} size={11} className="ico-inline" />
+        {names.join(" · ")}
+      </span>
+    </div>
+  );
+}
 
 function ThinkingControl({ offered, value, onChange, disabled, maxLockedReason, className }) {
   return (
@@ -141,6 +168,7 @@ export default function ModelPicker({ models, frontierInfo, value, onChange, dis
                   )}
                 </div>
                 <div className="md-item-blurb">{m.blurb}</div>
+                <CapChips model={m} />
                 {m.tier === "frontier" && (
                   <div className="md-item-note">
                     {!frontierInfo?.available
@@ -163,4 +191,4 @@ export default function ModelPicker({ models, frontierInfo, value, onChange, dis
       )}
     </div>
   );
-}
+}

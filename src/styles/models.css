@@ -69,3 +69,15 @@
   .md-think.in-menu { display: inline-flex; }
   .md-think-btn { padding: 8px 12px; font-size: 12px; }
 }
+/* UP-2b: capability chips in the model menu */
+.md-caps { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.md-cap {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; line-height: 1; padding: 4px 8px; border-radius: 20px;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,46,46,0.18); color: #C9B8B4;
+}
+.md-cap .ico-inline { margin: 0; }
+.md-cap-vision { border-color: rgba(255,140,120,0.45); color: #FFC7BA; }
+.md-cap-code { border-color: rgba(255,200,160,0.35); color: #F2D3BF; }
+.md-cap-think { color: #8A7570; }
+.md-item.locked .md-cap { opacity: 0.8; }
