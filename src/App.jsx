@@ -658,6 +658,7 @@ export default function App() {
         content: data.reply,
         provider: providerTag(data),
         structure: data.structure || null,
+        ...(data.trace ? { trace: data.trace } : {}), // IM-5a: the answer trace
         ...extra,
       });
       streamIntoMessage(msgId, data.reply);
@@ -669,6 +670,7 @@ export default function App() {
         type: "text",
         provider: providerTag(data),
         ...(data.structure ? { structure: data.structure } : {}),
+        ...(data.trace ? { trace: data.trace } : {}), // IM-5a: saved so a reopened chat shows it too
       });
     } catch (err) {
       if (err?.name === "AbortError") {

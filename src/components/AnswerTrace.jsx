@@ -1,0 +1,77 @@
+// IM-5a: "Used 5 parts from 3 files · 3 cited" under a workforce answer.
+// Tap it for the list: which part of which file the AI was given, how it got in (matched your words,
+// you named the file, followed your line, ...) and whether the answer cited it. Tap a part to read it.
+// The list holds no file text; a part's text is loaded from the server only when you open it.
+import { useState } from "react";
+import { ChevronDown, ChevronRight, FileText } from "lucide-react";
+import { readBoxPart } from "../api";
+import { howItGotIn, traceSummary } from "../answerTrace";
+import Icon from "./Icon";
+
+function PartRow({ boxId, p }) {
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState({ loading: false, text: null, note: "" });
+
+  async function toggle() {
+    const next = !open;
+    setOpen(next);
+    if (!next || state.text !== null || state.loading || !p.file_id) return;
+    setState({ loading: true, text: null, note: "" });
+    try {
+      const r = await readBoxPart(boxId, p.file_id, p.part);
+      setState({ loading: false, text: r.content, note: r.hidden || "" });
+    } catch (e) {
+      setState({ loading: false, text: null, note: String(e.message || e).replace(/^Could not load this part: /, "") });
+    }
+  }
+
+  return (
+    <li className={`trace-part ${p.cited ? "cited" : ""}`}>
+      <button type="button" className="trace-part-head" onClick={toggle} disabled={!p.file_id}
+        title={p.file_id ? "Show what the AI was given" : "This part can't be opened"}>
+        <span className="trace-num">{p.n}</span>
+        <span className="trace-file">
+          <Icon icon={FileText} size={12} className="ico-inline" />
+          {p.file} · part {p.part}
+        </span>
+        <span className="trace-how">{howItGotIn(p)}</span>
+        {p.cited && <span className="trace-cited">cited</span>}
+      </button>
+      {open && (
+        <div className="trace-part-body">
+          {state.loading && <div className="trace-muted">Loading…</div>}
+          {!state.loading && state.text !== null && <pre className="trace-pre">{state.text}</pre>}
+          {!state.loading && state.note && <div className="trace-muted">{state.note}</div>}
+        </div>
+      )}
+    </li>
+  );
+}
+
+export default function AnswerTrace({ trace }) {
+  const [open, setOpen] = useState(false);
+  const parts = trace?.parts || [];
+  if (!parts.length) return null;
+  return (
+    <div className="answer-trace">
+      <button type="button" className="trace-summary" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <Icon icon={open ? ChevronDown : ChevronRight} size={13} />
+        <span>{traceSummary(trace)}</span>
+      </button>
+      {open && (
+        <div className="trace-panel">
+          <ul className="trace-list">
+            {parts.map((p) => (
+              <PartRow key={p.n} boxId={trace.box_id} p={p} />
+            ))}
+          </ul>
+          <div className="trace-foot">
+            {trace.budget ? `${Number(trace.chars || 0).toLocaleString()} of ${Number(trace.budget).toLocaleString()} characters of file text used. ` : ""}
+            A citation is checked to exist and to have been given to the AI, not checked to be true.
+            {trace.dropped > 0 && ` ${trace.dropped} made-up ${trace.dropped === 1 ? "citation was" : "citations were"} removed.`}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

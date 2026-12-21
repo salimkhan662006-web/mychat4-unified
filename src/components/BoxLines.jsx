@@ -28,7 +28,7 @@ import FilePicker from "./FilePicker";
 import ProposalList from "./ProposalList";
 import Icon from "./Icon";
 
-export default function BoxLines({ boxId, version, onError, onOpenGraph, onProposalsChange }) {
+export default function BoxLines({ boxId, version, onError, onOpenGraph, onProposalsChange, followAi = false, onFollowAiChange }) {
   const [files, setFiles] = useState([]);
   const [lines, setLines] = useState([]);
   const [limits, setLimits] = useState(null);
@@ -58,6 +58,20 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
   const [editFilesIds, setEditFilesIds] = useState(() => new Set());
   const isMobile = useIsMobile();
   const seq = useRef(0); // ignores answers from a load that has been replaced by a newer one
+  const [switchBusy, setSwitchBusy] = useState(false); // IM-5a: "Chat may follow AI lines"
+
+  async function handleFollowAi(e) {
+    if (!onFollowAiChange || switchBusy) return;
+    const next = e.target.checked;
+    setSwitchBusy(true);
+    try {
+      await onFollowAiChange(next);
+    } catch (err) {
+      onError?.(err.message);
+    } finally {
+      setSwitchBusy(false);
+    }
+  }
   const firstVersion = useRef(version);
 
   async function load(silent) {
@@ -366,8 +380,8 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
       <div className="bx-hint">
         A line connects two files. When a question matches one of them, the AI may also read the
         best-matching parts of the other. Only you create your lines. AI lines are found by reading your
-        files; the AI follows them in chat only after you press Make it mine. Labels are notes for you and
-        are not sent to the AI.
+        files; the AI follows them in chat only after you press Make it mine, or when you turn on
+        "Chat may follow AI lines" below. Labels are notes for you and are not sent to the AI.
       </div>
 
       {!loading && files.length >= 2 && (
@@ -409,6 +423,18 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
           <div className="bx-section-label">
             Found by AI <span className="bx-counter-inline">{aiLines.length} / {maxAi}</span>
           </div>
+          {onFollowAiChange && (
+            <label className="bx-switch-row" title="Your own lines always come first">
+              <input type="checkbox" checked={!!followAi} disabled={switchBusy} onChange={handleFollowAi} />
+              <span>
+                <strong>Chat may follow AI lines</strong>
+                <span className="bx-switch-hint">
+                  When on, a question can also read parts of files joined by an AI line, after your own lines.
+                  The "Used N parts" list under each answer shows when that happened.
+                </span>
+              </span>
+            </label>
+          )}
           {aiLines.length === 0 && (
             <div className="bx-muted">None yet. Press Re-scan files, or add files that refer to each other.</div>
           )}

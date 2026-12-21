@@ -343,3 +343,8 @@
 @media (max-width: 720px) {
   .bx-prop-actions .bx-btn { flex: 1; }
 }
+/* IM-5a: "Chat may follow AI lines" switch in the Lines card */
+.bx-switch-row { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0 10px; font-size: 12px; cursor: pointer; }
+.bx-switch-row input { margin-top: 2px; accent-color: var(--accent, #e0623a); }
+.bx-switch-row strong { display: block; font-weight: 600; }
+.bx-switch-hint { display: block; font-size: 11px; opacity: 0.75; line-height: 1.45; margin-top: 2px; }

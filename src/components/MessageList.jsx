@@ -10,6 +10,7 @@ import SuggestChip from "./SuggestChip";
 import HeroMark from "./HeroMark";
 import MessageActions from "./MessageActions";
 import StarterPills from "./StarterPills";
+import { stripMarks } from "../answerTrace";
 
 // The newest real AI reply (not a greeting/status line).
 function lastAssistantTextId(messages) {
@@ -125,7 +126,7 @@ export default function MessageList({
             {showActions && (
               <MessageActions
                 key={`ma-${m.id}`}
-                text={m.content}
+                text={stripMarks(m.content)}
                 onRegenerate={onRegenerate && canRegenerate(messages, index) ? () => onRegenerate(m.id) : null}
               />
             )}
@@ -134,7 +135,7 @@ export default function MessageList({
                 key={`sg-${m.id}`}
                 boxId={boxId}
                 userMessage={userTextBefore(messages, index)}
-                reply={m.content}
+                reply={stripMarks(m.content)}
               />
             )}
           </Fragment>
