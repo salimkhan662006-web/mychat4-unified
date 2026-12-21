@@ -354,6 +354,11 @@ export function defaultTitle(spec) {
   return { line: "Line chart", pie: "Pie chart", table: "Table", flow: "Flow" }[spec.format] || "Visual";
 }
 
+// The name on the "B" pill under an answer.
+export function viewLabel(spec) {
+  return { line: "Line graph", pie: "Pie chart", table: "Table", flow: "Flow", tree: "Tree", chart: "Bar chart" }[spec?.format] || "Visual";
+}
+
 export function hasNumbers(spec) {
   if (spec.format === "line" || spec.format === "pie") return true;
   if (spec.format === "table") return spec.rows.some((r) => r.some((c) => isNumberCell(c) || /\d/.test(String(c))));
@@ -362,14 +367,15 @@ export function hasNumbers(spec) {
 
 // The footer: where the card came from, and what the app did or did not check.
 export function footerText(spec) {
-  const from = spec.origin === "visual" ? "Made with Make a visual" : "From the reply";
-  const check = spec.origin === "visual" && spec.check && typeof spec.check.numbers === "number" ? spec.check : null;
+  // The server compares every number in the visual with the numbers written in the answer (spec.check).
+  const from = "Suggested by the AI";
+  const check = spec.check && typeof spec.check.numbers === "number" && typeof spec.check.missing === "number" ? spec.check : null;
   if (check && check.numbers > 0) {
     if (check.missing === 0) {
-      return { from, note: "Every number appears in the reply above. The reply itself is not fact-checked.", tone: "ok" };
+      return { from, note: "Every number appears in the answer above. The answer itself is not fact-checked.", tone: "ok" };
     }
     const n = check.missing;
-    return { from, note: `${n} ${n === 1 ? "number is" : "numbers are"} not in the reply. Check before using it.`, tone: "warn" };
+    return { from, note: `${n} ${n === 1 ? "number is" : "numbers are"} not in the answer above. Check before using it.`, tone: "warn" };
   }
   if (hasNumbers(spec)) return { from, note: "Numbers come from the AI and are not checked.", tone: "plain" };
   return { from, note: "Drawn from the AI's answer, not checked.", tone: "plain" };
