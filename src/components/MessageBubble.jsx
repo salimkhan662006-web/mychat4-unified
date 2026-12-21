@@ -1,11 +1,14 @@
 // A normal chat message (user or assistant), including the typing-stream
 // effect and any tree/chart the AI attached.
+// UP-1b: line, pie, table and flow specs are drawn by VisualCard instead.
 // UP-1a: AI replies are drawn as markdown (bold, lists, tables, code blocks with Copy).
 // Your own messages stay plain text, exactly as you typed them.
 // UP-2b: a message you sent with pictures shows their previews for this visit only (they live in this browser's
 // memory). Reopened later, it shows "Picture (not stored)", because pictures are never saved.
 import { Image as ImageIcon } from "lucide-react";
 import StructuredResponse from "./StructuredResponse";
+import VisualCard from "./VisualCard";
+import { isNewVisual } from "../visualLayout";
 import Markdown from "./Markdown";
 import Icon from "./Icon";
 
@@ -61,8 +64,10 @@ export default function MessageBubble({ message, isStreaming, displayed }) {
             </div>
           )}
         </div>
+        {/* UP-1b: line, pie, table and flow are app-drawn cards; the old tree and bar chart are unchanged.
+            A card only appears after the typing ends, and its JSON never reaches the screen (the server cuts it off). */}
         {!isStreaming && m.structure && (
-          <StructuredResponse structure={m.structure} />
+          isNewVisual(m.structure) ? <VisualCard spec={m.structure} /> : <StructuredResponse structure={m.structure} />
         )}
       </div>
     </div>
