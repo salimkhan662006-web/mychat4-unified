@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { MessageSquare, Bot, Activity, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon, Palette } from "lucide-react";
+import { MessageSquare, Bot, Activity, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon, ImagePlus, Palette } from "lucide-react";
 import { useAuth } from "./AuthContext";
 import { getAccountSummary, resetAccountData, requestAccountDeletion } from "./api";
 import Icon from "./components/Icon";
@@ -114,7 +114,9 @@ export default function AccountSection() {
                 cover Groq, which is called directly and has its own terms. Frontier mode sends your
                 message to the Kimi K3.1 Pro model through OpenRouter under the same rule, and a small
                 counter of your free Frontier messages is kept. Image creation goes to Black Forest Labs
-                (see Images below), and web searches go to Tavily. Each has its own privacy terms. Google
+                (see Images below), and web searches go to Tavily. Pictures you attach for the AI to read go
+                only to Qwen4 35B or Kimi K3.1 Pro through OpenRouter, under the same rule, never to Groq (see
+                "Pictures you attach" below). Each has its own privacy terms. Google
                 Gemini is not used. Don't share anything you wouldn't want a third-party AI service to
                 process.
               </div>
@@ -126,9 +128,9 @@ export default function AccountSection() {
               <div className="acc-transparency-label">Usage & token counts</div>
               <div className="acc-transparency-desc">
                 Which AI provider answered each request, how many tokens it used and, when
-                you chose a thinking level above Low, which level (low, mid, high or max) — powers
-                the Usage and Rate Limits screens and your daily thinking limits. No message content
-                is included in this data. A message you stop with the Stop button is still counted,
+                you chose a thinking level above Low, which level (low, mid, high or max), and how many
+                pictures (0, 1 or 2) the AI read — powers the Usage and Rate Limits screens and your daily
+                thinking and picture limits. No message content and no picture is included in this data. A message you stop with the Stop button is still counted,
                 because the AI provider had already received it.
               </div>
             </div>
@@ -213,13 +215,35 @@ export default function AccountSection() {
             </div>
           </div>
           <div className="acc-transparency-row">
+            <span className="acc-transparency-icon"><Icon icon={ImagePlus} size={18} /></span>
+            <div>
+              <div className="acc-transparency-label">Pictures you attach for the AI to read</div>
+              <div className="acc-transparency-desc">
+                Before anything leaves your browser, the picture is redrawn as a new, smaller JPEG (at most
+                1568 pixels on its long side), which removes the hidden data a photo carries, such as the camera,
+                the date and the GPS location. Only that JPEG is uploaded, without its file name. Our server checks
+                it, removes any hidden data again, and holds it in its memory only, for up to 10 minutes, so
+                Regenerate can send it again; then it is dropped. It is never written to our database, to disk or to
+                our logs. It is sent only to a model that reads pictures (Qwen4 35B or Kimi K3.1 Pro), only through
+                OpenRouter hosts that promise not to keep it or train on it. It is never sent to Groq, Black Forest
+                Labs, Tavily or anyone else, and it is not part of the history of your later messages. We save only
+                how many pictures a message had, so a reopened chat shows "Picture (not stored)". Up to 2 pictures
+                per message and 10 a day; past that, the AI answers from your text. Pictures can't be attached in
+                incognito chats. The app can't check a picture for personal details the way it checks text, so
+                don't send pictures of ID cards, bank cards or passwords. Reset data and Delete account also drop
+                any picture still held for you.
+              </div>
+            </div>
+          </div>
+          <div className="acc-transparency-row">
             <span className="acc-transparency-icon"><Icon icon={VenetianMask} size={18} /></span>
             <div>
               <div className="acc-transparency-label">Incognito chats</div>
               <div className="acc-transparency-desc">
                 Never written to our database — they exist only in your browser's
                 memory for that session. (The text is still sent to an AI provider to
-                get a reply, like any other chat.)
+                get a reply, like any other chat.) Pictures can't be attached and images
+                can't be made in incognito chats.
               </div>
             </div>
           </div>

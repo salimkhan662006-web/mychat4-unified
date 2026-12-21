@@ -283,7 +283,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
           {activeSection === "about" && (
             <div className="settings-body">
               <div className="settings-placeholder">
-                IsahiriAI — built by Salim.<br />
+                IsahiriAI — built by Isahiri Enterprise.<br />
                 Powered by Groq and OpenRouter with automatic fallback.<br />
                 <span style={{ opacity: 0.7 }}>Build: {BUILD_ID}</span>
               </div>
