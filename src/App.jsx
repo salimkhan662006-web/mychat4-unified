@@ -29,6 +29,7 @@ import PreviewModal from "./components/PreviewModal";
 import EincmDialog from "./components/EincmDialog";
 import BoxPanel from "./components/BoxPanel";
 import VaultDialog from "./components/VaultDialog";
+import ConfirmHost from "./components/ConfirmDialog";
 import { useVault } from "./useVault";
 import { useIsMobile } from "./useIsMobile";
 
@@ -105,7 +106,10 @@ export default function App() {
   const effectiveBoxId = isIncognito ? null : activeBoxId;
   const importFileRef = useRef(null);
   const fileInputRef = useRef(null);
-  const { displayed, stream } = useStreamingText();
+  const { displayed, stream, finish } = useStreamingText();
+  // UP-1a Stop button: the open /chat request (if any) and whether Stop can act on it.
+  const abortRef = useRef(null);
+  const [stoppable, setStoppable] = useState(false);
   const [streamingMsgId, setStreamingMsgId] = useState(null);
 
   // Every incognito session's messages, kept ONLY in this browser tab's memory
@@ -415,9 +419,25 @@ export default function App() {
     try {
       const convId = await ensureConversation(text);
       persistMessage(convId, "user", text);
+      await requestReply(text, messages, convId);
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
 
-      const history = messages;
-      const data = await withWakeDetection(sendMessage(history, text, effectiveBoxId, selectedModel, selectedThinking));
+  // Asks /chat for a reply to `text` (with `history` before it), shows it and saves it.
+  // Shared by Send and (UP-1a) Regenerate. Stop aborts the wait: the server still
+  // finishes and the message still counts, so the note says so plainly.
+  async function requestReply(text, history, convId, extra = {}) {
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setStoppable(true);
+    try {
+      const data = await withWakeDetection(
+        sendMessage(history, text, effectiveBoxId, selectedModel, selectedThinking, controller.signal)
+      );
       if (data.trial_left !== null && data.trial_left !== undefined) {
         setFrontierInfo((f) => (f ? { ...f, trial_left: data.trial_left } : f));
         if (data.trial_left <= 0) setSelectedModel("auto"); // trial used up: back to the free chain
@@ -428,6 +448,7 @@ export default function App() {
         content: data.reply,
         provider: providerTag(data),
         structure: data.structure || null,
+        ...extra,
       });
       streamIntoMessage(msgId, data.reply);
       // A plain note when the answer used a lower level than the one picked (a daily limit, or Max on a free model).
@@ -439,12 +460,46 @@ export default function App() {
         ...(data.structure ? { structure: data.structure } : {}),
       });
     } catch (err) {
-      setErrorMsg(err.message);
+      if (err?.name === "AbortError") {
+        pushMessage(systemMessage(
+          "Stopped. The answer was not shown, but this message still counts toward your daily limits (and a trial message, if you picked a trial model).",
+          { isStatus: true }
+        ));
+        return;
+      }
       if (String(err.message).includes("Backend error 402")) {
         // Frontier trial is used up: stop offering it and fall back to the free chain.
         setFrontierInfo((f) => (f ? { ...f, trial_left: 0 } : f));
         setSelectedModel("auto");
       }
+      throw err;
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      setStoppable(false);
+    }
+  }
+
+  // UP-1a Stop: while waiting, drop the wait; while typing out, show the rest at once.
+  function handleStop() {
+    if (abortRef.current) abortRef.current.abort();
+    else if (streamingMsgId) finish();
+  }
+
+  // UP-1a Regenerate (option A): ask the same question again. The new answer is added
+  // BELOW the old one and both stay saved, so a reload shows exactly what you saw.
+  async function handleRegenerate(replyId) {
+    if (loading || searching || generating) return;
+    const idx = messages.findIndex((m) => m.id === replyId);
+    let u = idx - 1;
+    while (u >= 0 && !(messages[u].role === "user" && messages[u].type === "text")) u--;
+    if (idx < 0 || u < 0) return;
+    const text = messages[u].content;
+    setLoading(true);
+    setErrorMsg("");
+    try {
+      await requestReply(text, messages.slice(0, u), isIncognito ? null : conversationId, { regenerated: true });
+    } catch (err) {
+      setErrorMsg(err.message);
     } finally {
       setLoading(false);
     }
@@ -817,6 +872,7 @@ export default function App() {
             onExpandPreview={setExpandedPreview}
             onImageSettled={handleImageSettled}
             onDownload={handleDownloadGenerated}
+            onRegenerate={handleRegenerate}
           />
 
           <ChatInput
@@ -844,6 +900,8 @@ export default function App() {
             onSelectModel={handleSelectModel}
             selectedThinking={selectedThinking}
             onSelectThinking={setSelectedThinking}
+            canStop={stoppable || !!streamingMsgId}
+            onStop={handleStop}
             activeDoc={activeDoc}
             onClearDoc={clearActiveDoc}
           />
@@ -902,6 +960,9 @@ export default function App() {
           onCancel={() => setEincmDialogOpen(false)}
         />
       )}
+
+      {/* UP-1a: the styled confirm dialog used by delete chat / remove file / delete workforce */}
+      <ConfirmHost />
     </div>
   );
 }

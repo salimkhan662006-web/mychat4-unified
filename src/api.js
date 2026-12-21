@@ -43,7 +43,7 @@ async function readErrorDetail(res) {
  * Sends a chat message and returns the AI's reply plus which provider
  * answered. Works whether or not the user is logged in.
  */
-export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null) {
+export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null) {
   // Only real conversation turns go to the AI: skip document cards, generated-file
   // cards, and the app's own greeting/status messages (isGreeting).
   const formattedHistory = history
@@ -55,6 +55,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
 
   const res = await fetch(`${BACKEND_URL}/chat`, {
     method: "POST",
+    ...(signal ? { signal } : {}), // UP-1a: the Stop button aborts the wait (the server still finishes)
     headers: await authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
       history: formattedHistory.slice(-20), // the server only reads the last 20 anyway; keeps requests small

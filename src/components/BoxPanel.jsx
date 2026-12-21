@@ -8,6 +8,7 @@ import BoxFiles from "./BoxFiles";
 import BoxLines from "./BoxLines";
 const BoxGraphView = lazy(() => import("./BoxGraphView"));
 import Icon from "./Icon";
+import { confirmDialog } from "../confirm";
 import {
   listBoxes,
   createBox,
@@ -190,7 +191,12 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
 
   async function handleDeleteBox() {
     if (!detail) return;
-    if (!window.confirm(`Delete workforce "${detail.box.title}" and all its notes, files, lines and groups? This can't be undone.`)) return;
+    const ok = await confirmDialog({
+      title: "Delete this workforce?",
+      message: `"${detail.box.title}" and all its notes, files, lines and groups will be deleted. This can't be undone.`,
+      confirmLabel: "Delete workforce",
+    });
+    if (!ok) return;
     try {
       await deleteBox(detail.box.id);
       onBoxDeleted(detail.box.id);

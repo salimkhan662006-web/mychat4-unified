@@ -61,3 +61,9 @@
 }
 
 .chat-input::placeholder { color: #5A4844; }
+/* ---------- UP-1a: the send arrow turns into Stop while a reply is on its way ---------- */
+.app-root .send-btn.stop-btn {
+  background: rgba(255, 46, 46, 0.14); border: 1px solid rgba(255, 46, 46, 0.6);
+  color: #FFB3B0; opacity: 1;
+}
+.app-root .send-btn.stop-btn:hover { background: rgba(255, 46, 46, 0.24); color: #fff; }
