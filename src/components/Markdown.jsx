@@ -11,7 +11,7 @@ import { Copy, Check } from "lucide-react";
 import Icon from "./Icon";
 
 const FENCE = /^\s*(`{3,}|~{3,})\s*([^\s`]*)\s*$/;
-const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
+const HEADING = /^(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/; // "## C#" keeps its "#"; only " ##" after a space is a closer
 const HR = /^\s*([-*_])(\s*\1){2,}\s*$/;
 const QUOTE = /^\s*>\s?(.*)$/;
 const UL = /^(\s*)[-*+]\s+(.*)$/;

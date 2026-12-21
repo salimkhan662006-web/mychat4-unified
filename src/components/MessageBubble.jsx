@@ -29,7 +29,10 @@ export default function MessageBubble({ message, isStreaming, displayed }) {
             </>
           )}
           {m.provider && !isStreaming && (
-            <div className="provider-tag">{m.provider}</div>
+            <div className="provider-tag">
+              {m.provider}
+              {m.regenerated && <span className="msg-regen-tag"> · regenerated</span>}
+            </div>
           )}
         </div>
         {!isStreaming && m.structure && (

@@ -8,6 +8,7 @@ import GenCard from "./GenCard";
 import ImageCard from "./ImageCard";
 import SuggestChip from "./SuggestChip";
 import HeroMark from "./HeroMark";
+import MessageActions from "./MessageActions";
 
 // The newest real AI reply (not a greeting/status line).
 function lastAssistantTextId(messages) {
@@ -16,6 +17,21 @@ function lastAssistantTextId(messages) {
     if (m.role === "assistant" && m.type === "text" && !m.isGreeting) return m.id;
   }
   return null;
+}
+
+// UP-1a: Regenerate is only offered for normal chat replies. Replies to a document
+// preset, a web search or a presentation/spreadsheet request come from other tools.
+const TOOL_LABELS = new Set(["Summarise", "Key points", "Flag risks", "Action items"]);
+function canRegenerate(messages, index) {
+  for (let i = index - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (m.isGreeting) continue;
+    if (m.role === "assistant" && m.type === "text") continue; // an earlier answer to the same question (Regenerate)
+    if (m.role !== "user" || m.type !== "text") return false;
+    const t = String(m.content || "");
+    return !TOOL_LABELS.has(t) && !/^(🔍|🎯|📊)/u.test(t);
+  }
+  return false;
 }
 
 // The user message that prompted the reply at `index`.
@@ -38,6 +54,7 @@ export default function MessageList({
   onExpandPreview,
   onDownload,
   onImageSettled,
+  onRegenerate,
   boxId,
   hero,
 }) {
@@ -47,7 +64,8 @@ export default function MessageList({
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, displayed, busy]);
 
-  const suggestTargetId = boxId ? lastAssistantTextId(messages) : null;
+  const lastReplyId = lastAssistantTextId(messages);
+  const suggestTargetId = boxId ? lastReplyId : null;
   // Phone only: an empty new chat shows the big wordmark instead of a greeting bubble.
   const heroText =
     hero && !busy && messages.length > 0 && messages.every((m) => m.isGreeting && !m.isStatus)
@@ -88,6 +106,7 @@ export default function MessageList({
         }
 
         const showSuggest = m.id === suggestTargetId && streamingMsgId !== m.id && !busy;
+        const showActions = m.id === lastReplyId && streamingMsgId !== m.id && !busy;
 
         return (
           <Fragment key={m.id}>
@@ -96,6 +115,13 @@ export default function MessageList({
               isStreaming={streamingMsgId === m.id}
               displayed={displayed}
             />
+            {showActions && (
+              <MessageActions
+                key={`ma-${m.id}`}
+                text={m.content}
+                onRegenerate={onRegenerate && canRegenerate(messages, index) ? () => onRegenerate(m.id) : null}
+              />
+            )}
             {showSuggest && (
               <SuggestChip
                 key={`sg-${m.id}`}

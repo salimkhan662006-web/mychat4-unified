@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Paperclip, Presentation, Table, Search, ArrowUp, Plus, X, Check, Image as ImageIcon } from "lucide-react";
+import { Paperclip, Presentation, Table, Search, ArrowUp, Plus, X, Check, Square, Image as ImageIcon } from "lucide-react";
 import ModelPicker from "./ModelPicker";
 import ImagePanel from "./ImagePanel";
 import Icon from "./Icon";
@@ -13,7 +13,7 @@ export default function ChatInput({
   loading, generating, searching, uploading, fileInputRef, onFileChange,
   activeDoc, onClearDoc, models, frontierInfo, selectedModel, onSelectModel,
   isIncognito, imageOpen, onToggleImage, onImageStarted, imageBusy,
-  selectedThinking, onSelectThinking,
+  selectedThinking, onSelectThinking, canStop, onStop,
 }) {
   const isMobile = useIsMobile();
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -49,7 +49,12 @@ export default function ChatInput({
     />
   );
 
-  const sendBtn = (
+  // UP-1a: while a chat reply is on its way (or still typing out), the send arrow becomes Stop.
+  const sendBtn = canStop ? (
+    <div className="send-btn stop-btn" title="Stop" role="button" aria-label="Stop" onClick={onStop}>
+      <Icon icon={Square} size={13} stroke={2.5} fill="currentColor" />
+    </div>
+  ) : (
     <div className="send-btn" style={{ opacity: !input.trim() || loading ? 0.4 : 1 }} onClick={onSend}>
       <Icon icon={ArrowUp} stroke={2} />
     </div>

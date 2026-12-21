@@ -166,3 +166,15 @@
 @media (max-width: 720px) {
   .md-copy-btn { padding: 8px 10px; }   /* thumb-sized tap target on phones */
 }
+
+/* ---------- UP-1a: action bar under the newest AI reply ---------- */
+.msg-actions {
+  display: flex; gap: 4px; flex-wrap: wrap;
+  margin: calc(var(--message-gap, 20px) * -0.55) 0 0 52px;   /* tucked under the bubble, past the avatar */
+}
+.msg-action-btn { border-color: rgba(255, 46, 46, 0.12); }
+.msg-regen-tag { opacity: 0.85; }
+@media (max-width: 720px) {
+  .msg-actions { margin-left: 36px; }
+  .msg-action-btn { min-height: 36px; }
+}
