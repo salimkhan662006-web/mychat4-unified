@@ -1,13 +1,15 @@
 // A normal chat message (user or assistant), including the typing-stream
 // effect and any tree/chart the AI attached.
-// UP-1b: line, pie, table and flow specs are drawn by VisualCard instead.
+// UP-1b: line, pie, table and flow specs are drawn by VisualCard instead, shown when you pick "B" under the answer.
 // UP-1a: AI replies are drawn as markdown (bold, lists, tables, code blocks with Copy).
 // Your own messages stay plain text, exactly as you typed them.
 // UP-2b: a message you sent with pictures shows their previews for this visit only (they live in this browser's
 // memory). Reopened later, it shows "Picture (not stored)", because pictures are never saved.
+import { useState } from "react";
 import { Image as ImageIcon } from "lucide-react";
 import StructuredResponse from "./StructuredResponse";
 import VisualCard from "./VisualCard";
+import ViewPills from "./ViewPills";
 import { isNewVisual } from "../visualLayout";
 import Markdown from "./Markdown";
 import Icon from "./Icon";
@@ -37,6 +39,7 @@ export default function MessageBubble({ message, isStreaming, displayed }) {
   const m = message;
   const shownText = isStreaming ? displayed : m.content;
   const cursor = isStreaming ? <span className="stream-cursor"></span> : null;
+  const [view, setView] = useState("A"); // UP-1b: A = the answer only, B = the answer plus the suggested visual
 
   return (
     <div className={`msg-row ${m.role === "user" ? "user" : "ai"}`}>
@@ -64,9 +67,11 @@ export default function MessageBubble({ message, isStreaming, displayed }) {
             </div>
           )}
         </div>
-        {/* UP-1b: line, pie, table and flow are app-drawn cards; the old tree and bar chart are unchanged.
-            A card only appears after the typing ends, and its JSON never reaches the screen (the server cuts it off). */}
-        {!isStreaming && m.structure && (
+        {/* UP-1b: when the AI attached a visual, you choose: A (the answer) or B (the answer plus the visual).
+            Line, pie, table and flow are app-drawn cards; the old tree and bar chart are unchanged.
+            The pills only appear after the typing ends, and the JSON never reaches the screen (the server cuts it off). */}
+        {!isStreaming && m.structure && <ViewPills spec={m.structure} view={view} onChange={setView} />}
+        {!isStreaming && m.structure && view === "B" && (
           isNewVisual(m.structure) ? <VisualCard spec={m.structure} /> : <StructuredResponse structure={m.structure} />
         )}
       </div>

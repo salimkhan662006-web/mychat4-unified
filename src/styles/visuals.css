@@ -128,3 +128,22 @@
   .vz-pie-ring { width: 170px; margin: 0 auto; }
   .vz-modal .vz-pie-ring { width: 200px; }
 }
+
+/* UP-1b step 3: A · Answer / B · Line graph, under an answer that came with a suggested visual */
+.vz-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -4px; }
+.vz-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: rgba(12, 5, 6, 0.72); border: 1px solid rgba(255, 46, 46, 0.22);
+  color: #CDBBB7; font-family: inherit; font-size: 12.5px;
+  padding: 6px 13px; border-radius: 999px; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.vz-pill b { font-weight: 700; color: #FF8A84; }
+.vz-pill svg { color: #FF6B6B; flex-shrink: 0; }
+.vz-pill:hover { background: rgba(255, 46, 46, 0.1); border-color: rgba(255, 46, 46, 0.45); color: #FFE3DF; }
+.vz-pill.on { background: rgba(255, 46, 46, 0.16); border-color: rgba(255, 90, 80, 0.65); color: #FFEDEA; }
+.vz-pill:focus-visible { outline: 2px solid #FF6B6B; outline-offset: 2px; }
+@media (max-width: 640px) {
+  .vz-pills { gap: 6px; }
+  .vz-pill { flex: 1; justify-content: center; padding: 10px 12px; font-size: 13px; }
+}
