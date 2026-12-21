@@ -5,7 +5,7 @@
 
 export const MAX_SIDE = 1568;
 export const MAX_PICTURES = 2;
-export const ACCEPT = "image/jpeg,image/png,image/webp";
+export const ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
 const QUALITY = 0.85;
 
 // Pure: the size to draw at (never larger than the original).
@@ -38,8 +38,11 @@ async function decode(file) {
 
 // Returns { blob, width, height } of the clean JPEG, or throws with a plain message.
 export async function preparePicture(file) {
-  if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type || "")) {
-    throw new Error("Pick a JPEG, PNG or WebP picture.");
+  // UP-3: GIF too (its first frame is drawn), and files the system gave no type but whose name says picture.
+  const okType = /^image\/(jpeg|png|webp|gif)$/.test(file?.type || "");
+  const okName = !file?.type && /\.(jpe?g|jfif|png|webp|gif)$/i.test(file?.name || "");
+  if (!file || !(okType || okName)) {
+    throw new Error("Pick a JPEG, PNG, WebP or GIF picture.");
   }
   let source;
   try {

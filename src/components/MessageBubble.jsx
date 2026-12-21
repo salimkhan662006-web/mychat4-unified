@@ -5,14 +5,42 @@
 // Your own messages stay plain text, exactly as you typed them.
 // UP-2b: a message you sent with pictures shows their previews for this visit only (they live in this browser's
 // memory). Reopened later, it shows "Picture (not stored)", because pictures are never saved.
+// UP-3: a message you sent with a video shows its stills as a strip for this visit only; reopened, "Video (not stored)".
 import { useState } from "react";
-import { Image as ImageIcon } from "lucide-react";
+import { Image as ImageIcon, Film } from "lucide-react";
 import StructuredResponse from "./StructuredResponse";
 import VisualCard from "./VisualCard";
 import ViewPills from "./ViewPills";
 import { isNewVisual } from "../visualLayout";
 import Markdown from "./Markdown";
 import Icon from "./Icon";
+
+function VideoStills({ message }) {
+  const stills = Array.isArray(message.videoStills) ? message.videoStills : [];
+  if (stills.length) {
+    const t = Math.max(Math.round(message.videoSeconds || 0), 0);
+    return (
+      <div className="msg-video" title="Only these stills were sent. The video never left your device.">
+        <div className="msg-video-strip">
+          {stills.map((p, i) => (
+            <img key={i} className="msg-video-still" src={p.url} alt={`Still ${i + 1} of the video you attached`} />
+          ))}
+        </div>
+        <div className="msg-video-label">
+          <Icon icon={Film} size={12} className="ico-inline" />
+          Video · {Math.floor(t / 60)}:{String(t % 60).padStart(2, "0")} · {stills.length} stills · no sound
+        </div>
+      </div>
+    );
+  }
+  if (!message.videoNotStored) return null;
+  return (
+    <div className="msg-pictures-gone" title="Only stills of the video were sent to the AI, and they are never stored">
+      <Icon icon={Film} size={13} className="ico-inline" />
+      Video (not stored)
+    </div>
+  );
+}
 
 function Pictures({ message }) {
   const shown = Array.isArray(message.pictures) ? message.pictures : [];
@@ -51,6 +79,7 @@ export default function MessageBubble({ message, isStreaming, displayed }) {
           ) : (
             <>
               <Pictures message={m} />
+              <VideoStills message={m} />
               {shownText.split("\n").map((line, j, arr) => (
                 <span key={j}>
                   {line}

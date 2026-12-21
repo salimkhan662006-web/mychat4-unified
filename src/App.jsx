@@ -15,6 +15,8 @@ import {
   dropPicture,
 } from "./api";
 import { preparePicture, MAX_PICTURES } from "./pictureEncode";
+import { sortPicks, kindLabel } from "./uploadRoute"; // UP-3: the one Upload button
+import { takeStills } from "./videoStills"; // UP-3: a video is read as stills taken in this browser
 import { useStreamingText } from "./useStreamingText";
 import SettingsPanel from "./SettingsPanel";
 import HistorySidebar from "./HistorySidebar";
@@ -108,11 +110,17 @@ export default function App() {
   // UP-2b pictures attached to the NEXT message: [{ key, id, url, width, height, bytes, name }]. `url` is a local
   // preview (blob:) that never leaves this browser; `id` is the server's 10-minute memory hold. Never in incognito.
   const [pictures, setPictures] = useState([]);
-  const [pictureBusy, setPictureBusy] = useState(false);
+  // UP-3 one Upload button. A VIDEO attached to the next message is read as stills taken in this browser:
+  // { key, name, seconds, at: [seconds], stills: [{ key, id, blob, url, width, height }] }. The video never leaves.
+  // A picture or still with no `id` yet waits HERE, not uploaded, while the chosen model can't read pictures;
+  // it is uploaded the moment a model that can is picked. Up to 2 pictures OR 1 video, plus 1 document.
+  const [video, setVideo] = useState(null);
+  const [preparing, setPreparing] = useState(false); // redrawing a picture or taking a video's stills
+  const [upCount, setUpCount] = useState(0); // pictures / stills on their way to the server
+  const pictureBusy = preparing || upCount > 0;
   // Incognito chats never use a box, whatever is selected.
   const effectiveBoxId = isIncognito ? null : activeBoxId;
   const importFileRef = useRef(null);
-  const fileInputRef = useRef(null);
   const { displayed, stream, finish } = useStreamingText();
   // UP-1a Stop button: the open /chat request (if any) and whether Stop can act on it.
   const abortRef = useRef(null);
@@ -195,57 +203,136 @@ export default function App() {
   const modelSees = !!currentModel && Array.isArray(currentModel.caps) && currentModel.caps.includes("vision");
   const visionModel = models.find((m) => m.id === "qwen4" && Array.isArray(m.caps) && m.caps.includes("vision")) || null;
 
-  async function handleAddPictures(fileList) {
-    const files = Array.from(fileList || []);
+  // UP-3: what is still waiting (no id) is uploaded once the chosen model reads pictures. Keys of what is
+  // attached right now, so a picture removed while it was on its way is dropped on the server too.
+  const liveKeysRef = useRef(new Set());
+  liveKeysRef.current = new Set([...pictures.map((p) => p.key), ...(video ? video.stills.map((x) => x.key) : [])]);
+  const inFlightRef = useRef(new Set());
+  useEffect(() => {
+    if (!modelSees || isIncognito) return;
+    const waiting = [
+      ...pictures.filter((p) => !p.id).map((p) => ({ key: p.key, blob: p.blob, still: false })),
+      ...(video ? video.stills.filter((x) => !x.id).map((x) => ({ key: x.key, blob: x.blob, still: true })) : []),
+    ].filter((w) => !inFlightRef.current.has(w.key));
+    if (!waiting.length) return;
+    waiting.forEach((w) => inFlightRef.current.add(w.key));
+    setUpCount((n) => n + 1);
+    (async () => {
+      try {
+        for (const w of waiting) {
+          if (!liveKeysRef.current.has(w.key)) continue; // removed before it was sent
+          const up = await withWakeDetection(uploadPicture(w.blob));
+          if (!liveKeysRef.current.has(w.key)) {
+            dropPicture(up.image_id); // removed while it was on its way
+            continue;
+          }
+          if (w.still) {
+            setVideo((v) => (v ? { ...v, stills: v.stills.map((x) => (x.key === w.key ? { ...x, id: up.image_id } : x)) } : v));
+          } else {
+            setPictures((prev) => prev.map((p) => (p.key === w.key ? { ...p, id: up.image_id, bytes: up.bytes } : p)));
+          }
+        }
+      } catch (err) {
+        setErrorMsg(err.message);
+      } finally {
+        waiting.forEach((w) => inFlightRef.current.delete(w.key));
+        setUpCount((n) => Math.max(n - 1, 0));
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modelSees, isIncognito, pictures, video]);
+
+  // Pictures come already sorted by sortPicks (room, incognito). Each is redrawn as a clean JPEG first.
+  async function handleAddPictures(files) {
     if (!files.length || isIncognito) return;
-    const room = MAX_PICTURES - pictures.length;
-    if (room <= 0) {
-      setErrorMsg(`You can attach up to ${MAX_PICTURES} pictures to one message.`);
-      return;
-    }
-    if (files.length > room) setErrorMsg(`Only ${room} more picture${room === 1 ? "" : "s"} fit in this message.`);
-    else setErrorMsg("");
-    setPictureBusy(true);
+    setPreparing(true);
     try {
-      for (const file of files.slice(0, room)) {
+      for (const file of files) {
         const prepared = await preparePicture(file);
-        const up = await withWakeDetection(uploadPicture(prepared.blob));
-        setPictures((prev) => [
-          ...prev,
-          {
-            key: nextId(),
-            id: up.image_id,
-            url: URL.createObjectURL(prepared.blob),
-            width: prepared.width,
-            height: prepared.height,
-            bytes: up.bytes,
-            name: file.name, // shown on the chip only; never sent
-          },
-        ]);
+        setPictures((prev) =>
+          prev.length >= MAX_PICTURES
+            ? prev
+            : [
+                ...prev,
+                {
+                  key: nextId(),
+                  id: null, // set once the server holds it
+                  blob: prepared.blob,
+                  url: URL.createObjectURL(prepared.blob),
+                  width: prepared.width,
+                  height: prepared.height,
+                  bytes: prepared.blob.size,
+                  name: file.name, // shown on the chip only; never sent
+                },
+              ]
+        );
       }
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
-      setPictureBusy(false);
+      setPreparing(false);
     }
+  }
+
+  // UP-3: a video becomes up to 8 stills, here in the browser. Only the stills are ever uploaded.
+  async function handleAddVideo(file) {
+    if (!file || isIncognito) return;
+    setPreparing(true);
+    try {
+      const v = await takeStills(file);
+      setVideo({
+        key: nextId(),
+        name: file.name, // shown on the chip only; never sent
+        seconds: v.seconds,
+        at: v.at,
+        stills: v.stills.map((x) => ({ key: nextId(), id: null, blob: x.blob, url: URL.createObjectURL(x.blob), width: x.width, height: x.height })),
+      });
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setPreparing(false);
+    }
+  }
+
+  function handleRemoveVideo() {
+    setVideo((v) => {
+      if (v) {
+        v.stills.forEach((x) => {
+          if (x.id) dropPicture(x.id);
+          URL.revokeObjectURL(x.url);
+        });
+      }
+      return null;
+    });
+  }
+
+  // UP-3: the one Upload button (and drag-and-drop, and paste). Each file goes its own way: pictures and
+  // videos to the picture path, everything else to the document path. Nothing refused is uploaded.
+  async function handleUploadFiles(fileList) {
+    const picks = sortPicks(fileList, { pictures: pictures.length, hasVideo: !!video, isIncognito, maxPictures: MAX_PICTURES });
+    setErrorMsg(picks.notes.join(" "));
+    if (picks.document) await handleDocumentFile(picks.document);
+    if (picks.video) await handleAddVideo(picks.video);
+    if (picks.pictures.length) await handleAddPictures(picks.pictures);
   }
 
   function handleRemovePicture(key) {
     setPictures((prev) => {
       const p = prev.find((x) => x.key === key);
       if (p) {
-        dropPicture(p.id);
+        if (p.id) dropPicture(p.id);
         URL.revokeObjectURL(p.url);
       }
       return prev.filter((x) => x.key !== key);
     });
   }
 
-  // Unsent pictures are dropped (on the server too) when you leave the chat or go incognito.
+  // Unsent pictures (and a video's stills) are dropped (on the server too) when you leave the chat or go incognito.
   function clearPictures() {
+    handleRemoveVideo();
     setPictures((prev) => {
       prev.forEach((p) => {
-        dropPicture(p.id);
+        if (p.id) dropPicture(p.id);
         URL.revokeObjectURL(p.url);
       });
       return [];
@@ -481,13 +568,20 @@ export default function App() {
     if (!text || loading || searching || generating || pictureBusy) return;
 
     // UP-2b: pictures go only to a model that reads them, and never with web search or in incognito.
+    // UP-3: the same for a video's stills.
     const sending = isIncognito ? [] : pictures;
-    if (sending.length && searchMode) {
-      setErrorMsg("Pictures can't be used with web search. Turn search off, or remove the picture.");
+    const sendingVideo = isIncognito ? null : video;
+    const hasVisual = sending.length > 0 || !!sendingVideo;
+    if (hasVisual && searchMode) {
+      setErrorMsg("Pictures and videos can't be used with web search. Turn search off, or remove them.");
       return;
     }
-    if (sending.length && !modelSees) {
-      setErrorMsg(`${currentModel?.label || "This model"} can't read pictures. Pick Qwen4 35B or Kimi K3.1 Pro, or remove the picture.`);
+    if (hasVisual && !modelSees) {
+      setErrorMsg(`${currentModel?.label || "This model"} can't read pictures or videos. Pick Qwen4 35B or Kimi K3.1 Pro, or remove them.`);
+      return;
+    }
+    if (sending.some((p) => !p.id) || (sendingVideo && sendingVideo.stills.some((x) => !x.id))) {
+      setErrorMsg("Still sending the picture to the server. Try again in a moment.");
       return;
     }
 
@@ -495,23 +589,47 @@ export default function App() {
       return handleSearchSend(text);
     }
 
-    const pictureIds = sending.map((p) => p.id);
+    // UP-3 (Salim: yes): while a document is attached, a typed question goes WITH the document to the
+    // document assistant, like the Summarise / Key points chips. A message with pictures or a video goes to the
+    // chat instead, and the note below says the document was not used for it.
+    if (activeDoc && !hasVisual) {
+      return handlePresetTask(text, text, { typed: true });
+    }
+
+    const pictureIds = sendingVideo ? sendingVideo.stills.map((x) => x.id) : sending.map((p) => p.id);
+    const videoInfo = sendingVideo ? { seconds: sendingVideo.seconds, at: sendingVideo.at } : null;
     pushMessage({
       role: "user",
       type: "text",
       content: text,
-      ...(sending.length ? { pictures: sending.map((p) => ({ url: p.url })), pictureIds } : {}),
+      ...(sendingVideo
+        ? { videoStills: sendingVideo.stills.map((x) => ({ url: x.url })), videoSeconds: sendingVideo.seconds, pictureIds, videoInfo }
+        : sending.length
+        ? { pictures: sending.map((p) => ({ url: p.url })), pictureIds }
+        : {}),
     });
     setPictures([]); // the chips go; the previews stay on the message for this visit
+    setVideo(null);
     setInput("");
     setLoading(true);
     setErrorMsg("");
 
     try {
       const convId = await ensureConversation(text);
-      // Only HOW MANY pictures is saved with the message: never a picture, preview or file name.
-      persistMessage(convId, "user", text, sending.length ? { type: "text", pictures: sending.length } : null);
-      await requestReply(text, messages, convId, {}, pictureIds);
+      // Only HOW MANY pictures (or THAT there was a video) is saved: never a picture, still, preview or file name.
+      persistMessage(
+        convId,
+        "user",
+        text,
+        sendingVideo ? { type: "text", video: 1 } : sending.length ? { type: "text", pictures: sending.length } : null
+      );
+      if (activeDoc && hasVisual) {
+        pushMessage(systemMessage(
+          `${activeDoc.fileName} wasn't used for this message, because it has a ${sendingVideo ? "video" : "picture"}. Ask about the document in a message of its own.`,
+          { isStatus: true }
+        ));
+      }
+      await requestReply(text, messages, convId, {}, pictureIds, videoInfo);
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -522,13 +640,13 @@ export default function App() {
   // Asks /chat for a reply to `text` (with `history` before it), shows it and saves it.
   // Shared by Send and (UP-1a) Regenerate. Stop aborts the wait: the server still
   // finishes and the message still counts, so the note says so plainly.
-  async function requestReply(text, history, convId, extra = {}, pictureIds = []) {
+  async function requestReply(text, history, convId, extra = {}, pictureIds = [], videoInfo = null) {
     const controller = new AbortController();
     abortRef.current = controller;
     setStoppable(true);
     try {
       const data = await withWakeDetection(
-        sendMessage(history, text, effectiveBoxId, selectedModel, selectedThinking, controller.signal, pictureIds)
+        sendMessage(history, text, effectiveBoxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo)
       );
       if (data.trial_left !== null && data.trial_left !== undefined) {
         setFrontierInfo((f) => (f ? { ...f, trial_left: data.trial_left } : f));
@@ -656,6 +774,24 @@ export default function App() {
     while (u >= 0 && !(messages[u].role === "user" && messages[u].type === "text")) u--;
     if (idx < 0 || u < 0) return;
     const text = messages[u].content;
+    // UP-3: an answer about the attached document is asked again of the document assistant, with the whole document.
+    if (messages[u].docTask) {
+      if (!activeDoc) {
+        setErrorMsg("Attach the document again to regenerate this answer.");
+        return;
+      }
+      setLoading(true);
+      setErrorMsg("");
+      try {
+        const data = await answerFromDocument(messages[u].docTask, null, { regenerated: true });
+        persistMessage(isIncognito ? null : conversationId, "assistant", data.result, { type: "text", provider: data.provider });
+      } catch (err) {
+        setErrorMsg(err.message);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     // UP-2b: a picture is held for 10 minutes, so Regenerate can send it again (it counts again). After that the
     // server says it has expired, and the person is told to attach it again.
     const ids = Array.isArray(messages[u].pictureIds) ? messages[u].pictureIds : [];
@@ -666,7 +802,7 @@ export default function App() {
     setLoading(true);
     setErrorMsg("");
     try {
-      await requestReply(text, messages.slice(0, u), isIncognito ? null : conversationId, { regenerated: true }, ids);
+      await requestReply(text, messages.slice(0, u), isIncognito ? null : conversationId, { regenerated: true }, ids, messages[u].videoInfo || null);
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -706,56 +842,58 @@ export default function App() {
     }
   }
 
-  async function handleFileChange(e) {
-    const file = e.target.files[0];
+  // UP-3: a document from the Upload button. The server reads its text (PDF, Word, PowerPoint, Excel, text, code)
+  // and keeps nothing; the text lives in this browser for this chat. Errors don't wipe the notes about other files.
+  async function handleDocumentFile(file) {
     if (!file) return;
-
     setUploading(true);
-    setErrorMsg("");
-
     try {
       const data = await withWakeDetection(uploadDocument(file));
-      setActiveDoc({ text: data.text, fileName: file.name, truncated: data.truncated });
+      setActiveDoc({ text: data.text, fileName: file.name, truncated: data.truncated, kind: data.kind || null });
       setLastDocAnswer(null); // fresh document, no prior context yet
       pushMessage({
         role: "assistant",
         type: "doc-card",
         content: file.name,
-        docMeta: `${data.text.length.toLocaleString()} characters${
-          data.truncated ? " · truncated to fit" : ""
+        docMeta: `${data.kind ? `${kindLabel(data.kind)} · ` : ""}${data.text.length.toLocaleString()} characters${
+          data.truncated ? " · cut to fit" : ""
         }`,
       });
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
       setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   }
 
-  async function handlePresetTask(task, label) {
+  // The document assistant answers `task` about the attached document. `prior` = its last answer, so a follow-up
+  // does not resend the whole document (the server asks for it again only when it needs it).
+  async function answerFromDocument(task, prior, extra = {}) {
+    const data = await withWakeDetection(runAgentTask(activeDoc.text, task, prior));
+    setLastDocAnswer(data.result);
+    const msgId = pushMessage({
+      role: "assistant",
+      type: "text",
+      content: data.result,
+      provider: data.provider,
+      ...extra,
+    });
+    streamIntoMessage(msgId, data.result);
+    return data;
+  }
+
+  // A chip on the document card (Summarise, Key points, ...) or, since UP-3, a question you typed.
+  async function handlePresetTask(task, label, { typed = false } = {}) {
     if (!activeDoc || loading) return;
-    pushMessage({ role: "user", type: "text", content: label });
+    pushMessage({ role: "user", type: "text", content: label, docTask: task });
+    if (typed) setInput("");
     setLoading(true);
     setErrorMsg("");
 
     try {
       const convId = await ensureConversation(label);
       persistMessage(convId, "user", label);
-
-      // Pass the previous answer as context so we don't resend the full
-      // document text on every click — cuts tokens on repeat actions.
-      const data = await withWakeDetection(
-        runAgentTask(activeDoc.text, task, lastDocAnswer)
-      );
-      setLastDocAnswer(data.result);
-      const msgId = pushMessage({
-        role: "assistant",
-        type: "text",
-        content: data.result,
-        provider: data.provider,
-      });
-      streamIntoMessage(msgId, data.result);
+      const data = await answerFromDocument(task, lastDocAnswer);
       persistMessage(convId, "assistant", data.result, { type: "text", provider: data.provider });
     } catch (err) {
       setErrorMsg(err.message);
@@ -1063,8 +1201,7 @@ export default function App() {
             generating={generating}
             searching={searching}
             uploading={uploading}
-            fileInputRef={fileInputRef}
-            onFileChange={handleFileChange}
+            onUploadFiles={handleUploadFiles}
             models={models}
             frontierInfo={frontierInfo}
             selectedModel={selectedModel}
@@ -1077,8 +1214,10 @@ export default function App() {
             onClearDoc={clearActiveDoc}
             pictures={isIncognito ? [] : pictures}
             pictureBusy={pictureBusy}
-            onAddPictures={handleAddPictures}
+            preparing={preparing}
             onRemovePicture={handleRemovePicture}
+            video={isIncognito ? null : video}
+            onRemoveVideo={handleRemoveVideo}
             modelSees={modelSees}
             visionModel={visionModel}
             onUseVisionModel={() => visionModel && handleSelectModel(visionModel.id)}

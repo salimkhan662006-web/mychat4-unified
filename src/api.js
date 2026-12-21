@@ -43,7 +43,7 @@ async function readErrorDetail(res) {
  * Sends a chat message and returns the AI's reply plus which provider
  * answered. Works whether or not the user is logged in.
  */
-export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null) {
+export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null) {
   // Only real conversation turns go to the AI: skip document cards, generated-file
   // cards, and the app's own greeting/status messages (isGreeting).
   const formattedHistory = history
@@ -64,6 +64,8 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
       ...(model && model !== "auto" ? { model } : {}),
       ...(thinking && thinking !== "low" ? { thinking } : {}), // UP-2a: low is the default, so it is not sent
       ...(imageIds && imageIds.length ? { image_ids: imageIds } : {}), // UP-2b: ids only; the pictures were uploaded first
+      // UP-3: the ids are the stills of ONE video: only its length and where each still was taken (never the video)
+      ...(video && imageIds && imageIds.length ? { video: { seconds: video.seconds, at: video.at } } : {}),
     }),
   });
 
@@ -72,7 +74,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
     throw new Error(`Backend error ${res.status}: ${errText}`);
   }
 
-  return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note, images, images_note }
+  return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note, images, images_note, stills }
 }
 
 /**
@@ -107,7 +109,8 @@ export async function dropPicture(imageId) {
 }
 
 /**
- * Uploads a file (.pdf or .txt) and returns extracted text.
+ * Uploads a document and returns its text (UP-3: PDF, Word, PowerPoint, Excel, text and code).
+ * The server reads it and keeps nothing.
  */
 export async function uploadDocument(file) {
   const formData = new FormData();
@@ -124,7 +127,7 @@ export async function uploadDocument(file) {
     throw new Error(`Upload failed (${res.status}): ${errText}`);
   }
 
-  return res.json(); // { text, truncated }
+  return res.json(); // { text, truncated, kind: pdf | word | slides | sheet | code | text }
 }
 
 /**
