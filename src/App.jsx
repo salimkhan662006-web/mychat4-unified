@@ -235,6 +235,7 @@ export default function App() {
 
   function startNewChat() {
     setBoxPanelOpen(false);
+    setStarterHint("");
     loadSeqRef.current += 1;
     setMessages([greetingFor(user, "ready when you are. Ask me anything, or attach a document.")]);
     setConversationId(null);
@@ -478,6 +479,75 @@ export default function App() {
       setStoppable(false);
     }
   }
+
+  // UP-1a starter pills on an empty chat. None of them sends anything by itself.
+  const [starterHint, setStarterHint] = useState("");
+  function focusInput() {
+    setTimeout(() => document.querySelector(".chat-input")?.focus(), 0);
+  }
+  const starters = [
+    {
+      id: "sheet",
+      icon: "table",
+      label: "Build a spreadsheet",
+      title: "Fills in an example request; edit it, then press the spreadsheet button",
+      onClick: () => {
+        setSearchMode(false);
+        setInput("A monthly budget for a small team, with income, costs and a total for each month");
+        setStarterHint(
+          isMobile
+            ? "Edit the request if you like, then open + Tools and choose Create a spreadsheet."
+            : "Edit the request if you like, then press the spreadsheet button next to the message box."
+        );
+        focusInput();
+      },
+    },
+    {
+      id: "search",
+      icon: "search",
+      label: "Search the web",
+      title: "Turns on web search for your next message",
+      onClick: () => {
+        setSearchMode(true);
+        setStarterHint("Web search is on. Type what you want to find and press Enter.");
+        focusInput();
+      },
+    },
+    ...(!isIncognito
+      ? [{
+          id: "image",
+          icon: "image",
+          label: "Create an image",
+          title: "Opens the Image Meter",
+          onClick: () => {
+            setStarterHint("");
+            setImageOpen(true);
+          },
+        }]
+      : []),
+    {
+      id: "workforce",
+      icon: "workforce",
+      label: "Ask a workforce",
+      title: "Opens your workforces: chat with your own files",
+      onClick: () => {
+        setStarterHint("");
+        openWorkforce(null);
+      },
+    },
+    {
+      id: "code",
+      icon: "code",
+      label: "Explain some code",
+      title: "Fills in a starter; paste your code after it",
+      onClick: () => {
+        setSearchMode(false);
+        setInput("Explain this code step by step and point out any bugs:\n\n");
+        setStarterHint("Paste your code under the first line, then press Enter.");
+        focusInput();
+      },
+    },
+  ];
 
   // UP-1a Stop: while waiting, drop the wait; while typing out, show the rest at once.
   function handleStop() {
@@ -873,6 +943,8 @@ export default function App() {
             onImageSettled={handleImageSettled}
             onDownload={handleDownloadGenerated}
             onRegenerate={handleRegenerate}
+            starters={starters}
+            starterHint={starterHint}
           />
 
           <ChatInput
