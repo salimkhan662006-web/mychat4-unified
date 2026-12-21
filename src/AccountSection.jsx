@@ -97,7 +97,11 @@ export default function AccountSection() {
                 never sell your data and never use it to train our own models. To
                 write replies, the text of your messages is sent to third-party AI
                 providers — see "AI & search providers" below. When you press Regenerate, the
-                new answer is saved below the old one, so both stay in the chat.
+                new answer is saved below the old one, so both stay in the chat. When the AI suggests a
+                chart, table or flow for an answer (the "B" choice under it), the data of that visual and
+                the app's check of its numbers against the answer are saved with that answer and deleted
+                with it. The visual is drawn in your browser, no extra AI request is made for it, and
+                Download saves the file only on your device.
               </div>
             </div>
           </div>
