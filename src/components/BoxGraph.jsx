@@ -16,6 +16,7 @@ import { groupColor, groupColorNumber, patternText } from "./groupKinds";
 import ProposalList from "./ProposalList";
 import FilePicker from "./FilePicker";
 import Icon from "./Icon";
+import { layoutHullLabels } from "./hullLabels";
 
 // ---- Look and feel: change values here only ----
 const THEME = {
@@ -326,6 +327,7 @@ export default function BoxGraph({
 
       function renderHulls() {
         hullG.clear();
+        groupList.forEach((gr) => { gr.hasHull = false; });
         const w = THEME.lineWidth / Math.sqrt(view.k);
         const dash = THEME.aiDash / view.k;
         const gap = THEME.aiGap / view.k;
@@ -364,7 +366,36 @@ export default function BoxGraph({
             cx += p[0];
           });
           gr.label.position.set(cx / hull.length, top[1] - 3);
-          gr.label.alpha = sel ? 1 : 0.85;
+          gr.hasHull = true;
+        });
+        layoutLabels();
+      }
+
+      // UP-1a: hide group names that would overlap a bigger group's name, and fade them when
+      // zoomed far out. The selected and the hovered group always show their name.
+      function layoutLabels() {
+        const items = groupList
+          .filter((gr) => gr.hasHull)
+          .map((gr) => ({
+            id: gr.id,
+            x: gr.label.position.x,
+            y: gr.label.position.y,
+            w: gr.label.width,
+            h: gr.label.height,
+            size: gr.nodes.length,
+          }));
+        // hovering a file also shows the names of the groups it belongs to
+        const fileGroups = hoverId ? groupList.filter((gr) => gr.ids.has(hoverId)).map((gr) => gr.id) : null;
+        const shown = layoutHullLabels(items, {
+          k: view.k,
+          selectedId: selectedGroupId,
+          hoverId: hoverGroup,
+          extraPinned: fileGroups,
+        });
+        groupList.forEach((gr) => {
+          const s = shown.get(gr.id);
+          gr.label.visible = !!s?.visible;
+          gr.label.alpha = s ? s.alpha : 0;
         });
       }
 
@@ -383,6 +414,7 @@ export default function BoxGraph({
           const base = n.deg === 0 ? 0.6 : 0.95;
           t.alpha = hoverId || gm ? (focused ? 1 : 0) : za * base;
         });
+        layoutLabels(); // zoom and hover change which group names fit
         renderEdges();
       }
 

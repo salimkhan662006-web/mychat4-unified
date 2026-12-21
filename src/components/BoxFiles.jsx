@@ -109,8 +109,9 @@ export default function BoxFiles({ boxId, onError, onChanged }) {
         Technical files{" "}
         {limits && (
           <span className="bx-counter-inline">
+            This workforce: {files.length} file{files.length === 1 ? "" : "s"} · Account total:{" "}
             {limits.used_files} / {limits.max_files} files · {formatChars(limits.used_chars)} of{" "}
-            {formatChars(limits.max_chars)} used (all workforces)
+            {formatChars(limits.max_chars)}
           </span>
         )}
       </div>
@@ -120,6 +121,12 @@ export default function BoxFiles({ boxId, onError, onChanged }) {
         personal numbers are refused.
       </div>
 
+      {full && (
+        <div className="bx-muted">
+          Your account is at {limits.max_files} / {limits.max_files} files across all workforces. Remove a file
+          in any workforce to add a new one here.
+        </div>
+      )}
       {loading && <div className="bx-muted">Loading files…</div>}
       {!loading && files.length === 0 && <div className="bx-muted">No files yet.</div>}
 
