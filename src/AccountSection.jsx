@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { MessageSquare, Bot, Activity, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon } from "lucide-react";
+import { MessageSquare, Bot, Activity, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon, Palette } from "lucide-react";
 import { useAuth } from "./AuthContext";
 import { getAccountSummary, resetAccountData, requestAccountDeletion } from "./api";
 import Icon from "./components/Icon";
@@ -96,7 +96,8 @@ export default function AccountSection() {
                 Stored so your chat history persists across devices and sessions. We
                 never sell your data and never use it to train our own models. To
                 write replies, the text of your messages is sent to third-party AI
-                providers — see "AI & search providers" below.
+                providers — see "AI & search providers" below. When you press Regenerate, the
+                new answer is saved below the old one, so both stay in the chat.
               </div>
             </div>
           </div>
@@ -127,7 +128,8 @@ export default function AccountSection() {
                 Which AI provider answered each request, how many tokens it used and, when
                 you chose a thinking level above Low, which level (low, mid, high or max) — powers
                 the Usage and Rate Limits screens and your daily thinking limits. No message content
-                is included in this data.
+                is included in this data. A message you stop with the Stop button is still counted,
+                because the AI provider had already received it.
               </div>
             </div>
           </div>
@@ -218,6 +220,17 @@ export default function AccountSection() {
                 Never written to our database — they exist only in your browser's
                 memory for that session. (The text is still sent to an AI provider to
                 get a reply, like any other chat.)
+              </div>
+            </div>
+          </div>
+          <div className="acc-transparency-row">
+            <span className="acc-transparency-icon"><Icon icon={Palette} size={18} /></span>
+            <div>
+              <div className="acc-transparency-label">Appearance settings</div>
+              <div className="acc-transparency-desc">
+                Your look (preset, sliders, text size, spacing and reading width) is kept only in
+                this browser and is never sent to us. Reset data and Delete account do not touch it;
+                use "Reset to defaults" in Appearance instead.
               </div>
             </div>
           </div>

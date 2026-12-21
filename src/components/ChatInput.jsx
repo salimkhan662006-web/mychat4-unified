@@ -51,7 +51,7 @@ export default function ChatInput({
 
   // UP-1a: while a chat reply is on its way (or still typing out), the send arrow becomes Stop.
   const sendBtn = canStop ? (
-    <div className="send-btn stop-btn" title="Stop" role="button" aria-label="Stop" onClick={onStop}>
+    <div className="send-btn stop-btn" title="Stop waiting for this answer (it still counts as a message)" role="button" aria-label="Stop" onClick={onStop}>
       <Icon icon={Square} size={13} stroke={2.5} fill="currentColor" />
     </div>
   ) : (
