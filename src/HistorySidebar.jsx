@@ -8,6 +8,7 @@ import {
 } from "./api";
 import Icon from "./components/Icon";
 import VaultStrip from "./components/VaultStrip";
+import { confirmDialog } from "./confirm";
 
 export default function HistorySidebar({
   open,
@@ -64,7 +65,12 @@ export default function HistorySidebar({
 
   async function handleDelete(e, conv) {
     e.stopPropagation();
-    if (!window.confirm(`Delete "${conv.title}"? This can't be undone.`)) return;
+    const ok = await confirmDialog({
+      title: "Delete this chat?",
+      message: `"${conv.title}" and all its messages will be deleted. This can't be undone.`,
+      confirmLabel: "Delete chat",
+    });
+    if (!ok) return;
     try {
       await deleteConversation(conv.id);
       fetchConversations();

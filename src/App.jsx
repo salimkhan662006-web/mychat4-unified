@@ -29,6 +29,7 @@ import PreviewModal from "./components/PreviewModal";
 import EincmDialog from "./components/EincmDialog";
 import BoxPanel from "./components/BoxPanel";
 import VaultDialog from "./components/VaultDialog";
+import ConfirmHost from "./components/ConfirmDialog";
 import { useVault } from "./useVault";
 import { useIsMobile } from "./useIsMobile";
 
@@ -902,6 +903,9 @@ export default function App() {
           onCancel={() => setEincmDialogOpen(false)}
         />
       )}
+
+      {/* UP-1a: the styled confirm dialog used by delete chat / remove file / delete workforce */}
+      <ConfirmHost />
     </div>
   );
 }

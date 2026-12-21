@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from "react";
 import { FileText } from "lucide-react";
 import { listBoxFiles, uploadBoxFile, deleteBoxFile } from "../api";
 import Icon from "./Icon";
+import { confirmDialog } from "../confirm";
 
 // No `accept` filter on the input on purpose: phones hide files whose type they
 // don't know (.py, .jsx...), so the picker looked empty. We check the type here instead.
@@ -84,7 +85,12 @@ export default function BoxFiles({ boxId, onError, onChanged }) {
   }
 
   async function handleDelete(file) {
-    if (!window.confirm(`Remove "${file.filename}" from this workforce?`)) return;
+    const ok = await confirmDialog({
+      title: "Remove this file?",
+      message: `"${file.filename}" will be removed from this workforce, together with its lines. This can't be undone.`,
+      confirmLabel: "Remove file",
+    });
+    if (!ok) return;
     onError("");
     try {
       await deleteBoxFile(boxId, file.id);
