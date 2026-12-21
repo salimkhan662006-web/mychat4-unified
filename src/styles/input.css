@@ -96,3 +96,25 @@
 }
 .pic-switch:hover { background: rgba(255,46,46,0.3); }
 .tools-count { margin-left: auto; font-size: 10.5px; font-family: var(--mono, monospace); color: #FF9E9E; }
+
+/* UP-3: one Upload button. Video and document chips in the same tray, files dropped on the input. */
+.pic-chip.waiting { border-style: dashed; opacity: 0.85; }
+.vid-strip { display: flex; gap: 2px; flex-shrink: 0; }
+.vid-thumb { width: 30px; height: 44px; object-fit: cover; border-radius: 5px; background: #1a0d0c; }
+.vid-chip .pic-name { display: flex; align-items: center; gap: 4px; }
+.doc-chip-icon {
+  width: 44px; height: 44px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(255,46,46,0.12); color: #FFB3B0;
+}
+.input-zone { position: relative; }
+.input-zone.drop-on .input-shell { border-color: #FF2E2E; box-shadow: 0 0 0 2px rgba(255,46,46,0.35), 0 0 18px rgba(255,46,46,0.3); }
+.drop-hint {
+  position: absolute; left: 32px; right: 32px; top: -44px; z-index: 5; pointer-events: none;
+  display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px;
+  border: 1px dashed #FF2E2E; border-radius: 12px; background: rgba(20,10,9,0.92);
+  color: #FFE3E0; font-size: 12.5px;
+}
+@media (max-width: 640px) {
+  .drop-hint { left: 12px; right: 12px; }
+  .pic-name { max-width: 140px; }
+}

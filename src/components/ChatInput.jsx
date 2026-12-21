@@ -1,90 +1,180 @@
 import { useState, useEffect, useRef } from "react";
-import { Paperclip, Presentation, Table, Search, ArrowUp, Plus, X, Check, Square, Image as ImageIcon, ImagePlus } from "lucide-react";
+import { Paperclip, Presentation, Table, Search, ArrowUp, Plus, X, Check, Square, Image as ImageIcon, FileText, FileCode2, Film, Upload } from "lucide-react";
 import ModelPicker from "./ModelPicker";
 import ImagePanel from "./ImagePanel";
 import Icon from "./Icon";
 import { useIsMobile } from "../useIsMobile";
-import { ACCEPT as PICTURE_TYPES, MAX_PICTURES } from "../pictureEncode";
+import { MAX_PICTURES } from "../pictureEncode";
+import { kindLabel } from "../uploadRoute";
+import { clock } from "../videoStills";
 
-// Bottom input zone. Desktop: attach / generate / search buttons in the bar.
+// Bottom input zone. Desktop: upload / generate / search buttons in the bar.
 // Phone: one "+" Tools button that opens a vertical menu.
-// UP-2b: a Picture button (desktop) / "Add a picture" row (phone) attaches up to 2 pictures for the AI to read.
-// Hidden in incognito. Dimmed when the chosen model can't read pictures, with a one-tap switch to Qwen4 35B.
+// UP-3: ONE Upload button (it replaces the paperclip and the UP-2b Picture button). It takes any file: documents,
+// PDFs, code, Word, PowerPoint, Excel, pictures and a video. App sorts them (uploadRoute.js). You can also drop files
+// on the input or paste a picture. Everything attached to the next message shows in one tray above the input.
+// Pictures and video stills are never used in incognito, and wait in this browser (not uploaded) while the chosen
+// model can't read pictures, with a one-tap switch to Qwen4 35B.
 
 function kb(n) {
   return n >= 1024 * 1024 ? `${(n / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 }
 
-function PictureTray({ pictures, busy, onRemove, modelSees, modelLabel, visionModel, onUseVisionModel, reasonOpen }) {
+function Remove({ onClick, what }) {
+  return (
+    <button type="button" className="pic-remove" title={`Remove this ${what}`} aria-label={`Remove ${what}`} onClick={onClick}>
+      <Icon icon={X} size={13} />
+    </button>
+  );
+}
+
+function UploadTray({ pictures, video, doc, preparing, uploadingDoc, onRemovePicture, onRemoveVideo, onClearDoc, modelSees, modelLabel, visionModel, onUseVisionModel }) {
+  const hasVisual = pictures.length > 0 || !!video;
+  if (!hasVisual && !doc && !preparing && !uploadingDoc) return null;
   const switcher = visionModel && (
     <button type="button" className="pic-switch" onClick={onUseVisionModel}>Use {visionModel.label}</button>
   );
-  if (!pictures.length && !busy && !reasonOpen) return null;
+  const docIcon = doc && (doc.kind === "code" ? FileCode2 : FileText);
   return (
-    <div className="pic-tray">
+    <div className="pic-tray up-tray">
       {pictures.map((p) => (
-        <div key={p.key} className="pic-chip">
+        <div key={p.key} className={`pic-chip ${p.id ? "" : "waiting"}`}>
           <img className="pic-thumb" src={p.url} alt="" />
           <div className="pic-info">
             <div className="pic-name" title={p.name}>{p.name || "Picture"}</div>
             <div className="pic-meta">{p.width}×{p.height} · {kb(p.bytes || 0)}</div>
           </div>
-          <button type="button" className="pic-remove" title="Remove this picture" aria-label="Remove picture" onClick={() => onRemove(p.key)}>
-            <Icon icon={X} size={13} />
-          </button>
+          <Remove what="picture" onClick={() => onRemovePicture(p.key)} />
         </div>
       ))}
-      {busy && <div className="pic-chip pic-busy">Preparing the picture…</div>}
-      <div className={`pic-note ${modelSees ? "" : "warn"}`}>
-        {modelSees ? (
-          <>Sent only to {modelLabel}, through hosts that keep nothing. Never stored by us. Don't send pictures of ID cards, bank cards or passwords.</>
-        ) : (
-          <>{modelLabel} can't read pictures. {switcher}</>
-        )}
-      </div>
+      {video && (
+        <div className={`pic-chip vid-chip ${video.stills.every((x) => x.id) ? "" : "waiting"}`}>
+          <div className="vid-strip" aria-hidden="true">
+            {video.stills.slice(0, 4).map((x) => (
+              <img key={x.key} className="vid-thumb" src={x.url} alt="" />
+            ))}
+          </div>
+          <div className="pic-info">
+            <div className="pic-name" title={video.name}>
+              <Icon icon={Film} size={12} className="ico-inline" /> {video.name || "Video"}
+            </div>
+            <div className="pic-meta">{clock(video.seconds)} · {video.stills.length} stills · no sound</div>
+          </div>
+          <Remove what="video" onClick={onRemoveVideo} />
+        </div>
+      )}
+      {doc && (
+        <div className="pic-chip doc-chip">
+          <div className="doc-chip-icon"><Icon icon={docIcon} size={18} /></div>
+          <div className="pic-info">
+            <div className="pic-name" title={doc.fileName}>{doc.fileName}</div>
+            <div className="pic-meta">
+              {doc.kind ? `${kindLabel(doc.kind)} · ` : ""}{doc.text.length.toLocaleString()} characters{doc.truncated ? " · cut to fit" : ""}
+            </div>
+          </div>
+          <Remove what="document" onClick={onClearDoc} />
+        </div>
+      )}
+      {preparing && <div className="pic-chip pic-busy">Preparing…</div>}
+      {uploadingDoc && <div className="pic-chip pic-busy">Reading the document…</div>}
+      {hasVisual && (
+        <div className={`pic-note ${modelSees ? "" : "warn"}`}>
+          {modelSees ? (
+            <>
+              {video ? "The video stays on your device: only its stills" : "Pictures"} go only to {modelLabel}, through hosts that keep nothing. Never stored by us. Don't upload ID cards, bank cards or passwords.
+            </>
+          ) : (
+            <>{modelLabel} can't read pictures or videos, so {video ? "the video's stills wait" : "they wait"} here, not uploaded. {switcher}</>
+          )}
+        </div>
+      )}
+      {doc && !hasVisual && (
+        <div className="pic-note">Your next questions go to the AI together with this document.</div>
+      )}
+      {doc && hasVisual && (
+        <div className="pic-note">A message with a {video ? "video" : "picture"} doesn't use the document. Ask about the document in a message of its own.</div>
+      )}
     </div>
   );
 }
 
 export default function ChatInput({
   input, onInputChange, onKeyDown, onSend, onGenerate, onToggleSearch, searchMode,
-  loading, generating, searching, uploading, fileInputRef, onFileChange,
+  loading, generating, searching, uploading, onUploadFiles,
   activeDoc, onClearDoc, models, frontierInfo, selectedModel, onSelectModel,
   isIncognito, imageOpen, onToggleImage, onImageStarted, imageBusy,
   selectedThinking, onSelectThinking, canStop, onStop,
-  pictures = [], pictureBusy = false, onAddPictures, onRemovePicture, modelSees = false, visionModel = null, onUseVisionModel,
+  pictures = [], pictureBusy = false, preparing = false, onRemovePicture, video = null, onRemoveVideo,
+  modelSees = false, visionModel = null, onUseVisionModel,
 }) {
   const isMobile = useIsMobile();
   const [toolsOpen, setToolsOpen] = useState(false);
-  const [pictureReason, setPictureReason] = useState(false); // the "can't read pictures" line after a click on a dimmed button
+  const [dropping, setDropping] = useState(false);
+  const dragDepth = useRef(0);
   const toolsRef = useRef(null);
-  const pictureInputRef = useRef(null);
+  const uploadInputRef = useRef(null);
   const modelLabel = (models || []).find((m) => m.id === selectedModel)?.label || "This model";
-  const picturesFull = pictures.length >= MAX_PICTURES;
+  const attachedCount = pictures.length + (video ? 1 : 0) + (activeDoc ? 1 : 0);
+  const busyUpload = uploading || pictureBusy;
 
-  function pickPicture() {
-    if (isIncognito || pictureBusy) return;
-    if (!modelSees) {
-      setPictureReason(true);
-      return;
-    }
-    if (picturesFull) return;
-    pictureInputRef.current?.click();
+  function pickFiles() {
+    uploadInputRef.current?.click();
   }
 
-  const pictureInput = !isIncognito && (
+  function takeFiles(list) {
+    const files = Array.from(list || []);
+    if (files.length && onUploadFiles) onUploadFiles(files);
+  }
+
+  // One hidden input for everything. No `accept`, so the system picker shows every file.
+  const uploadInput = (
     <input
-      ref={pictureInputRef}
+      ref={uploadInputRef}
       type="file"
-      accept={PICTURE_TYPES}
       multiple
       style={{ display: "none" }}
       onChange={(e) => {
-        if (onAddPictures) onAddPictures(e.target.files);
+        takeFiles(e.target.files);
         e.target.value = "";
       }}
     />
   );
+
+  // UP-3: drop files anywhere on the input zone.
+  const hasFiles = (e) => Array.from(e.dataTransfer?.types || []).includes("Files");
+  const dropHandlers = {
+    onDragEnter: (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepth.current += 1;
+      setDropping(true);
+    },
+    onDragOver: (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+    },
+    onDragLeave: (e) => {
+      if (!hasFiles(e)) return;
+      dragDepth.current = Math.max(dragDepth.current - 1, 0);
+      if (!dragDepth.current) setDropping(false);
+    },
+    onDrop: (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepth.current = 0;
+      setDropping(false);
+      takeFiles(e.dataTransfer.files);
+    },
+  };
+
+  // UP-3: paste a picture (or a copied file) into the message box. Pasted text works as always.
+  function onPaste(e) {
+    const files = Array.from(e.clipboardData?.files || []);
+    if (!files.length) return;
+    e.preventDefault();
+    takeFiles(files);
+  }
 
   useEffect(() => {
     if (!toolsOpen) return;
@@ -102,6 +192,8 @@ export default function ChatInput({
     ? "Search the web…"
     : generating
     ? "Planning your document…"
+    : activeDoc && !pictures.length && !video
+    ? `Ask about ${activeDoc.fileName}…`
     : "Message IsahiriAI…";
 
   const textarea = (
@@ -112,6 +204,7 @@ export default function ChatInput({
       value={input}
       onChange={(e) => onInputChange(e.target.value)}
       onKeyDown={onKeyDown}
+      onPaste={onPaste}
       disabled={loading || generating || searching}
     />
   );
@@ -128,7 +221,12 @@ export default function ChatInput({
   );
 
   return (
-    <div className="input-zone">
+    <div className={`input-zone ${dropping ? "drop-on" : ""}`} {...dropHandlers}>
+      {dropping && (
+        <div className="drop-hint" aria-hidden="true">
+          <Icon icon={Upload} size={18} /> Drop files to upload: documents, code, pictures or a video
+        </div>
+      )}
       <ImagePanel
         open={!!imageOpen && !isIncognito}
         onClose={onToggleImage}
@@ -136,28 +234,20 @@ export default function ChatInput({
         busy={!!imageBusy}
       />
 
-      {!isIncognito && (
-        <PictureTray
-          pictures={pictures}
-          busy={pictureBusy}
-          onRemove={onRemovePicture}
-          modelSees={modelSees}
-          modelLabel={modelLabel}
-          visionModel={visionModel}
-          onUseVisionModel={onUseVisionModel}
-          reasonOpen={pictureReason && !modelSees}
-        />
-      )}
-
-      {activeDoc && (
-        <div className="attach-indicator">
-          <span className="attach-indicator-icon"><Icon icon={Paperclip} size={14} /></span>
-          <span className="attach-indicator-text">
-            Attached: <strong>{activeDoc.fileName}</strong> — your next message can reference it
-          </span>
-          <span className="attach-indicator-clear" onClick={onClearDoc}>Remove</span>
-        </div>
-      )}
+      <UploadTray
+        pictures={isIncognito ? [] : pictures}
+        video={isIncognito ? null : video}
+        doc={activeDoc}
+        preparing={preparing}
+        uploadingDoc={uploading}
+        onRemovePicture={onRemovePicture}
+        onRemoveVideo={onRemoveVideo}
+        onClearDoc={onClearDoc}
+        modelSees={modelSees}
+        modelLabel={selectedModel === "auto" || !selectedModel ? (visionModel ? visionModel.label : "a model that reads pictures") : modelLabel}
+        visionModel={visionModel}
+        onUseVisionModel={onUseVisionModel}
+      />
 
       {!isMobile && (
         <ModelPicker
@@ -171,6 +261,7 @@ export default function ChatInput({
         />
       )}
 
+      {uploadInput}
       {isMobile ? (
         <div className="input-shell">
           <div className="tools-wrap" ref={toolsRef}>
@@ -179,25 +270,17 @@ export default function ChatInput({
               title="Tools"
               onClick={() => setToolsOpen((o) => !o)}
             >
-              {uploading ? "…" : <Icon icon={toolsOpen ? X : Plus} />}
+              {busyUpload ? "…" : <Icon icon={toolsOpen ? X : Plus} />}
             </div>
             {toolsOpen && (
               <div className="tools-menu">
                 <div
                   className="tools-item"
-                  onClick={() => { setToolsOpen(false); fileInputRef.current?.click(); }}
+                  onClick={() => { setToolsOpen(false); pickFiles(); }}
                 >
-                  <Icon icon={Paperclip} size={16} />Attach a document
+                  <Icon icon={Paperclip} size={16} />Upload a file
+                  {attachedCount > 0 && <span className="tools-count">{attachedCount} attached</span>}
                 </div>
-                {!isIncognito && (
-                  <div
-                    className={`tools-item ${modelSees && !picturesFull ? "" : "dim"}`}
-                    onClick={() => { setToolsOpen(false); pickPicture(); }}
-                  >
-                    <Icon icon={ImagePlus} size={16} />Add a picture
-                    {pictures.length > 0 && <span className="tools-count">{pictures.length}/{MAX_PICTURES}</span>}
-                  </div>
-                )}
                 <div
                   className={`tools-item ${canGenerate ? "" : "dim"}`}
                   onClick={() => { setToolsOpen(false); onGenerate("pptx"); }}
@@ -226,37 +309,24 @@ export default function ChatInput({
                     {imageOpen && <Icon icon={Check} size={14} className="tools-check" />}
                   </div>
                 )}
-                <div className="tools-hint">Presentation and spreadsheet use the text you typed as the request.</div>
+                <div className="tools-hint">Upload takes documents, PDFs, code, Word, PowerPoint, Excel, up to {MAX_PICTURES} pictures or 1 video. Presentation and spreadsheet use the text you typed.</div>
               </div>
             )}
           </div>
-          <input ref={fileInputRef} type="file" onChange={onFileChange} style={{ display: "none" }} disabled={uploading} />
-          {pictureInput}
           {textarea}
           {sendBtn}
         </div>
       ) : (
         <div className="input-shell">
-          <label className="attach-btn" title="Attach a document">
-            {uploading ? "…" : <Icon icon={Paperclip} />}
-            <input ref={fileInputRef} type="file" onChange={onFileChange} style={{ display: "none" }} disabled={uploading} />
-          </label>
-          {!isIncognito && (
-            <div
-              className={`attach-btn ${pictures.length ? "active-mode" : ""} ${modelSees && !picturesFull ? "" : "dimmed"}`}
-              title={
-                !modelSees
-                  ? `${modelLabel} can't read pictures`
-                  : picturesFull
-                  ? `Up to ${MAX_PICTURES} pictures per message`
-                  : "Add a picture for the AI to read"
-              }
-              onClick={pickPicture}
-            >
-              {pictureBusy ? "…" : <Icon icon={ImagePlus} />}
-            </div>
-          )}
-          {pictureInput}
+          <div
+            className={`attach-btn ${attachedCount ? "active-mode" : ""}`}
+            title="Upload a file: documents, PDFs, code, Word, PowerPoint, Excel, pictures or a video. You can also drop files here or paste a picture."
+            role="button"
+            aria-label="Upload a file"
+            onClick={pickFiles}
+          >
+            {busyUpload ? "…" : <Icon icon={Paperclip} />}
+          </div>
           <div
             className="attach-btn"
             title="Create a PowerPoint from your message"
@@ -295,4 +365,4 @@ export default function ChatInput({
       )}
     </div>
   );
-}
+}

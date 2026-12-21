@@ -220,3 +220,10 @@
   display: inline-flex; align-items: center; gap: 2px; margin-bottom: 6px;
   font-size: 11px; color: #8A7570; padding: 3px 8px; border-radius: 20px; background: rgba(255,255,255,0.05);
 }
+
+/* UP-3: a video you sent: its stills as a strip (this visit only) */
+.msg-video { margin-bottom: 8px; max-width: 100%; }
+.msg-video-strip { display: flex; gap: 3px; overflow-x: auto; border-radius: 10px; scrollbar-width: thin; }
+.msg-video-still { height: 72px; width: auto; flex-shrink: 0; object-fit: cover; display: block; border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; }
+.msg-video-label { font-size: 11px; color: rgba(242,196,191,0.75); margin-top: 4px; display: flex; align-items: center; gap: 5px; }
+@media (max-width: 640px) { .msg-video-still { height: 56px; } }
