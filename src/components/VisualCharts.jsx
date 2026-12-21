@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   INK, INK_2, GRID, SURFACE, FONT, NODE_W, NODE_H, LINE_W,
-  lineLayout, pieLayout, flowLayout, formatNumber, withUnit, isNumberCell,
+  lineLayout, pieLayout, flowLayout, formatNumber, withUnit, isNumberCell, looksNumeric,
 } from "../visualLayout";
 
 function Tip({ x, y, children, flip }) {
@@ -226,7 +226,7 @@ export function FlowChart({ spec }) {
 
 // ------------------------------------------------------------------ table (a real HTML table: selectable, readable)
 export function TableView({ spec }) {
-  const numeric = spec.columns.map((_, ci) => spec.rows.every((r) => isNumberCell(r[ci]) || r[ci] === ""));
+  const numeric = spec.columns.map((_, ci) => spec.rows.every((r) => looksNumeric(r[ci]) || r[ci] === ""));
   return (
     <div className="vz-table-wrap">
       <table className="vz-table">
@@ -244,7 +244,7 @@ export function TableView({ spec }) {
                 ci === 0 ? (
                   <th key={ci} scope="row" className={numeric[ci] ? "num" : ""}>{isNumberCell(cell) ? formatNumber(cell) : cell}</th>
                 ) : (
-                  <td key={ci} className={isNumberCell(cell) ? "num" : ""}>{isNumberCell(cell) ? formatNumber(cell) : cell}</td>
+                  <td key={ci} className={numeric[ci] ? "num" : ""}>{isNumberCell(cell) ? formatNumber(cell) : cell}</td>
                 )
               )}
             </tr>

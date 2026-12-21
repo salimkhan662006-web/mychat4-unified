@@ -314,6 +314,12 @@ export function isNumberCell(v) {
   return typeof v === "number" && Number.isFinite(v);
 }
 
+// A cell the model wrote as text but that is really an amount ("55 %", "22 000", "₹6,000"): right-aligned like a number.
+const AMOUNT_TEXT = /^[\s₹$€£¥~≈]*[-+]?\d[\d,.\s\u00a0\u202f]*\s*(%|k|m|bn|lakh|crore)?$/i;
+export function looksNumeric(v) {
+  return isNumberCell(v) || (typeof v === "string" && AMOUNT_TEXT.test(v.trim()));
+}
+
 // Excel-friendly CSV: every cell quoted when needed; a cell that starts with = + - @ is prefixed with ' so a
 // spreadsheet never runs it as a formula.
 export function tableCsv(spec) {
@@ -350,7 +356,7 @@ export function defaultTitle(spec) {
 
 export function hasNumbers(spec) {
   if (spec.format === "line" || spec.format === "pie") return true;
-  if (spec.format === "table") return spec.rows.some((r) => r.some(isNumberCell));
+  if (spec.format === "table") return spec.rows.some((r) => r.some((c) => isNumberCell(c) || /\d/.test(String(c))));
   return false;
 }
 

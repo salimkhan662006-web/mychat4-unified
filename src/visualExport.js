@@ -4,7 +4,7 @@
 import {
   INK, INK_2, SURFACE, FONT, PALETTE, DASHES,
   defaultTitle, describe, footerText, fileBase, tableCsv, textWidth, clip,
-  isNumberCell, formatNumber, withUnit, pieLayout,
+  isNumberCell, looksNumeric, formatNumber, withUnit, pieLayout,
 } from "./visualLayout";
 
 const PAD = 24;
@@ -97,7 +97,7 @@ export function tableSvg(spec) {
   const widths = spec.columns.map((c, ci) =>
     Math.min(300, Math.max(textWidth(c, size) + 6, ...spec.rows.map((r) => textWidth(cellText(r[ci]), size))) + 24)
   );
-  const numeric = spec.columns.map((_, ci) => spec.rows.every((r) => isNumberCell(r[ci]) || r[ci] === ""));
+  const numeric = spec.columns.map((_, ci) => spec.rows.every((r) => looksNumeric(r[ci]) || r[ci] === ""));
   const rowH = 30;
   const tableW = widths.reduce((a, b) => a + b, 0);
   const width = Math.max(480, tableW + PAD * 2);
