@@ -11,7 +11,10 @@ import {
   runWebSearch,
   updateConversation,
   listModels,
+  uploadPicture,
+  dropPicture,
 } from "./api";
+import { preparePicture, MAX_PICTURES } from "./pictureEncode";
 import { useStreamingText } from "./useStreamingText";
 import SettingsPanel from "./SettingsPanel";
 import HistorySidebar from "./HistorySidebar";
@@ -102,6 +105,10 @@ export default function App() {
   const [selectedModel, setSelectedModel] = useState("auto");
   // Thinking level (UP-2a): low | mid | high | max. Kept for this session only, so a costly level is never left on by accident.
   const [selectedThinking, setSelectedThinking] = useState("low");
+  // UP-2b pictures attached to the NEXT message: [{ key, id, url, width, height, bytes, name }]. `url` is a local
+  // preview (blob:) that never leaves this browser; `id` is the server's 10-minute memory hold. Never in incognito.
+  const [pictures, setPictures] = useState([]);
+  const [pictureBusy, setPictureBusy] = useState(false);
   // Incognito chats never use a box, whatever is selected.
   const effectiveBoxId = isIncognito ? null : activeBoxId;
   const importFileRef = useRef(null);
@@ -183,6 +190,68 @@ export default function App() {
     return withId.id;
   }
 
+  // UP-2b: can the chosen model read pictures? (The server says so in model.caps.)
+  const currentModel = models.find((m) => m.id === selectedModel) || models[0] || null;
+  const modelSees = !!currentModel && Array.isArray(currentModel.caps) && currentModel.caps.includes("vision");
+  const visionModel = models.find((m) => m.id === "qwen4" && Array.isArray(m.caps) && m.caps.includes("vision")) || null;
+
+  async function handleAddPictures(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length || isIncognito) return;
+    const room = MAX_PICTURES - pictures.length;
+    if (room <= 0) {
+      setErrorMsg(`You can attach up to ${MAX_PICTURES} pictures to one message.`);
+      return;
+    }
+    if (files.length > room) setErrorMsg(`Only ${room} more picture${room === 1 ? "" : "s"} fit in this message.`);
+    else setErrorMsg("");
+    setPictureBusy(true);
+    try {
+      for (const file of files.slice(0, room)) {
+        const prepared = await preparePicture(file);
+        const up = await withWakeDetection(uploadPicture(prepared.blob));
+        setPictures((prev) => [
+          ...prev,
+          {
+            key: nextId(),
+            id: up.image_id,
+            url: URL.createObjectURL(prepared.blob),
+            width: prepared.width,
+            height: prepared.height,
+            bytes: up.bytes,
+            name: file.name, // shown on the chip only; never sent
+          },
+        ]);
+      }
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setPictureBusy(false);
+    }
+  }
+
+  function handleRemovePicture(key) {
+    setPictures((prev) => {
+      const p = prev.find((x) => x.key === key);
+      if (p) {
+        dropPicture(p.id);
+        URL.revokeObjectURL(p.url);
+      }
+      return prev.filter((x) => x.key !== key);
+    });
+  }
+
+  // Unsent pictures are dropped (on the server too) when you leave the chat or go incognito.
+  function clearPictures() {
+    setPictures((prev) => {
+      prev.forEach((p) => {
+        dropPicture(p.id);
+        URL.revokeObjectURL(p.url);
+      });
+      return [];
+    });
+  }
+
   function streamIntoMessage(id, fullText) {
     setStreamingMsgId(id);
     stream(fullText, () => setStreamingMsgId(null));
@@ -241,11 +310,13 @@ export default function App() {
     setConversationId(null);
     setIsIncognito(false);
     clearActiveDoc();
+    clearPictures();
     setHistoryOpen(false);
   }
 
   function startIncognitoChat() {
     setBoxPanelOpen(false);
+    clearPictures(); // UP-2b: pictures are never used in incognito chats
     loadSeqRef.current += 1;
     const sessionId = `incognito-${nextId()}`;
     setMessages([
@@ -370,6 +441,7 @@ export default function App() {
     setHistoryOpen(false);
     const seq = ++loadSeqRef.current;
     clearActiveDoc();
+    clearPictures();
     setActiveBoxId(incognito ? null : boxId);
 
     if (incognito) {
@@ -406,21 +478,40 @@ export default function App() {
 
   async function handleSend(overrideText) {
     const text = (typeof overrideText === "string" ? overrideText : input).trim();
-    if (!text || loading || searching || generating) return;
+    if (!text || loading || searching || generating || pictureBusy) return;
+
+    // UP-2b: pictures go only to a model that reads them, and never with web search or in incognito.
+    const sending = isIncognito ? [] : pictures;
+    if (sending.length && searchMode) {
+      setErrorMsg("Pictures can't be used with web search. Turn search off, or remove the picture.");
+      return;
+    }
+    if (sending.length && !modelSees) {
+      setErrorMsg(`${currentModel?.label || "This model"} can't read pictures. Pick Qwen4 35B or Kimi K3.1 Pro, or remove the picture.`);
+      return;
+    }
 
     if (searchMode) {
       return handleSearchSend(text);
     }
 
-    pushMessage({ role: "user", type: "text", content: text });
+    const pictureIds = sending.map((p) => p.id);
+    pushMessage({
+      role: "user",
+      type: "text",
+      content: text,
+      ...(sending.length ? { pictures: sending.map((p) => ({ url: p.url })), pictureIds } : {}),
+    });
+    setPictures([]); // the chips go; the previews stay on the message for this visit
     setInput("");
     setLoading(true);
     setErrorMsg("");
 
     try {
       const convId = await ensureConversation(text);
-      persistMessage(convId, "user", text);
-      await requestReply(text, messages, convId);
+      // Only HOW MANY pictures is saved with the message: never a picture, preview or file name.
+      persistMessage(convId, "user", text, sending.length ? { type: "text", pictures: sending.length } : null);
+      await requestReply(text, messages, convId, {}, pictureIds);
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -431,13 +522,13 @@ export default function App() {
   // Asks /chat for a reply to `text` (with `history` before it), shows it and saves it.
   // Shared by Send and (UP-1a) Regenerate. Stop aborts the wait: the server still
   // finishes and the message still counts, so the note says so plainly.
-  async function requestReply(text, history, convId, extra = {}) {
+  async function requestReply(text, history, convId, extra = {}, pictureIds = []) {
     const controller = new AbortController();
     abortRef.current = controller;
     setStoppable(true);
     try {
       const data = await withWakeDetection(
-        sendMessage(history, text, effectiveBoxId, selectedModel, selectedThinking, controller.signal)
+        sendMessage(history, text, effectiveBoxId, selectedModel, selectedThinking, controller.signal, pictureIds)
       );
       if (data.trial_left !== null && data.trial_left !== undefined) {
         setFrontierInfo((f) => (f ? { ...f, trial_left: data.trial_left } : f));
@@ -455,6 +546,7 @@ export default function App() {
       // A plain note when the answer used a lower level than the one picked (a daily limit, or Max on a free model).
       // It is a status line: never saved, never sent to the AI.
       if (data.thinking_note) pushMessage(systemMessage(data.thinking_note, { isStatus: true }));
+      if (data.images_note) pushMessage(systemMessage(data.images_note, { isStatus: true })); // UP-2b: daily picture limit
       persistMessage(convId, "assistant", data.reply, {
         type: "text",
         provider: providerTag(data),
@@ -564,10 +656,17 @@ export default function App() {
     while (u >= 0 && !(messages[u].role === "user" && messages[u].type === "text")) u--;
     if (idx < 0 || u < 0) return;
     const text = messages[u].content;
+    // UP-2b: a picture is held for 10 minutes, so Regenerate can send it again (it counts again). After that the
+    // server says it has expired, and the person is told to attach it again.
+    const ids = Array.isArray(messages[u].pictureIds) ? messages[u].pictureIds : [];
+    if (ids.length && !modelSees) {
+      setErrorMsg(`${currentModel?.label || "This model"} can't read pictures. Pick Qwen4 35B or Kimi K3.1 Pro to regenerate this answer.`);
+      return;
+    }
     setLoading(true);
     setErrorMsg("");
     try {
-      await requestReply(text, messages.slice(0, u), isIncognito ? null : conversationId, { regenerated: true });
+      await requestReply(text, messages.slice(0, u), isIncognito ? null : conversationId, { regenerated: true }, ids);
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -976,6 +1075,13 @@ export default function App() {
             onStop={handleStop}
             activeDoc={activeDoc}
             onClearDoc={clearActiveDoc}
+            pictures={isIncognito ? [] : pictures}
+            pictureBusy={pictureBusy}
+            onAddPictures={handleAddPictures}
+            onRemovePicture={handleRemovePicture}
+            modelSees={modelSees}
+            visionModel={visionModel}
+            onUseVisionModel={() => visionModel && handleSelectModel(visionModel.id)}
           />
         </div>
 

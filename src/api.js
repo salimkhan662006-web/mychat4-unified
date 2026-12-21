@@ -43,7 +43,7 @@ async function readErrorDetail(res) {
  * Sends a chat message and returns the AI's reply plus which provider
  * answered. Works whether or not the user is logged in.
  */
-export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null) {
+export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null) {
   // Only real conversation turns go to the AI: skip document cards, generated-file
   // cards, and the app's own greeting/status messages (isGreeting).
   const formattedHistory = history
@@ -63,6 +63,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
       ...(boxId ? { box_id: boxId } : {}),
       ...(model && model !== "auto" ? { model } : {}),
       ...(thinking && thinking !== "low" ? { thinking } : {}), // UP-2a: low is the default, so it is not sent
+      ...(imageIds && imageIds.length ? { image_ids: imageIds } : {}), // UP-2b: ids only; the pictures were uploaded first
     }),
   });
 
@@ -71,7 +72,38 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
     throw new Error(`Backend error ${res.status}: ${errText}`);
   }
 
-  return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note }
+  return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note, images, images_note }
+}
+
+/**
+ * UP-2b: uploads ONE prepared picture (a clean JPEG made in the browser, see pictureEncode.js).
+ * The server holds it in memory for 10 minutes and answers with an id for /chat. No file name is sent.
+ */
+export async function uploadPicture(blob) {
+  const formData = new FormData();
+  formData.append("file", blob, "picture.jpg");
+  const res = await fetch(`${BACKEND_URL}/vision/upload`, {
+    method: "POST",
+    headers: await authHeaders(),
+    body: formData,
+  });
+  if (!res.ok) {
+    const errText = await readErrorDetail(res);
+    throw new Error(`Picture upload failed (${res.status}): ${errText}`);
+  }
+  return res.json(); // { image_id, bytes, expires_in }
+}
+
+/** UP-2b: drops a picture the person removed before sending. Never throws. */
+export async function dropPicture(imageId) {
+  try {
+    await fetch(`${BACKEND_URL}/vision/${encodeURIComponent(imageId)}`, {
+      method: "DELETE",
+      headers: await authHeaders(),
+    });
+  } catch {
+    // it expires by itself after 10 minutes anyway
+  }
 }
 
 /**

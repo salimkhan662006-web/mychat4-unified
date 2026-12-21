@@ -30,5 +30,7 @@ export function messageFromRow(row) {
     type: "text",
     provider: meta?.provider,
     structure: meta?.structure || null,
+    // UP-2b: only the NUMBER of pictures is saved, never the pictures, so a reopened chat shows a placeholder.
+    ...(Number.isInteger(meta?.pictures) && meta.pictures > 0 ? { picturesNotStored: Math.min(meta.pictures, 2) } : {}),
   };
 }
