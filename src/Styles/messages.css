@@ -201,3 +201,14 @@
   .starter-wrap { margin-left: 0; }
   .starter-pill { padding: 10px 14px; font-size: 13px; }
 }
+
+/* UP-1a: Reading width "Narrow" (Settings > Appearance). Desktop only; phones keep their layout. */
+@media (min-width: 721px) {
+  html[data-reading="narrow"] .app-root .messages {
+    padding-left: max(32px, calc((100% - 820px) / 2));
+    padding-right: max(32px, calc((100% - 820px) / 2));
+  }
+  html[data-reading="narrow"] .app-root .ai-response-stack { max-width: 88%; }
+  html[data-reading="narrow"] .app-root .msg-bubble { max-width: 80%; }
+  html[data-reading="narrow"] .app-root .ai-response-stack .msg-bubble { max-width: 100%; }
+}

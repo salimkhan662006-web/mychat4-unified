@@ -1,9 +1,15 @@
 import { useAppearance } from "./AppearanceContext";
+import { PRESETS, matchPreset } from "./appearancePresets";
 
 const FONT_SIZES = [
   { id: "small", label: "Small" },
   { id: "medium", label: "Medium" },
   { id: "large", label: "Large" },
+];
+
+const WIDTH_OPTIONS = [
+  { id: "wide", label: "Wide" },
+  { id: "narrow", label: "Narrow" },
 ];
 
 const SPACING_OPTIONS = [
@@ -12,10 +18,36 @@ const SPACING_OPTIONS = [
 ];
 
 export default function AppearanceSection() {
-  const { settings, updateSetting, resetToDefaults } = useAppearance();
+  const { settings, updateSetting, resetToDefaults, applyPreset } = useAppearance();
+  const active = matchPreset(settings);
 
   return (
     <div className="settings-body">
+      <div className="app-section">
+        <div className="app-section-header">
+          <div className="app-section-title">Look</div>
+          <div className="app-section-value">{active ? PRESETS.find((p) => p.id === active).label : "Custom"}</div>
+        </div>
+        <div className="app-section-desc">
+          One tap sets the smoke, glow, grain, wall, panels and reading width. Text size and spacing stay as you set them. Move any slider below to make your own mix.
+        </div>
+        <div className="app-preset-grid">
+          {PRESETS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className={`app-preset ${active === p.id ? "active" : ""}`}
+              aria-pressed={active === p.id}
+              onClick={() => applyPreset(p.id)}
+            >
+              <span className={`app-preset-swatch sw-${p.id}`} aria-hidden="true" />
+              <span className="app-preset-name">{p.label}</span>
+              <span className="app-preset-desc">{p.desc}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="app-section">
         <div className="app-section-header">
           <div className="app-section-title">Smoke animation intensity</div>
@@ -65,6 +97,55 @@ export default function AppearanceSection() {
       </div>
 
       <div className="app-section">
+        <div className="app-section-header">
+          <div className="app-section-title">Wall pattern strength</div>
+          <div className="app-section-value">{Math.round(settings.wallOpacity * 100)}%</div>
+        </div>
+        <div className="app-section-desc">
+          How visible the armour-plate wall behind the chat is.
+        </div>
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.05"
+          value={settings.wallOpacity}
+          onChange={(e) => updateSetting("wallOpacity", parseFloat(e.target.value))}
+          className="app-slider"
+          aria-label="Wall pattern strength"
+        />
+        <div className="app-slider-labels">
+          <span>Hidden</span>
+          <span>Soft</span>
+          <span>Strong</span>
+        </div>
+      </div>
+
+      <div className="app-section">
+        <div className="app-section-header">
+          <div className="app-section-title">Message panel solidity</div>
+          <div className="app-section-value">{Math.round(settings.panelSolidity * 100)}%</div>
+        </div>
+        <div className="app-section-desc">
+          How much of the smoke and wall shows through the AI's replies. More solid is easier to read.
+        </div>
+        <input
+          type="range"
+          min="0.4"
+          max="1"
+          step="0.02"
+          value={settings.panelSolidity}
+          onChange={(e) => updateSetting("panelSolidity", parseFloat(e.target.value))}
+          className="app-slider"
+          aria-label="Message panel solidity"
+        />
+        <div className="app-slider-labels">
+          <span>See-through</span>
+          <span>Solid</span>
+        </div>
+      </div>
+
+      <div className="app-section">
         <div className="app-section-title">Chat text size</div>
         <div className="app-section-desc">Applies to all messages in the conversation.</div>
         <div className="app-option-row">
@@ -97,6 +178,22 @@ export default function AppearanceSection() {
       </div>
 
       <div className="app-section">
+        <div className="app-section-title">Reading width</div>
+        <div className="app-section-desc">Narrow keeps the conversation in a centred column on large screens. Phones are not affected.</div>
+        <div className="app-option-row">
+          {WIDTH_OPTIONS.map((opt) => (
+            <div
+              key={opt.id}
+              className={`app-option-btn ${settings.readingWidth === opt.id ? "active" : ""}`}
+              onClick={() => updateSetting("readingWidth", opt.id)}
+            >
+              {opt.label}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="app-section">
         <div className="app-toggle-row">
           <div>
             <div className="app-section-title" style={{ marginBottom: 4 }}>Background grain texture</div>
@@ -114,7 +211,7 @@ export default function AppearanceSection() {
       </div>
 
       <div className="app-reset-row" onClick={resetToDefaults}>
-        Reset to defaults
+        Reset to defaults (Ember)
       </div>
 
       <style>{`
@@ -186,6 +283,25 @@ export default function AppearanceSection() {
         }
 
         .app-reset-row:hover { color: #FF9E9E; }
+
+        .app-preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+
+        .app-preset {
+          display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+          padding: 10px; border-radius: 10px; cursor: pointer; font: inherit; transition: all 0.2s;
+          background: rgba(255,255,255,0.02); border: 1px solid rgba(255,46,46,0.15); color: #8A7570;
+        }
+        .app-preset:hover { border-color: rgba(255,46,46,0.4); }
+        .app-preset.active { background: rgba(255,46,46,0.16); border-color: #FF2E2E; color: #FFB3B0; }
+        .app-preset-name { font-size: 12.5px; font-weight: 600; color: #F2E0DC; }
+        .app-preset-desc { font-size: 10.5px; line-height: 1.4; color: #6B5551; }
+
+        .app-preset-swatch { width: 100%; height: 26px; border-radius: 6px; border: 1px solid rgba(255,46,46,0.12); }
+        .sw-ember    { background: radial-gradient(circle at 30% 70%, rgba(255,46,46,0.45), transparent 60%), #120607; }
+        .sw-obsidian { background: #070405; }
+        .sw-focus    { background: linear-gradient(90deg, #0a0506 25%, #1a0c0d 25% 75%, #0a0506 75%); }
+        .sw-inferno  { background: radial-gradient(circle at 30% 70%, rgba(255,60,40,0.85), transparent 65%), radial-gradient(circle at 80% 20%, rgba(255,46,46,0.5), transparent 55%), #1a0505; }
+        .sw-midnight { background: radial-gradient(circle at 70% 30%, rgba(160,40,50,0.25), transparent 60%), #05030a; }
       `}</style>
     </div>
   );

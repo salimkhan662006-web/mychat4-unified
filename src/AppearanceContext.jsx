@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect } from "react";
+import { PRESETS } from "./appearancePresets";
 
 const AppearanceContext = createContext(null);
 
@@ -8,7 +9,12 @@ const DEFAULTS = {
   messageSpacing: "comfortable", // "compact" | "comfortable"
   grainEnabled: true,
   glowIntensity: 0.5,        // 0 (flat) to 1 (very glowy) — maps to box-shadow strength
+  wallOpacity: 0.5,          // UP-1a: armour-plate wall behind the app, 0 (hidden) to 1 (strong)
+  panelSolidity: 0.78,       // UP-1a: how solid the AI message panel is, 0.4 (see-through) to 1 (solid)
+  readingWidth: "wide",      // UP-1a: "wide" (today) | "narrow" (a centred reading column on big screens)
 };
+
+const clamp = (v, lo, hi, d) => (typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 
 const STORAGE_KEY = "mychat4_appearance";
 
@@ -40,6 +46,9 @@ export function AppearanceProvider({ children }) {
     root.style.setProperty("--smoke-intensity", settings.smokeIntensity);
     root.style.setProperty("--glow-intensity", settings.glowIntensity);
     root.style.setProperty("--grain-opacity", settings.grainEnabled ? "0.025" : "0");
+    root.style.setProperty("--wall-opacity", clamp(settings.wallOpacity, 0, 1, DEFAULTS.wallOpacity));
+    root.style.setProperty("--glass-ai", `rgba(12, 5, 6, ${clamp(settings.panelSolidity, 0.4, 1, DEFAULTS.panelSolidity)})`);
+    root.dataset.reading = settings.readingWidth === "narrow" ? "narrow" : "wide";
 
     const fontSizeMap = { small: "13px", medium: "14px", large: "15.5px" };
     root.style.setProperty("--chat-font-size", fontSizeMap[settings.fontSize]);
@@ -59,8 +68,13 @@ export function AppearanceProvider({ children }) {
     setSettings(DEFAULTS);
   }
 
+  function applyPreset(id) {
+    const p = PRESETS.find((x) => x.id === id);
+    if (p) setSettings((prev) => ({ ...prev, ...p.values }));
+  }
+
   return (
-    <AppearanceContext.Provider value={{ settings, updateSetting, resetToDefaults }}>
+    <AppearanceContext.Provider value={{ settings, updateSetting, resetToDefaults, applyPreset }}>
       {children}
     </AppearanceContext.Provider>
   );
