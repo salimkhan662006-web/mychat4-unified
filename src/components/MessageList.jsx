@@ -9,6 +9,7 @@ import ImageCard from "./ImageCard";
 import SuggestChip from "./SuggestChip";
 import HeroMark from "./HeroMark";
 import MessageActions from "./MessageActions";
+import StarterPills from "./StarterPills";
 
 // The newest real AI reply (not a greeting/status line).
 function lastAssistantTextId(messages) {
@@ -55,6 +56,8 @@ export default function MessageList({
   onDownload,
   onImageSettled,
   onRegenerate,
+  starters,
+  starterHint,
   boxId,
   hero,
 }) {
@@ -65,6 +68,9 @@ export default function MessageList({
   }, [messages, displayed, busy]);
 
   const lastReplyId = lastAssistantTextId(messages);
+  // UP-1a: an empty chat (only the greeting) shows the starter pills.
+  const emptyChat = !busy && messages.every((m) => m.isGreeting && !m.isStatus);
+  const pills = emptyChat ? <StarterPills starters={starters} hint={starterHint} /> : null;
   const suggestTargetId = boxId ? lastReplyId : null;
   // Phone only: an empty new chat shows the big wordmark instead of a greeting bubble.
   const heroText =
@@ -76,6 +82,7 @@ export default function MessageList({
     return (
       <div className="messages">
         <HeroMark text={heroText} />
+        {pills}
         {importError && <div className="error-box">Import failed: {importError}</div>}
       </div>
     );
@@ -133,6 +140,8 @@ export default function MessageList({
           </Fragment>
         );
       })}
+
+      {pills}
 
       {busy && (
         <div className="msg-row ai">

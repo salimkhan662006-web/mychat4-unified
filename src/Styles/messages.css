@@ -178,3 +178,26 @@
   .msg-actions { margin-left: 36px; }
   .msg-action-btn { min-height: 36px; }
 }
+
+/* ---------- UP-1a: starter pills on an empty chat ---------- */
+.starter-wrap { display: flex; flex-direction: column; gap: 10px; margin-left: 52px; }
+.starter-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.starter-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: rgba(12, 5, 6, 0.72); border: 1px solid rgba(255, 46, 46, 0.22);
+  color: #E0CFCB; font-family: inherit; font-size: 12.5px;
+  padding: 7px 13px; border-radius: 999px; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.starter-pill:hover { background: rgba(255, 46, 46, 0.12); border-color: rgba(255, 46, 46, 0.5); color: #FFE3DF; }
+.starter-pill:focus-visible { outline: 2px solid #FF6B6B; outline-offset: 2px; }
+.starter-pill svg { color: #FF6B6B; flex-shrink: 0; }
+.starter-hint { font-size: 12px; color: #A89490; }
+/* phone: under the big wordmark, centred, thumb-sized */
+.hero + .starter-wrap { margin: -6vh 0 0; align-items: center; padding: 0 16px; }
+.hero + .starter-wrap .starter-pills { justify-content: center; }
+.hero + .starter-wrap .starter-hint { text-align: center; }
+@media (max-width: 720px) {
+  .starter-wrap { margin-left: 0; }
+  .starter-pill { padding: 10px 14px; font-size: 13px; }
+}
