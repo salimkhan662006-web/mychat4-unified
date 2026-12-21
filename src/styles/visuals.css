@@ -93,12 +93,19 @@
 /* table: real table, numbers right-aligned, first column sticks when it scrolls sideways */
 .vz-table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid rgba(255,255,255,0.07); }
 .vz-table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
-.vz-table th, .vz-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; }
+/* text wraps (up to about 26 characters a line) so a table rarely needs to scroll; amounts stay on one line */
+.vz-table th, .vz-table td {
+  padding: 8px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid rgba(255,255,255,0.06);
+  white-space: normal; overflow-wrap: break-word; min-width: 110px; max-width: 240px; line-height: 1.45;
+}
+.vz-table thead th { white-space: normal; }
 .vz-table thead th { background: #1f100f; color: #F2E8E5; font-weight: 650; font-size: 12px; }
-.vz-table tbody th { font-weight: 600; color: #F2E8E5; background: #140a09; position: sticky; left: 0; }
+.vz-table tbody th { font-weight: 600; color: #F2E8E5; background: #140a09; position: sticky; left: 0; max-width: 170px; }
+/* the first column stays put when the table scrolls sideways; a thin edge shows the rest slides under it */
+.vz-table tbody th, .vz-table thead th:first-child { box-shadow: inset -1px 0 0 rgba(255,255,255,0.08); }
 .vz-table thead th:first-child { position: sticky; left: 0; z-index: 1; }
 .vz-table tbody tr:last-child th, .vz-table tbody tr:last-child td { border-bottom: 0; }
-.vz-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.vz-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 0; }
 
 .vz-foot {
   margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,0.06);
