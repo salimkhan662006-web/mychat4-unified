@@ -1,0 +1,123 @@
+/* UP-1b: app-drawn visuals (line, pie, table, flow). The old tree and bar chart keep structured.css. */
+
+.vz-card {
+  background: #140a09; border: 1px solid rgba(255,46,46,0.2);
+  border-radius: 16px; padding: 14px 16px 12px; width: 640px; max-width: 100%; min-width: 0;
+  box-sizing: border-box;
+  color: #EDE2DE;
+}
+
+.vz-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; min-width: 0; }
+
+.vz-icon {
+  width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+  background: rgba(255,46,46,0.13); color: #FF9E9E;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.vz-titles { min-width: 0; flex: 1; }
+
+.vz-title {
+  font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 14px; color: #F2E8E5;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.vz-meta { font-size: 11px; color: #A8948F; margin-top: 2px; }
+
+.vz-actions { display: flex; gap: 6px; flex-shrink: 0; align-items: center; }
+
+.vz-btn {
+  width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  background: transparent; color: #A8948F; border: 1px solid rgba(255,46,46,0.18); cursor: pointer;
+}
+.vz-btn:hover, .vz-btn[aria-expanded="true"] { background: rgba(255,46,46,0.1); color: #FFB3B0; }
+
+.vz-dl { position: relative; }
+
+.vz-dl-menu {
+  position: absolute; right: 0; top: 36px; z-index: 30; min-width: 190px;
+  background: #1c0e0d; border: 1px solid rgba(255,46,46,0.25); border-radius: 10px; padding: 4px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+.vz-dl-menu button {
+  display: flex; justify-content: space-between; gap: 12px; width: 100%;
+  padding: 8px 10px; border: 0; border-radius: 7px; background: transparent;
+  color: #EDE2DE; font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left;
+}
+.vz-dl-menu button span { color: #A8948F; font-weight: 400; font-size: 11.5px; }
+.vz-dl-menu button:hover { background: rgba(255,46,46,0.12); }
+
+.vz-dl-err {
+  position: absolute; right: 0; top: 36px; white-space: nowrap; font-size: 11px;
+  color: #FFB3B0; background: #1c0e0d; border-radius: 6px; padding: 4px 8px;
+}
+
+.vz-body { min-width: 0; }
+
+.vz-svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+.vz-plot { position: relative; touch-action: pan-y; }
+
+.vz-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 8px; font-size: 12px; color: #A8948F; }
+.vz-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+
+.vz-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+.vz-tip {
+  position: absolute; pointer-events: none; z-index: 5;
+  background: #241312; border: 1px solid rgba(255,120,100,0.3); border-radius: 8px;
+  padding: 6px 9px; font-size: 12px; color: #EDE2DE; white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+}
+.vz-tip-head { color: #A8948F; font-size: 11px; margin-bottom: 3px; }
+.vz-tip-row { display: flex; align-items: center; gap: 6px; }
+.vz-tip-name { color: #A8948F; }
+.vz-tip-row b { font-weight: 650; margin-left: auto; padding-left: 6px; }
+
+/* pie: ring on the left, legend on the right (phone: below) */
+.vz-pie { display: flex; align-items: center; gap: 22px; }
+.vz-pie-ring { width: 190px; flex-shrink: 0; }
+.vz-pie-legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; max-width: 340px; display: flex; flex-direction: column; gap: 2px; }
+.vz-pie-legend li {
+  display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 7px; font-size: 12.5px;
+}
+.vz-pie-legend li.on { background: rgba(255,255,255,0.05); }
+.vz-pie-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vz-pie-value { color: #A8948F; font-variant-numeric: tabular-nums; }
+.vz-pie-pct { width: 46px; text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* flow: wide flows scroll sideways instead of shrinking their text */
+.vz-flow-scroll { overflow-x: auto; overflow-y: hidden; }
+.vz-flow { margin: 0 auto; }
+
+/* table: real table, numbers right-aligned, first column sticks when it scrolls sideways */
+.vz-table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid rgba(255,255,255,0.07); }
+.vz-table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.vz-table th, .vz-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; }
+.vz-table thead th { background: #1f100f; color: #F2E8E5; font-weight: 650; font-size: 12px; }
+.vz-table tbody th { font-weight: 600; color: #F2E8E5; background: #140a09; position: sticky; left: 0; }
+.vz-table thead th:first-child { position: sticky; left: 0; z-index: 1; }
+.vz-table tbody tr:last-child th, .vz-table tbody tr:last-child td { border-bottom: 0; }
+.vz-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.vz-foot {
+  margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,0.06);
+  font-size: 11px; color: #A8948F; line-height: 1.5;
+}
+.vz-foot-from { font-weight: 600; }
+.vz-foot-ok { color: #8FCB9B; }
+.vz-foot-warn { color: #F0B35A; }
+.vz-foot .ui-icon { vertical-align: -2px; margin-right: 4px; }
+
+/* Expand */
+.vz-modal { width: 920px; }
+.vz-modal .vz-pie-ring { width: 260px; }
+.vz-modal-body .vz-foot { margin-top: 16px; }
+
+@media (max-width: 640px) {
+  .vz-card { padding: 12px 12px 10px; }
+  .vz-title { white-space: normal; }
+  .vz-pie { flex-direction: column; align-items: stretch; gap: 12px; }
+  .vz-pie-ring { width: 170px; margin: 0 auto; }
+  .vz-modal .vz-pie-ring { width: 200px; }
+}
