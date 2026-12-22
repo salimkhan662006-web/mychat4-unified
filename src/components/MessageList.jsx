@@ -10,6 +10,7 @@ import SuggestChip from "./SuggestChip";
 import HeroMark from "./HeroMark";
 import MessageActions from "./MessageActions";
 import StarterPills from "./StarterPills";
+import CanvasProgress from "./CanvasProgress";
 import { stripMarks } from "../answerTrace";
 
 // The newest real AI reply (not a greeting/status line).
@@ -25,6 +26,7 @@ function lastAssistantTextId(messages) {
 // preset, a web search or a presentation/spreadsheet request come from other tools.
 const TOOL_LABELS = new Set(["Summarise", "Key points", "Flag risks", "Action items"]);
 function canRegenerate(messages, index) {
+  if (messages[index].forCanvas || messages[index].canvas) return false; // Canvas C3: asking again would change the canvas again
   for (let i = index - 1; i >= 0; i--) {
     const m = messages[i];
     if (m.isGreeting) continue;
@@ -62,12 +64,14 @@ export default function MessageList({
   boxId,
   hero,
   onShowInGraph,
+  canvasJob,
+  canvasJobHere = true,
 }) {
   const bottomRef = useRef(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, displayed, busy]);
+  }, [messages, displayed, busy, streamingMsgId]); // when an answer is complete its card appears under it
 
   const lastReplyId = lastAssistantTextId(messages);
   // UP-1a: an empty chat (only the greeting) shows the starter pills.
@@ -114,7 +118,7 @@ export default function MessageList({
           return <ImageCard key={m.id} message={m} onSettled={onImageSettled} />;
         }
 
-        const showSuggest = m.id === suggestTargetId && streamingMsgId !== m.id && !busy;
+        const showSuggest = m.id === suggestTargetId && !m.canvas && streamingMsgId !== m.id && !busy;
         const showActions = m.id === lastReplyId && streamingMsgId !== m.id && !busy;
 
         return (
@@ -152,6 +156,8 @@ export default function MessageList({
           <div className="msg-bubble typing-bubble">
             {wakingBackend ? (
               <span className="waking-text">Waking up the AI backend, this can take up to a minute on first use…</span>
+            ) : canvasJob ? (
+              <CanvasProgress job={canvasJob} elsewhere={!canvasJobHere} />
             ) : (
               <>
                 <span className="type-dot"></span>

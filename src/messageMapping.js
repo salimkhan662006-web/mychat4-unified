@@ -2,6 +2,8 @@
 // chat draws — including the rich extras (tree/chart, search sources,
 // generated-file preview) that used to disappear when you reloaded a chat.
 
+import { cardFrom } from "./canvasAsk";
+
 export function messageFromRow(row) {
   const meta = row.meta && typeof row.meta === "object" ? row.meta : null;
   const base = { id: row.id, role: row.role, content: row.content };
@@ -36,5 +38,7 @@ export function messageFromRow(row) {
     ...(Number.isInteger(meta?.pictures) && meta.pictures > 0 ? { picturesNotStored: Math.min(meta.pictures, 2) } : {}),
     // UP-3: only THAT a video was attached is saved (never a still), so a reopened chat shows a placeholder.
     ...(meta?.video === 1 ? { videoNotStored: true } : {}),
+    // Canvas C3: which canvas this answer built or changed (ids and counts only).
+    ...(cardFrom(meta?.canvas) ? { canvas: cardFrom(meta.canvas) } : {}),
   };
 }

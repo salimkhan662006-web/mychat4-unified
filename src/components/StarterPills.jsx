@@ -1,9 +1,9 @@
 // UP-1a: starter pills on an empty chat. A pill never sends anything by itself:
 // it fills the input with a starter sentence, or turns on the matching tool.
-import { Table, Search, Image as ImageIcon, Package, Code } from "lucide-react";
+import { Table, Search, Image as ImageIcon, Package, Code, SquareCode } from "lucide-react";
 import Icon from "./Icon";
 
-const ICONS = { table: Table, search: Search, image: ImageIcon, workforce: Package, code: Code };
+const ICONS = { table: Table, search: Search, image: ImageIcon, workforce: Package, code: Code, canvas: SquareCode };
 
 export default function StarterPills({ starters, hint }) {
   if (!starters || !starters.length) return null;

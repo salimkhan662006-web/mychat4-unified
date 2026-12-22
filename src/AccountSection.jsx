@@ -110,10 +110,15 @@ export default function AccountSection() {
             <div>
               <div className="acc-transparency-label">Canvases</div>
               <div className="acc-transparency-desc">
-                When you press Open in Canvas, the code of that block is stored as a canvas of the chat: its name, its
-                language, and the text of each version with the time and how it was made (opened, edited by you, or
-                brought back). What you type in a canvas is saved to our database by itself, a moment after you pause. It
-                is never sent to an AI provider and our server never runs it. Preview runs the page inside your browser,
+                When you press Open in Canvas, or ask the AI to build one, it is stored as a canvas of the chat: its name,
+                its language, and the text of each version with the time and how it was made (opened, edited by you,
+                changed by the AI, or brought back). What you type in a canvas is saved to our database by itself, a
+                moment after you pause. Your canvas goes to the AI only when you send a request with its name shown in
+                the message box, ask about selected lines, or press Ask the AI to fix it. Then your request, that canvas,
+                the selected lines and, for a fix, the error message go to Qwen4 35B, through hosts that keep nothing.
+                The rest of the chat, your other canvases and your files are not sent. Your request and the AI&apos;s
+                short note are saved in the chat. We also keep how many canvas requests you made today; Reset data does
+                not refill it, and Delete account deletes it. Our server never runs a canvas. Preview runs the page inside your browser,
                 in a closed frame from a separate address of ours at Cloudflare. That address only sends the empty
                 frame: your code goes from this tab to the frame and stays in your browser. The page in the frame can't
                 reach your account or the internet, and its console is not stored. A canvas is not checked for secrets, so

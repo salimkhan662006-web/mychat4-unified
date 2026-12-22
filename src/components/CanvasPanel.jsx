@@ -1,11 +1,16 @@
 // Canvas C1: the pane next to the chat. An editor, the preview, saved versions, Copy and Download.
 // Below 981px it covers the screen (canvas.css). It never runs the code itself: see CanvasPreview.jsx.
 // Typing is saved by canvasSaver.js, which outlives this screen.
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronDown, Download, MoreHorizontal, X } from "lucide-react";
+// Canvas C3: the AI works on the server and App.jsx runs the request. This pane saves first and locks the text
+// (prepareForAi), shows the result (reload), what changed, Undo, and the box for selected lines.
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ChevronLeft, ChevronDown, Download, MoreHorizontal, Undo2, X } from "lucide-react";
 import Icon from "./Icon";
 import { CopyButton } from "./Markdown";
 import CanvasPreview from "./CanvasPreview";
+import CanvasAsk from "./CanvasAsk";
+import CanvasProgress from "./CanvasProgress";
 import { confirmDialog } from "../confirm";
 import { deleteCanvas, getCanvas, getCanvasVersion, renameCanvas, restoreCanvas } from "../api";
 import { canPreview, fileNameFor, kindLabel, sourceLabel, timeLabel } from "../canvasKinds";
@@ -41,14 +46,25 @@ function Status({ save, onRetry }) {
   return <span className="cv-status" role="status">{words[save.status] || ""}</span>;
 }
 
-export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted }) {
+// ref: { id, version(), prepareForAi(), reload() }. `job` = the AI is working on THIS canvas. `aiBusy` = something else is
+// running, so no new request now. `changes` = { version, at }: show what that version changed. `aiNote` = the last
+// result in words, for phones, where the chat is covered.
+export default function CanvasPanel({ ref, canvasId, onClose, onChanged, onDeleted, job, aiBusy, onAsk, onStop, changes, aiNote, onAiNoteRead }) {
   const full = useIsMobile("(max-width: 980px)");
   const [doc, setDoc] = useState(null); // as loaded; the text being edited lives in the saver and the editor
   const [opened, setOpened] = useState(null); // its saver, once loaded
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [save, setSave] = useState({ status: "saved", message: "", version: 1 });
-  const [old, setOld] = useState(null); // { n, content } while an older version is shown
+  // { n, content } while an older version is shown; with { before, places } while the changes of a version are shown
+  const [old, setOld] = useState(null);
+  const [lines, setLines] = useState(null); // { first, last } selected in the code
+  const [askHost] = useState(() => {
+    if (full) return null;
+    const host = document.createElement("div");
+    host.className = "cv-ask-float";
+    return host;
+  });
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
@@ -63,6 +79,8 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
   const hostRef = useRef(null);
   const wrapRef = useRef(wrap);
   const seqRef = useRef(0); // the newest click wins when versions load slowly
+  const working = !!job;
+  const lockedRef = useRef(false);
   const closeVersions = useCallback(() => setVersionsOpen(false), []);
   const closeMore = useCallback(() => setMoreOpen(false), []);
   const versionsRef = useOutside(versionsOpen, closeVersions);
@@ -103,6 +121,9 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
           text: opened.text,
           lang: opened.lang,
           wrap: wrapRef.current,
+          readOnly: lockedRef.current,
+          askHost,
+          onLines: setLines,
           onChange: (text) => opened.edit(text),
           onSave: () => opened.flush(),
         });
@@ -119,7 +140,70 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
       editor?.destroy();
       editorRef.current = null;
     };
-  }, [opened]);
+  }, [opened, askHost]);
+
+  // While the AI works, the text can't be edited: its answer is made for exactly this text.
+  useEffect(() => {
+    lockedRef.current = working;
+    editorRef.current?.lock(working || !!old);
+  }, [working, old]);
+
+  useImperativeHandle(ref, () => ({
+    id: canvasId,
+    version: () => saverRef.current?.version,
+    // Saves what was typed and answers the rev the AI will work on. An Error says why it can't start.
+    async prepareForAi() {
+      const saver = saverRef.current;
+      if (!saver || !editorRef.current) throw new Error("The canvas is still opening. Try again in a moment.");
+      if (saver.status === "conflict") throw new Error("This canvas was changed somewhere else. Choose which text to keep first.");
+      if (old && old.n !== saver.version) throw new Error(`You are looking at version ${old.n}. Go back to it or return to the newest first, then ask again.`);
+      if (old) backToNewest();
+      editorRef.current.lock(true);
+      if (await saver.flush()) return saver.rev;
+      editorRef.current?.lock(false);
+      throw new Error("Your newest text isn't saved yet, so the AI can't work on it. Save it first, then ask again.");
+    },
+    // Puts the newest saved text on the screen. Answers true when it is another one than before.
+    async reload() {
+      const saver = saverRef.current;
+      if (!saver) {
+        setAttempt((n) => n + 1);
+        return false;
+      }
+      const fresh = await getCanvas(canvasId);
+      if (saver !== saverRef.current || saver.dirty) return false;
+      setDoc(fresh);
+      if (fresh.rev === saver.rev) return false;
+      saver.load(fresh);
+      seqRef.current += 1;
+      setOld(null);
+      showText(fresh.content, lockedRef.current);
+      onChanged(canvasId, { version: fresh.version, title: fresh.title });
+      return true;
+    },
+  }));
+
+  // "See changes" on a card in the chat, or in the note on a phone.
+  useEffect(() => {
+    if (!changes || editorState !== "ready") return;
+    const start = setTimeout(() => showChanges(changes.version), 0);
+    return () => clearTimeout(start);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [changes, editorState]);
+
+  function showChanges(n) {
+    const seq = ++seqRef.current;
+    run(async () => {
+      await saverRef.current.flush();
+      const missing = () => { throw new Error(`Version ${n} or the one before it is no longer kept, so the changes can't be shown.`); };
+      const [v, before] = await Promise.all([getCanvasVersion(canvasId, n), getCanvasVersion(canvasId, n - 1)])
+        .catch((err) => (err.status === 404 ? missing() : Promise.reject(err)));
+      if (seq !== seqRef.current || !editorRef.current) return;
+      setTab("code");
+      setOld({ n, content: v.content, before: before.content });
+      showText(v.content, true, before.content);
+    });
+  }
 
   async function refresh() {
     const fresh = await getCanvas(canvasId);
@@ -140,8 +224,8 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
   }
 
   // Puts another text on the screen: an older version, the newest one, or a restored one.
-  function showText(text, readOnly) {
-    editorRef.current?.show(text, readOnly);
+  function showText(text, readOnly, before) {
+    editorRef.current?.show(text, readOnly, before);
     setShown((n) => n + 1);
   }
 
@@ -182,7 +266,8 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
     });
   }
 
-  function goBack() {
+  // Makes version n the newest again (a new version with its text). Undo is the same thing.
+  function goBack(n) {
     run(async () => {
       const saver = saverRef.current;
       if (!(await saver.flush())) {
@@ -191,7 +276,7 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
       }
       let done;
       try {
-        done = await restoreCanvas(canvasId, saver.rev, old.n);
+        done = await restoreCanvas(canvasId, saver.rev, n);
       } catch (err) {
         if (err.status === 409) {
           backToNewest();
@@ -296,6 +381,26 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
   const ready = editorState === "ready";
   const page = canPreview(doc.lang);
   const previewing = page && tab === "preview";
+  const [newest, before] = doc.versions;
+  const canUndo = ready && !old && !working && before && newest.source === "ai" && newest.n === save.version && save.status === "saved";
+  const mayAsk = ready && !old && save.status !== "conflict";
+  const asked = previewing ? null : lines;
+  const dropLines = () => editorRef.current?.dropLines();
+  const askBox = (title) => (
+    <CanvasAsk
+      title={title}
+      lines={asked}
+      onDropLines={dropLines}
+      working={working}
+      disabled={aiBusy && !working}
+      onStop={onStop}
+      onAsk={async (text) => {
+        const done = await onAsk(text, { lines: asked });
+        if (done) dropLines();
+        return done;
+      }}
+    />
+  );
   return (
     <section className="cv-panel" aria-label={`Canvas: ${doc.title}`}>
       <div className="cv-head">
@@ -319,7 +424,7 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
         )}
         <span className="cv-space" />
         <div className="cv-menu-wrap" ref={versionsRef}>
-          <button type="button" className="cv-btn" aria-expanded={versionsOpen} disabled={!ready} onClick={openVersions}>
+          <button type="button" className="cv-btn" aria-expanded={versionsOpen} disabled={!ready || working} onClick={openVersions}>
             {full ? "v" : "Version "}{old ? old.n : save.version} <Icon icon={ChevronDown} size={13} />
           </button>
           {versionsOpen && (
@@ -336,7 +441,7 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
         {!full && <CopyButton text={currentText} className="cv-btn" />}
         {!full && <button type="button" className="cv-btn" onClick={download}><Icon icon={Download} size={14} /> Download</button>}
         <div className="cv-menu-wrap" ref={moreRef}>
-          <button type="button" className="cv-btn" aria-label="More" title="More" aria-expanded={moreOpen} onClick={() => { setVersionsOpen(false); setMoreOpen(!moreOpen); }}>
+          <button type="button" className="cv-btn" aria-label="More" title="More" aria-expanded={moreOpen} disabled={working} onClick={() => { setVersionsOpen(false); setMoreOpen(!moreOpen); }}>
             <Icon icon={MoreHorizontal} size={15} />
           </button>
           {moreOpen && (
@@ -360,16 +465,25 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
         ) : (
           <span>{kindLabel(doc.lang)}</span>
         )}
-        {old ? <span className="cv-status">Read only</span> : <Status save={save} onRetry={() => saverRef.current.flush()} />}
+        {working ? <span className="cv-status" role="status"><CanvasProgress job={job} short={full} /></span> : old ? <span className="cv-status">Read only</span> : full && canUndo ? null : <Status save={save} onRetry={() => saverRef.current.flush()} />}
         <span className="cv-space" />
+        {canUndo && (
+          <button type="button" className="cv-btn" disabled={busy} title={`Goes back to version ${before.n}. The AI's version stays in the list.`} onClick={() => goBack(before.n)}>
+            <Icon icon={Undo2} size={13} /> {full ? "Undo" : "Undo last AI change"}
+          </button>
+        )}
         {full && <CopyButton text={currentText} className="cv-btn" />}
       </div>
 
       {old && (
         <div className="cv-banner">
-          <span>You are looking at version {old.n}.</span>
-          <button type="button" className="cv-btn strong" disabled={busy} onClick={goBack}>Go back to this version</button>
-          <button type="button" className="cv-btn" onClick={backToNewest}>Return to the newest</button>
+          <span>
+            {old.before === undefined
+              ? `You are looking at version ${old.n}.`
+              : `What version ${old.n} changed: green was added, red was removed.`}
+          </span>
+          {old.n !== save.version && <button type="button" className="cv-btn strong" disabled={busy} onClick={() => goBack(old.n)}>Go back to this version</button>}
+          <button type="button" className="cv-btn" onClick={backToNewest}>{old.n === save.version ? "Done" : "Return to the newest"}</button>
         </div>
       )}
       {!old && save.status === "conflict" && (
@@ -386,6 +500,14 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
         </div>
       )}
 
+      {full && aiNote && !working && (
+        <div className="cv-banner" role="status">
+          <span>{aiNote.text}</span>
+          {aiNote.changes && <button type="button" className="cv-btn" onClick={() => { onAiNoteRead(); showChanges(aiNote.changes); }}>See changes</button>}
+          <button type="button" className="cv-btn" onClick={onAiNoteRead}>OK</button>
+        </div>
+      )}
+
       {previewing && (
         <CanvasPreview
           key={shown}
@@ -393,12 +515,15 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
           prepare={async () => (old ? true : saverRef.current.flush())}
           getText={currentText}
           onGoToLine={goToLine}
+          onFix={mayAsk && !working && !aiBusy ? (l) => onAsk(l.line ? `Fix the error on line ${l.line} of the page.` : "Fix the error the page shows.", { error: l.line ? `${l.text} (line ${l.line})` : l.text }) : null}
         />
       )}
       <div className="cv-editor" ref={hostRef} hidden={previewing}>
         {editorState === "loading" && <p className="cv-wait">Loading the editor…</p>}
         {editorState === "failed" && <p className="cv-wait">The editor couldn't be loaded. Reload the page to try again. Copy and Download still work.</p>}
       </div>
+      {askHost && asked && mayAsk && !working && !aiBusy && createPortal(askBox(null), askHost)}
+      {full && (mayAsk || working) && askBox(doc.title)}
     </section>
   );
 }

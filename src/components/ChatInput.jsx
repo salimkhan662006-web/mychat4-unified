@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Paperclip, Presentation, Table, Search, ArrowUp, Plus, X, Check, Square, Image as ImageIcon, FileText, FileCode2, Film, Upload } from "lucide-react";
+import { Paperclip, Presentation, Table, Search, ArrowUp, Plus, X, Check, Square, Image as ImageIcon, SquareCode, FileText, FileCode2, Film, Upload } from "lucide-react";
 import ModelPicker from "./ModelPicker";
 import ImagePanel from "./ImagePanel";
 import Icon from "./Icon";
@@ -28,7 +28,23 @@ function Remove({ onClick, what }) {
   );
 }
 
-function UploadTray({ pictures, video, doc, preparing, uploadingDoc, onRemovePicture, onRemoveVideo, onClearDoc, modelSees, modelLabel, visionModel, onUseVisionModel }) {
+// Canvas C3: says that this message goes to the canvas AI, and to which canvas. Without it, it is a normal message.
+function CanvasTarget({ target, use, onRemove }) {
+  return (
+    <div className="cv-target-row">
+      <span className="cv-target">
+        <Icon icon={SquareCode} size={13} />
+        <span>{target.kind === "new" ? "New canvas" : `Canvas: ${target.title}`}</span>
+        <button type="button" aria-label="Send as a normal message instead" title="Send as a normal message instead" onClick={onRemove}>
+          <Icon icon={X} size={13} />
+        </button>
+      </span>
+      {use && <span className="cv-use">{use.used} of {use.max} canvas requests today</span>}
+    </div>
+  );
+}
+
+function UploadTray({ pictures, video, doc, preparing, uploadingDoc, onRemovePicture, onRemoveVideo, onClearDoc, modelSees, modelLabel, visionModel, onUseVisionModel, forCanvas }) {
   const hasVisual = pictures.length > 0 || !!video;
   if (!hasVisual && !doc && !preparing && !uploadingDoc) return null;
   const switcher = visionModel && (
@@ -77,7 +93,10 @@ function UploadTray({ pictures, video, doc, preparing, uploadingDoc, onRemovePic
       )}
       {preparing && <div className="pic-chip pic-busy">Preparing…</div>}
       {uploadingDoc && <div className="pic-chip pic-busy">Reading the document…</div>}
-      {hasVisual && (
+      {forCanvas && (hasVisual || doc) && (
+        <div className="pic-note warn">This message goes to the canvas, and files are not sent with it. Press ✕ on the canvas label to ask about the file.</div>
+      )}
+      {!forCanvas && hasVisual && (
         <div className={`pic-note ${modelSees ? "" : "warn"}`}>
           {modelSees ? (
             <>
@@ -88,10 +107,10 @@ function UploadTray({ pictures, video, doc, preparing, uploadingDoc, onRemovePic
           )}
         </div>
       )}
-      {doc && !hasVisual && (
+      {!forCanvas && doc && !hasVisual && (
         <div className="pic-note">Your next questions go to the AI together with this document.</div>
       )}
-      {doc && hasVisual && (
+      {!forCanvas && doc && hasVisual && (
         <div className="pic-note">A message with a {video ? "video" : "picture"} doesn't use the document. Ask about the document in a message of its own.</div>
       )}
     </div>
@@ -106,6 +125,7 @@ export default function ChatInput({
   selectedThinking, onSelectThinking, canStop, onStop,
   pictures = [], pictureBusy = false, preparing = false, onRemovePicture, video = null, onRemoveVideo,
   modelSees = false, visionModel = null, onUseVisionModel,
+  canvasTarget = null, canvasUse = null, onDropCanvasTarget, onToggleNewCanvas,
 }) {
   const isMobile = useIsMobile();
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -192,6 +212,8 @@ export default function ChatInput({
     ? "Search the web…"
     : generating
     ? "Planning your document…"
+    : canvasTarget
+    ? canvasTarget.kind === "new" ? "Describe the page to build…" : "Ask for a change…"
     : activeDoc && !pictures.length && !video
     ? `Ask about ${activeDoc.fileName}…`
     : "Message IsahiriAI…";
@@ -220,6 +242,9 @@ export default function ChatInput({
     </div>
   );
 
+  const targetRow = canvasTarget && <CanvasTarget target={canvasTarget} use={canvasUse} onRemove={onDropCanvasTarget} />;
+  const newCanvas = canvasTarget?.kind === "new";
+
   return (
     <div className={`input-zone ${dropping ? "drop-on" : ""}`} {...dropHandlers}>
       {dropping && (
@@ -247,6 +272,7 @@ export default function ChatInput({
         modelLabel={selectedModel === "auto" || !selectedModel ? (visionModel ? visionModel.label : "a model that reads pictures") : modelLabel}
         visionModel={visionModel}
         onUseVisionModel={onUseVisionModel}
+        forCanvas={!!canvasTarget}
       />
 
       {!isMobile && (
@@ -263,7 +289,8 @@ export default function ChatInput({
 
       {uploadInput}
       {isMobile ? (
-        <div className="input-shell">
+        <div className={`input-shell ${targetRow ? "has-target" : ""}`}>
+          {targetRow}
           <div className="tools-wrap" ref={toolsRef}>
             <div
               className={`attach-btn ${toolsOpen || searchMode ? "active-mode" : ""}`}
@@ -302,6 +329,15 @@ export default function ChatInput({
                 </div>
                 {!isIncognito && (
                   <div
+                    className={`tools-item ${newCanvas ? "on" : ""}`}
+                    onClick={() => { setToolsOpen(false); onToggleNewCanvas(); }}
+                  >
+                    <Icon icon={SquareCode} size={16} />New canvas (a web page)
+                    {newCanvas && <Icon icon={Check} size={14} className="tools-check" />}
+                  </div>
+                )}
+                {!isIncognito && (
+                  <div
                     className={`tools-item ${imageOpen ? "on" : ""}`}
                     onClick={() => { setToolsOpen(false); if (onToggleImage) onToggleImage(); }}
                   >
@@ -317,7 +353,8 @@ export default function ChatInput({
           {sendBtn}
         </div>
       ) : (
-        <div className="input-shell">
+        <div className={`input-shell ${targetRow ? "has-target" : ""}`}>
+          {targetRow}
           <div
             className={`attach-btn ${attachedCount ? "active-mode" : ""}`}
             title="Upload a file: documents, PDFs, code, Word, PowerPoint, Excel, pictures or a video. You can also drop files here or paste a picture."
@@ -350,6 +387,17 @@ export default function ChatInput({
           >
             <Icon icon={Search} />
           </div>
+          {!isIncognito && (
+            <div
+              className={`attach-btn ${newCanvas ? "active-mode" : ""}`}
+              title={newCanvas ? "New canvas ON — click to turn off" : "New canvas: the AI builds a web page from your message"}
+              role="button"
+              aria-label="New canvas"
+              onClick={onToggleNewCanvas}
+            >
+              <Icon icon={SquareCode} />
+            </div>
+          )}
           {!isIncognito && (
             <div
               className={`attach-btn ${imageOpen ? "active-mode" : ""}`}

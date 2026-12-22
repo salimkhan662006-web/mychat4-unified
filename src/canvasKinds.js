@@ -71,7 +71,11 @@ export function fileNameFor(title, lang) {
 export const storable = (text) => text.replace(/\p{Surrogate}/gu, "\uFFFD").split("\u0000").join("");
 
 const SOURCES = { open: "opened from the chat", you: "you edited", ai: "AI change" };
-export const sourceLabel = (v) => (v.source === "restore" ? (v.note || "went back").replace(/^B/, "b") : SOURCES[v.source] || v.source);
+export function sourceLabel(v) {
+  if (v.source === "restore") return (v.note || "went back").replace(/^B/, "b");
+  if (v.source === "ai" && v.note) return `AI change, ${v.note}`; // "AI change, 2 places changed"
+  return SOURCES[v.source] || v.source;
+}
 
 export function timeLabel(iso, now = new Date()) {
   const d = new Date(iso);
