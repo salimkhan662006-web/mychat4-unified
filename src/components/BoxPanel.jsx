@@ -281,6 +281,7 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
           spotlight={spotlight && spotlight.boxId === detail.box.id ? spotlight : null}
           onClearSpotlight={onClearSpotlight}
           onBackToAnswer={onBackToChat}
+          onAskMap={(text) => onUse(detail.box.id, text, { askMap: true })}
         />
       </Suspense>
     );

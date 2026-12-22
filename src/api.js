@@ -44,7 +44,7 @@ async function readErrorDetail(res) {
  * Sends a chat message and returns the AI's reply plus which provider
  * answered. Works whether or not the user is logged in.
  */
-export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null) {
+export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null, askMap = false) {
   // Only real conversation turns go to the AI: skip document cards, generated-file
   // cards, and the app's own greeting/status messages (isGreeting).
   const formattedHistory = history
@@ -67,6 +67,8 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
       ...(imageIds && imageIds.length ? { image_ids: imageIds } : {}), // UP-2b: ids only; the pictures were uploaded first
       // UP-3: the ids are the stills of ONE video: only its length and where each still was taken (never the video)
       ...(video && imageIds && imageIds.length ? { video: { seconds: video.seconds, at: video.at } } : {}),
+      // IM-5a: "Ask about this map": the workforce map goes with this one message
+      ...(askMap && boxId ? { ask_map: true } : {}),
     }),
   });
 

@@ -364,3 +364,12 @@
 .bx-used-badge { font-size: 10px; padding: 1px 6px; border-radius: 999px; margin-left: 6px;
   background: color-mix(in srgb, var(--accent, #e0623a) 30%, transparent); }
 .bx-row.bx-used { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent, #e0623a) 80%, transparent); }
+
+/* IM-5a: "Ask about this map" on the graph page */
+.bx-askmap { display: flex; gap: 8px; align-items: center; margin: 0 16px 8px; }
+.bx-askmap .bx-input { flex: 1; min-width: 0; margin: 0; }
+.bx-askmap .bx-btn { white-space: nowrap; }
+@media (max-width: 720px) {
+  .bx-askmap { flex-direction: column; align-items: stretch; margin: 0 14px 8px; }
+  .bx-askmap .bx-input { font-size: 16px; }
+}
