@@ -3,18 +3,15 @@
 // Only extracted text is kept on the server, never the original file.
 import { useState, useEffect, useRef } from "react";
 import { FileText } from "lucide-react";
-import { listBoxFiles, uploadBoxFile, deleteBoxFile } from "../api";
+import { listBoxFiles, uploadBoxFile, deleteBoxFile, rescanBoxLines } from "../api";
+import { planUploads, roomFor, uploadAll } from "../boxUpload";
 import Icon from "./Icon";
 import { confirmDialog } from "../confirm";
 
 // No `accept` filter on the input on purpose: phones hide files whose type they
-// don't know (.py, .jsx...), so the picker looked empty. We check the type here instead.
-const ALLOWED = [".txt", ".md", ".py", ".js", ".jsx", ".ts", ".tsx", ".json", ".csv", ".css", ".html", ".sql", ".yml", ".yaml", ".pdf"];
-
-function extOf(name) {
-  const i = name.lastIndexOf(".");
-  return i >= 0 ? name.slice(i).toLowerCase() : "";
-}
+// don't know (.py, .jsx...), so the picker looked empty. boxUpload.js checks the type instead.
+const PLAN_NAMES = { trial: "Trial", subscriber: "Subscriber" };
+const SKIPPED_SHOWN = 8;
 
 function formatChars(n) {
   if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M chars`;
@@ -27,10 +24,21 @@ export default function BoxFiles({ boxId, onError, onChanged }) {
   const [limits, setLimits] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(null); // { n, total, name } while files are being added
+  const [report, setReport] = useState(null); // { added, skipped } after adding files
   const inputRef = useRef(null);
+  const stopRef = useRef(false);
+  const shownBoxRef = useRef(boxId); // an upload that outlives this screen must not write into another workforce's list
+  useEffect(() => {
+    shownBoxRef.current = boxId;
+    return () => {
+      shownBoxRef.current = null;
+    };
+  }, [boxId]);
 
   async function refresh() {
     const data = await listBoxFiles(boxId);
+    if (shownBoxRef.current !== boxId) return;
     setFiles(data.files || []);
     setLimits(data.limits || null);
   }
@@ -57,30 +65,39 @@ export default function BoxFiles({ boxId, onError, onChanged }) {
     };
   }, [boxId]);
 
-  async function handleFile(e) {
-    const file = e.target.files[0];
-    if (!file || busy) return;
+  async function handleFiles(e) {
+    const picked = Array.from(e.target.files || []);
+    if (inputRef.current) inputRef.current.value = "";
+    if (!picked.length || busy) return;
     onError("");
-    if (!ALLOWED.includes(extOf(file.name))) {
-      onError(`"${file.name}" isn't a supported type. Allowed: ${ALLOWED.join(" ")}`);
-      if (inputRef.current) inputRef.current.value = "";
+    setReport(null);
+    const { send, skipped } = planUploads(picked, limits);
+    if (!send.length) {
+      setReport({ added: 0, skipped });
       return;
     }
-    if (limits && file.size > limits.max_upload_bytes) {
-      onError(`That file is over ${Math.round(limits.max_upload_bytes / (1024 * 1024))} MB.`);
-      if (inputRef.current) inputRef.current.value = "";
-      return;
-    }
+    const many = send.length > 1;
+    stopRef.current = false;
     setBusy(true);
     try {
-      await uploadBoxFile(boxId, file);
+      const result = await uploadAll(send, {
+        upload: (file) => uploadBoxFile(boxId, file, !many),
+        onProgress: (n, total, name) => setProgress({ n, total, name }),
+        shouldStop: () => stopRef.current,
+      });
+      setReport({ added: result.added, skipped: [...skipped, ...result.skipped] });
+      if (many && result.added) {
+        setProgress({ scanning: true });
+        // The files are stored either way; "Re-scan files" in the Lines card does the same by hand.
+        await rescanBoxLines(boxId).catch((err) => console.warn("Re-scan after adding files failed:", err.message));
+      }
       await refresh();
-      if (onChanged) onChanged();
+      if (result.added && onChanged && shownBoxRef.current === boxId) onChanged();
     } catch (err) {
       onError(err.message);
     } finally {
       setBusy(false);
-      if (inputRef.current) inputRef.current.value = "";
+      setProgress(null);
     }
   }
 
@@ -101,7 +118,8 @@ export default function BoxFiles({ boxId, onError, onChanged }) {
     }
   }
 
-  const full = limits && limits.used_files >= limits.max_files;
+  const full = limits && roomFor(limits) === 0;
+  const boxFull = limits && limits.max_box_files !== undefined && limits.used_box_files >= limits.max_box_files;
 
   return (
     <>
@@ -109,22 +127,25 @@ export default function BoxFiles({ boxId, onError, onChanged }) {
         Technical files{" "}
         {limits && (
           <span className="bx-counter-inline">
-            This workforce: {files.length} file{files.length === 1 ? "" : "s"} · Account total:{" "}
+            This workforce: {files.length}
+            {limits.max_box_files !== undefined ? ` / ${limits.max_box_files}` : ""} files · Account:{" "}
             {limits.used_files} / {limits.max_files} files · {formatChars(limits.used_chars)} of{" "}
             {formatChars(limits.max_chars)}
+            {PLAN_NAMES[limits.plan] ? ` · ${PLAN_NAMES[limits.plan]}` : ""}
           </span>
         )}
       </div>
       <div className="bx-hint">
         Text, code and text PDFs (.txt .md .py .js .jsx .json .csv and more). The AI reads only the parts that
         match your question. Only the text is kept, never the original file. Files with passwords, keys or
-        personal numbers are refused.
+        personal numbers are refused. You can pick several files at once.
       </div>
 
       {full && (
         <div className="bx-muted">
-          Your account is at {limits.max_files} / {limits.max_files} files across all workforces. Remove a file
-          in any workforce to add a new one here.
+          {boxFull
+            ? `This workforce holds ${limits.used_box_files} of ${limits.max_box_files} files. Remove one to add another.`
+            : `Your account holds ${limits.used_files} of ${limits.max_files} files across all workforces. Remove a file in any workforce to add a new one here.`}
         </div>
       )}
       {loading && <div className="bx-muted">Loading files…</div>}
@@ -147,16 +168,43 @@ export default function BoxFiles({ boxId, onError, onChanged }) {
 
       <div className="bx-save-row" style={{ marginTop: 8 }}>
         <label className={`bx-btn primary ${busy || full ? "disabled" : ""}`} style={{ opacity: busy || full ? 0.4 : 1 }}>
-          {busy ? "Reading and indexing…" : "+ Add file"}
+          {busy ? "Adding…" : "+ Add files"}
           <input
             ref={inputRef}
             type="file"
-            onChange={handleFile}
+            multiple
+            onChange={handleFiles}
             disabled={busy || full}
             style={{ display: "none" }}
           />
         </label>
+        {progress && !progress.scanning && progress.total > 1 && (
+          <button className="bx-btn ghost small" onClick={() => { stopRef.current = true; }}>Stop</button>
+        )}
       </div>
+      {progress && (
+        <div className="bx-muted" role="status">
+          {progress.scanning
+            ? "Looking for links between the files…"
+            : progress.total > 1
+              ? `Adding ${progress.n} of ${progress.total}: ${progress.name}`
+              : `Reading and indexing ${progress.name}…`}
+        </div>
+      )}
+      {report && !busy && (report.skipped.length > 0 || report.added > 1) && (
+        <div className="bx-upload-report" role="status">
+          <div>
+            {report.added} file{report.added === 1 ? "" : "s"} added
+            {report.skipped.length ? `, ${report.skipped.length} not added:` : "."}
+          </div>
+          {report.skipped.slice(0, SKIPPED_SHOWN).map((s, i) => (
+            <div key={i} className="bx-upload-skip"><b>{s.name}</b>: {s.reason}</div>
+          ))}
+          {report.skipped.length > SKIPPED_SHOWN && (
+            <div className="bx-upload-skip">and {report.skipped.length - SKIPPED_SHOWN} more</div>
+          )}
+        </div>
+      )}
     </>
   );
 }

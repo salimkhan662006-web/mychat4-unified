@@ -466,15 +466,22 @@ export const renameBoxGroup = (boxId, groupId, name) =>
   boxRequest("PATCH", `/boxes/${boxId}/groups/${groupId}`, { name }, "Could not rename group");
 export const promoteBoxGroup = (boxId, groupId) =>
   boxRequest("POST", `/boxes/${boxId}/groups/${groupId}/promote`, null, "Could not make the group yours");
-export async function uploadBoxFile(boxId, file) {
+// IM-5b: the person's plan (trial or subscriber), its caps, and how much of the account is used.
+export const getMyPlan = () => boxRequest("GET", "/account/plan", null, "Could not load your plan");
+// scan = false: one of several files; the caller asks for one re-scan after the last one.
+export async function uploadBoxFile(boxId, file, scan = true) {
   const formData = new FormData();
   formData.append("file", file);
-  const res = await fetch(`${BACKEND_URL}/boxes/${boxId}/files`, {
+  const res = await fetch(`${BACKEND_URL}/boxes/${boxId}/files${scan ? "" : "?scan=false"}`, {
     method: "POST",
     headers: await authHeaders(),
     body: formData,
   });
-  if (!res.ok) throw new Error(await readErrorDetail(res));
+  if (!res.ok) {
+    const err = new Error(await readErrorDetail(res));
+    err.status = res.status;
+    throw err;
+  }
   return res.json();
 }
 

@@ -20,9 +20,10 @@ import {
   deleteBoxNote,
   listConversations,
   listBoxGroups,
+  getMyPlan,
 } from "../api";
 
-const MAX_BOXES = 10;
+const PLAN_NAMES = { trial: "Trial", subscriber: "Subscriber" };
 const MAX_INSTRUCTIONS = 2000;
 const MAX_NOTE = 500;
 const MAX_NOTES = 50;
@@ -57,6 +58,7 @@ function Card({ title, sub, open, onToggle, children }) {
 
 export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat, onBoxDeleted, openTo, onBackToChat, spotlight = null, onClearSpotlight }) {
   const [boxes, setBoxes] = useState([]);
+  const [plan, setPlan] = useState(null); // IM-5b: { plan, caps, used }; null until loaded (the server checks the cap anyway)
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -112,6 +114,7 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
   async function refreshList() {
     setLoading(true);
     setError("");
+    getMyPlan().then(setPlan).catch((err) => console.warn("Plan unavailable (non-fatal):", err.message));
     try {
       setBoxes(await listBoxes());
     } catch (err) {
@@ -336,13 +339,16 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                 />
                 <button
                   className="bx-btn primary"
-                  disabled={creating || boxes.length >= MAX_BOXES}
+                  disabled={creating || (plan !== null && boxes.length >= plan.caps.boxes)}
                   onClick={handleCreate}
                 >
                   {creating ? "…" : "+ Create"}
                 </button>
               </div>
-              <div className="bx-counter">{boxes.length} / {MAX_BOXES} workforces</div>
+              <div className="bx-counter">
+                {boxes.length}{plan ? ` / ${plan.caps.boxes}` : ""} workforces
+                {plan && PLAN_NAMES[plan.plan] ? ` · ${PLAN_NAMES[plan.plan]}` : ""}
+              </div>
 
               {loading && <div className="bx-muted">Loading workforces…</div>}
               {!loading && boxes.length === 0 && (
