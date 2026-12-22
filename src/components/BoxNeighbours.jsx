@@ -3,6 +3,8 @@
 // AI lines (found by reading the files) carry an AI badge and a "Mine" button that turns them into yours.
 // Pattern groups (IM-3b) show as tappable chips: tap one to see its files, tap a file to hop to it.
 // A dashed chip border means the group was found by the AI.
+// IM-5a: opened from "Show in map" under an answer, it starts on a file that answer used, lists those files
+// first and marks the lines it followed.
 import { useState, useMemo } from "react";
 import { ChevronRight } from "lucide-react";
 import { aiLinkType, AI_TYPE_COLORS, AI_TYPE_NAMES } from "./lineKinds";
@@ -28,6 +30,7 @@ export default function BoxNeighbours({
   onDismissProposal,
   onRescan,
   scanning,
+  spotlight = null,
 }) {
   const [focusId, setFocusId] = useState(null);
   const [openGroupId, setOpenGroupId] = useState(null);
@@ -41,9 +44,14 @@ export default function BoxNeighbours({
     return d;
   }, [lines]);
 
-  // Start on the most connected file.
+  // IM-5a: the files an answer used (still in this workforce), in the order it used them.
+  const usedFiles = spotlight ? [...spotlight.files.values()].filter((u) => files.some((f) => f.id === u.id)) : [];
+  const usedIds = new Set(usedFiles.map((u) => u.id));
+
+  // Start on the file an answer used first, else on the most connected file.
   const focus =
     files.find((f) => f.id === focusId) ||
+    files.find((f) => usedFiles.length && f.id === usedFiles[0].id) ||
     [...files].sort((a, b) => (degree[b.id] || 0) - (degree[a.id] || 0))[0];
   if (!focus) return null;
 
@@ -118,6 +126,25 @@ export default function BoxNeighbours({
         </>
       )}
 
+      {usedFiles.length > 0 && (
+        <>
+          <div className="bx-section-label">Used in this answer</div>
+          {usedFiles.map((u) => (
+            <div key={u.id} className={`bx-row bx-used`} onClick={() => setFocusId(u.id)}>
+              <div className="bx-row-text">
+                <div className="bx-row-title">{u.name}</div>
+                <div className="bx-row-meta">
+                  {u.parts.length === 1 ? `part ${u.parts[0]}` : `parts ${u.parts.join(", ")}`} · {[...u.ways].join(", ")}
+                  {u.cited ? " · cited" : ""}
+                </div>
+              </div>
+              {u.id === focus.id && <span className="bx-badge">here</span>}
+              <Icon icon={ChevronRight} size={14} />
+            </div>
+          ))}
+        </>
+      )}
+
       <select className="bx-select" value={focus.id} onChange={(e) => setFocusId(e.target.value)}>
         {files.map((f) => (
           <option key={f.id} value={f.id}>{f.filename}</option>
@@ -125,7 +152,10 @@ export default function BoxNeighbours({
       </select>
 
       <div className="bx-nb-focus">
-        <div className="bx-nb-name">{focus.filename}</div>
+        <div className="bx-nb-name">
+          {focus.filename}
+          {usedIds.has(focus.id) && <span className="bx-used-badge">used in the answer</span>}
+        </div>
         <div className="bx-row-meta">
           {linked.length} connected file{linked.length === 1 ? "" : "s"}
           {aiLinked > 0 ? ` · ${aiLinked} found by AI` : ""}
@@ -193,10 +223,14 @@ export default function BoxNeighbours({
         const isAi = line.kind === "a";
         const type = isAi ? aiLinkType(line.label) : null;
         const color = isAi ? AI_TYPE_COLORS[type] : null;
+        const followed = !!spotlight && spotlight.lineIds.has(line.id);
         return (
-          <div key={line.id} className="bx-row" onClick={() => setFocusId(other.id)}>
+          <div key={line.id} className={`bx-row ${followed ? "bx-used" : ""}`} onClick={() => setFocusId(other.id)}>
             <div className="bx-row-text">
-              <div className="bx-row-title">{other.filename}</div>
+              <div className="bx-row-title">
+                {other.filename}
+                {followed && <span className="bx-used-badge">followed by the answer</span>}
+              </div>
               <div className="bx-row-meta">{isAi ? line.label || AI_TYPE_NAMES[type] : line.label ? line.label : "No label"}</div>
             </div>
             {isAi && <span className="bx-badge ai" style={{ "--ai": color }}>AI</span>}

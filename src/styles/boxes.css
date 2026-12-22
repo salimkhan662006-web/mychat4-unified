@@ -348,3 +348,19 @@
 .bx-switch-row input { margin-top: 2px; accent-color: var(--accent, #e0623a); }
 .bx-switch-row strong { display: block; font-weight: 600; }
 .bx-switch-hint { display: block; font-size: 11px; opacity: 0.75; line-height: 1.45; margin-top: 2px; }
+
+/* IM-5a: "Show in graph" banner and the phone map's "used in this answer" marks */
+.bx-spot { margin: 0 16px 8px; padding: 8px 12px; border-radius: 10px; font-size: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent, #e0623a) 45%, transparent);
+  background: color-mix(in srgb, var(--accent, #e0623a) 10%, transparent); }
+.bx-spot-head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; }
+.bx-spot-title { font-weight: 600; }
+.bx-spot-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.bx-spot-actions .bx-btn { display: inline-flex; align-items: center; gap: 4px; }
+.bx-spot-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.bx-spot-chip { padding: 2px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
+.bx-spot-chip.cited { border-color: color-mix(in srgb, var(--accent, #e0623a) 70%, transparent); }
+.bx-spot-gone { opacity: 0.7; font-style: italic; align-self: center; }
+.bx-used-badge { font-size: 10px; padding: 1px 6px; border-radius: 999px; margin-left: 6px;
+  background: color-mix(in srgb, var(--accent, #e0623a) 30%, transparent); }
+.bx-row.bx-used { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent, #e0623a) 80%, transparent); }

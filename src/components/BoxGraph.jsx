@@ -126,6 +126,7 @@ export default function BoxGraph({
   onDismissProposal,
   onRescan,
   scanning,
+  spotlight = null, // IM-5a: { files: Map(id -> info), lineIds: Set } of one answer, lit up until cleared
 }) {
   const hostRef = useRef(null);
   const menuRef = useRef(null);
@@ -284,7 +285,7 @@ export default function BoxGraph({
 
       function hoverGroupSet() {
         if (proposalHover) return proposalHover;
-        if (!hoverGroup) return null;
+        if (!hoverGroup) return !hoverId && S.spot ? S.spot.files : null; // IM-5a: the answer's files, when nothing else is pointed at
         const gr = groupList.find((x) => x.id === hoverGroup);
         return gr ? gr.ids : null;
       }
@@ -424,6 +425,8 @@ export default function BoxGraph({
         const dash = THEME.aiDash / view.k;
         const gap = THEME.aiGap / view.k;
         const gm = hoverGroupSet();
+        const spotOn = !!(S.spot && gm === S.spot.files); // IM-5a: only the lines the answer followed are bright
+        const pulse = spotOn ? 1.6 + 0.6 * Math.sin(performance.now() / 260) : 1;
         let sel = null;
         links.forEach((l) => {
           const a = l.source;
@@ -431,12 +434,15 @@ export default function BoxGraph({
           if (typeof a !== "object" || typeof b !== "object") return;
           const isSel = l.id === selectedLineId;
           if (isSel) sel = l;
-          const hot = (hoverId && (a.id === hoverId || b.id === hoverId)) || l.id === hoverLineId;
-          const dim = ((hoverId && !hot) || (gm && !(gm.has(a.id) && gm.has(b.id)))) && !isSel && l.id !== hoverLineId;
+          const followed = spotOn && S.spot.lines.has(l.id);
+          const hot = (hoverId && (a.id === hoverId || b.id === hoverId)) || l.id === hoverLineId || followed;
+          const dim = (spotOn
+            ? !followed
+            : (hoverId && !hot) || (gm && !(gm.has(a.id) && gm.has(b.id)))) && !isSel && l.id !== hoverLineId;
           if (l.ai) pathDashed(edgeG, a.x, a.y, b.x, b.y, dash, gap);
           else edgeG.moveTo(a.x, a.y).lineTo(b.x, b.y);
           edgeG.stroke({
-            width: isSel ? w * 2.4 : hot ? w * 1.8 : w,
+            width: isSel ? w * 2.4 : followed ? w * pulse : hot ? w * 1.8 : w,
             color: isSel ? THEME.lineSelected : l.color,
             alpha: isSel ? 1 : dim ? THEME.dimAlpha * 0.5 : hot ? 0.95 : l.ai ? THEME.aiAlpha : THEME.lineAlpha,
           });
@@ -740,6 +746,12 @@ export default function BoxGraph({
         userMoved = false;
         fit();
       };
+      S.refreshFocus = refreshFocus;
+      // IM-5a: the followed lines of a lit-up answer pulse gently (only while something is lit up).
+      const pulseTick = () => {
+        if (S.spot && S.spot.lines.size && !hoverId) renderEdges();
+      };
+      app.ticker.add(pulseTick);
       setData();
 
       cleanup = () => {
@@ -753,6 +765,8 @@ export default function BoxGraph({
         S.selectGroup = null;
         S.applyGroups = null;
         S.hoverFiles = null;
+        S.refreshFocus = null;
+        app.ticker.remove(pulseTick);
         app.destroy(true, { children: true });
       };
     })().catch((err) => console.warn("Graph view failed to start:", err));
@@ -767,6 +781,12 @@ export default function BoxGraph({
   useEffect(() => {
     if (S.setData) S.setData();
   }, [files, lines]);
+
+  // IM-5a: an answer was lit up or cleared.
+  useEffect(() => {
+    S.spot = spotlight ? { files: new Set(spotlight.files.keys()), lines: spotlight.lineIds } : null;
+    if (S.refreshFocus) S.refreshFocus();
+  }, [spotlight]);
 
   // Groups changed (loaded, renamed, deleted) or a group was shown/hidden.
   useEffect(() => {

@@ -66,7 +66,7 @@ function Pictures({ message }) {
   );
 }
 
-export default function MessageBubble({ message, isStreaming, displayed }) {
+export default function MessageBubble({ message, isStreaming, displayed, onShowInGraph }) {
   const m = message;
   const shownText = isStreaming ? displayed : m.content;
   const cursor = isStreaming ? <span className="stream-cursor"></span> : null;
@@ -103,7 +103,7 @@ export default function MessageBubble({ message, isStreaming, displayed }) {
         {/* UP-1b: when the AI attached a visual, you choose: A (the answer) or B (the answer plus the visual).
             Line, pie, table and flow are app-drawn cards; the old tree and bar chart are unchanged.
             The pills only appear after the typing ends, and the JSON never reaches the screen (the server cuts it off). */}
-        {!isStreaming && m.role === "assistant" && m.trace && <AnswerTrace trace={m.trace} />}
+        {!isStreaming && m.role === "assistant" && m.trace && <AnswerTrace trace={m.trace} onShowInGraph={onShowInGraph} />}
         {!isStreaming && m.structure && <ViewPills spec={m.structure} view={view} onChange={setView} />}
         {!isStreaming && m.structure && view === "B" && (
           isNewVisual(m.structure) ? <VisualCard spec={m.structure} /> : <StructuredResponse structure={m.structure} />

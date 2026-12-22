@@ -2,7 +2,7 @@
 // Projects-style page: a chat input and recent chats on the left, cards for
 // Instructions / Notes / Files / Lines on the right.
 // (File and component names keep "Box" on purpose: only the words people see say Workforce.)
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { ArrowLeft, X, Package, Check, ChevronDown, ChevronUp, ArrowUp, MessageSquare } from "lucide-react";
 import BoxFiles from "./BoxFiles";
 import BoxLines from "./BoxLines";
@@ -55,7 +55,7 @@ function Card({ title, sub, open, onToggle, children }) {
   );
 }
 
-export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat, onBoxDeleted, openTo, onBackToChat }) {
+export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat, onBoxDeleted, openTo, onBackToChat, spotlight = null, onClearSpotlight }) {
   const [boxes, setBoxes] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -84,10 +84,22 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
   const [graphOpen, setGraphOpen] = useState(false); // full-page graph view
   const [waiting, setWaiting] = useState(0); // AI group proposals waiting for approval in the open workforce
 
+  // IM-5a: read when the page opens, so clearing the lit-up answer later does not reopen the workforce.
+  const spotlightRef = useRef(spotlight);
+  useEffect(() => {
+    spotlightRef.current = spotlight;
+  }, [spotlight]);
+
   useEffect(() => {
     if (open) {
       refreshList();
-      if (openTo) openBox(openTo);
+      // IM-5a: "Show in graph" opens the workforce straight on its graph, with the answer's files lit up.
+      if (openTo) {
+        const spot = spotlightRef.current;
+        openBox(openTo).then(() => {
+          if (spot && spot.boxId === openTo) setGraphOpen(true);
+        });
+      }
     } else {
       setOpenBoxId(null);
       setDetail(null);
@@ -266,6 +278,9 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
           title={detail.box.title}
           onBack={() => setGraphOpen(false)}
           onError={setError}
+          spotlight={spotlight && spotlight.boxId === detail.box.id ? spotlight : null}
+          onClearSpotlight={onClearSpotlight}
+          onBackToAnswer={onBackToChat}
         />
       </Suspense>
     );

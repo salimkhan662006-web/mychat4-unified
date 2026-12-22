@@ -37,6 +37,7 @@ import VaultDialog from "./components/VaultDialog";
 import ConfirmHost from "./components/ConfirmDialog";
 import { useVault } from "./useVault";
 import { useIsMobile } from "./useIsMobile";
+import { spotlightFrom } from "./answerTrace";
 
 let idCounter = 0;
 const nextId = () => `m-${Date.now()}-${idCounter++}`;
@@ -100,6 +101,7 @@ export default function App() {
   const [boxPanelOpen, setBoxPanelOpen] = useState(false);
   const [pendingText, setPendingText] = useState(null); // first message typed on the Workforce page
   const [boxPanelTarget, setBoxPanelTarget] = useState(null); // workforce to open straight away (from the pill)
+  const [boxSpotlight, setBoxSpotlight] = useState(null); // IM-5a: what "Show in graph" lights up
   const [activeBoxId, setActiveBoxId] = useState(null); // box attached to the current chat
   // Model picker (SU-2). "auto" = the normal free chain. frontierInfo = { trial_total, trial_left }.
   const [models, setModels] = useState([]);
@@ -997,9 +999,17 @@ export default function App() {
   }, [pendingText, activeBoxId]);
 
   // Open the Workforce page: on one workforce (boxId) or on the list (null).
-  function openWorkforce(boxId) {
+  function openWorkforce(boxId, spotlight = null) {
+    setBoxSpotlight(spotlight);
     setBoxPanelTarget(boxId || null);
     setBoxPanelOpen(true);
+  }
+
+  // IM-5a: "Show in graph" under a workforce answer opens that workforce's graph with the files and lines
+  // the answer used lit up. Back to the answer returns to this chat as it was.
+  function showAnswerInGraph(trace) {
+    const spot = spotlightFrom(trace);
+    if (spot.boxId) openWorkforce(spot.boxId, spot);
   }
 
   // Opening a recent chat from the Workforce page.
@@ -1132,6 +1142,8 @@ export default function App() {
             onUse={handleUseWorkforce}
             onOpenChat={handleOpenWorkforceChat}
             openTo={boxPanelTarget}
+            spotlight={boxSpotlight}
+            onClearSpotlight={() => setBoxSpotlight(null)}
             onBackToChat={() => setBoxPanelOpen(false)}
             onBoxDeleted={handleBoxDeleted}
           />
@@ -1182,6 +1194,7 @@ export default function App() {
             onImageSettled={handleImageSettled}
             onDownload={handleDownloadGenerated}
             onRegenerate={handleRegenerate}
+            onShowInGraph={showAnswerInGraph}
             starters={starters}
             starterHint={starterHint}
           />
