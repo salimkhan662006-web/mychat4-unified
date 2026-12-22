@@ -3,7 +3,8 @@
 // Only extracted text is kept on the server, never the original file.
 import { useState, useEffect, useRef } from "react";
 import { FileText } from "lucide-react";
-import { listBoxFiles, uploadBoxFile, deleteBoxFile, rescanBoxLines } from "../api";
+import { listBoxFiles, uploadBoxFile, deleteBoxFile, rescanBoxLines, getBoxUse } from "../api";
+import { fileUseText } from "../routeKinds";
 import { planUploads, roomFor, uploadAll } from "../boxUpload";
 import Icon from "./Icon";
 import { confirmDialog } from "../confirm";
@@ -22,6 +23,7 @@ function formatChars(n) {
 export default function BoxFiles({ boxId, onError, onChanged }) {
   const [files, setFiles] = useState([]);
   const [limits, setLimits] = useState(null);
+  const [use, setUse] = useState({}); // IM-5b: file id -> how often your answers cite it
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(null); // { n, total, name } while files are being added
@@ -48,6 +50,13 @@ export default function BoxFiles({ boxId, onError, onChanged }) {
     setLoading(true);
     setFiles([]);
     setLimits(null);
+    setUse({});
+    // A bonus: without it the list only misses "cited in N answers".
+    getBoxUse(boxId)
+      .then((u) => {
+        if (!cancelled) setUse(Object.fromEntries((u.files || []).map((x) => [x.id, x])));
+      })
+      .catch((err) => console.warn("Use counts unavailable:", err.message));
     listBoxFiles(boxId)
       .then((data) => {
         if (cancelled) return;
@@ -157,7 +166,7 @@ export default function BoxFiles({ boxId, onError, onChanged }) {
           <div className="bx-row-text">
             <div className="bx-row-title">{f.filename}</div>
             <div className="bx-row-meta">
-              {formatChars(f.char_count)} · {f.chunk_count} part{f.chunk_count === 1 ? "" : "s"}
+              {formatChars(f.char_count)} · {f.chunk_count} part{f.chunk_count === 1 ? "" : "s"}{fileUseText(use[f.id])}
             </div>
           </div>
           <span className="bx-link danger" onClick={() => handleDelete(f)}>

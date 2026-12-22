@@ -507,6 +507,12 @@ export const renameBoxRoute = (boxId, routeId, name) =>
 export const deleteBoxRoute = (boxId, routeId) =>
   boxRequest("DELETE", `/boxes/${boxId}/routes/${routeId}`, null, "Could not delete this route");
 
+// IM-5b: learning from use: how often each file is cited, and proposals from files cited together.
+export const getBoxUse = (boxId) =>
+  boxRequest("GET", `/boxes/${boxId}/use`, null, "Could not load how the files are used");
+export const dismissUseProposal = (boxId, p) =>
+  boxRequest("POST", `/boxes/${boxId}/use/dismiss`, { a_id: p.a_id, b_id: p.b_id, kind: p.kind }, "Could not dismiss this proposal");
+
 // SU-3: images. Tiers, prices, sizes and limits come from the server (imageStatus).
 export const getImageStatus = () => boxRequest("GET", "/images/status", null, "Could not load image settings");
 export const buildImagePrompt = (positive, negative, ratio, tier) =>

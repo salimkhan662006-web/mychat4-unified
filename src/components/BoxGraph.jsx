@@ -16,6 +16,7 @@ import { ChevronDown, X } from "lucide-react";
 import { aiLinkType, aiColorNumber, AI_TYPE_COLORS, AI_TYPE_NAMES } from "./lineKinds";
 import { groupColor, groupColorNumber, patternText } from "./groupKinds";
 import ProposalList from "./ProposalList";
+import UseProposals from "./UseProposals";
 import FilePicker from "./FilePicker";
 import Icon from "./Icon";
 import RoutesPanel from "./RoutesPanel";
@@ -128,6 +129,9 @@ export default function BoxGraph({
   onSuggest,
   onApproveProposal,
   onDismissProposal,
+  useProposals = [], // IM-5b: learned from the files your answers cite together
+  onApproveUse,
+  onDismissUse,
   onRescan,
   scanning,
   spotlight = null, // IM-5a: { files: Map(id -> info), lineIds: Set } of one answer, lit up until cleared
@@ -839,11 +843,14 @@ export default function BoxGraph({
     setEditingFiles(false);
   }, [selectedGroupId]);
 
+  const proposalCount = proposals.length + useProposals.length;
+
   // The Proposals panel closes when you click anywhere else, or when no proposal is left.
   // Closing it also stops lighting up the files of a proposal.
   useEffect(() => {
     if (!proposalsOpen) {
       if (S.hoverFiles) S.hoverFiles(null);
+      setHoverRoute(null);
       return;
     }
     function onOutside(e) {
@@ -854,8 +861,8 @@ export default function BoxGraph({
   }, [proposalsOpen]);
 
   useEffect(() => {
-    if (proposals.length === 0) setProposalsOpen(false);
-  }, [proposals.length]);
+    if (proposalCount === 0) setProposalsOpen(false);
+  }, [proposalCount]);
 
   // The Groups menu closes when you click anywhere else.
   useEffect(() => {
@@ -916,17 +923,32 @@ export default function BoxGraph({
             {suggesting ? "Thinking…" : "Suggest groups"}
           </button>
         )}
-        {proposals.length > 0 && (
+        {proposalCount > 0 && (
           <div className="bx-groups-wrap" ref={propRef}>
             <button
               className={`bx-btn small ${proposalsOpen ? "primary" : "ghost"}`}
               onClick={() => setProposalsOpen((v) => !v)}
-              title="Groups the AI proposed. Nothing changes until you approve one."
+              title="Groups the AI proposed, and links learned from use. Nothing changes until you approve one."
             >
-              Proposals <span className="bx-count-badge">{proposals.length}</span>
+              Proposals <span className="bx-count-badge">{proposalCount}</span>
             </button>
             {proposalsOpen && (
               <div className="bx-prop-panel">
+                {useProposals.length > 0 && (
+                  <>
+                    <div className="bx-section-label">Learned from your answers</div>
+                    <UseProposals
+                      proposals={useProposals}
+                      onApprove={onApproveUse}
+                      onDismiss={onDismissUse}
+                      onHover={(p) => {
+                        setHoverRoute(p?.kind === "route" ? p.route : null);
+                        if (S.hoverFiles) S.hoverFiles(p && p.kind !== "route" ? [p.a_id, p.b_id] : null);
+                      }}
+                    />
+                  </>
+                )}
+                {useProposals.length > 0 && proposals.length > 0 && <div className="bx-section-label">Groups proposed by AI</div>}
                 <ProposalList
                   proposals={proposals}
                   files={files}

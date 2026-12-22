@@ -20,12 +20,17 @@ import {
   createHandPickedGroup,
   approveBoxGroup,
   editBoxGroupFiles,
+  getBoxUse,
+  dismissUseProposal,
+  pinBoxRoute,
 } from "../api";
+import { USE_LABEL, liveProposals, proposalKey } from "../routeKinds";
 import { useIsMobile } from "../useIsMobile";
 import { aiLinkType, AI_TYPE_COLORS, AI_TYPE_NAMES } from "./lineKinds";
 import { PATTERN_KINDS, groupColor, patternText } from "./groupKinds";
 import FilePicker from "./FilePicker";
 import ProposalList from "./ProposalList";
+import UseProposals from "./UseProposals";
 import Icon from "./Icon";
 
 export default function BoxLines({ boxId, version, onError, onOpenGraph, onProposalsChange, followAi = false, onFollowAiChange }) {
@@ -58,6 +63,7 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
   const [editFilesIds, setEditFilesIds] = useState(() => new Set());
   const isMobile = useIsMobile();
   const seq = useRef(0); // ignores answers from a load that has been replaced by a newer one
+  const [useFound, setUseFound] = useState([]); // IM-5b: proposals learned from the files your answers cite together
   const [switchBusy, setSwitchBusy] = useState(false); // IM-5a: "Chat may follow AI lines"
 
   async function handleFollowAi(e) {
@@ -79,16 +85,18 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
     if (!silent) setLoading(true);
     try {
       // Groups are a bonus: if that call fails the Lines card still works.
-      const [f, l, g] = await Promise.all([
+      const [f, l, g, u] = await Promise.all([
         listBoxFiles(boxId),
         listBoxLines(boxId),
         listBoxGroups(boxId).catch(() => null),
+        getBoxUse(boxId).catch(() => null),
       ]);
       if (mine !== seq.current) return;
       const fileList = f.files || [];
       setFiles(fileList);
       setLines(l.lines || []);
       setLimits(l.limits || null);
+      setUseFound(u ? u.proposals || [] : []);
       if (g) {
         setGroups(g.groups || []);
         setProposals(g.proposals || []);
@@ -127,6 +135,34 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
     return () => clearTimeout(t);
   }, [note]);
 
+  // IM-5b: approving a proposal does the same as drawing the line or pinning the route by hand.
+  async function handleApproveUse(p, as) {
+    onError("");
+    try {
+      if (as === "route") {
+        const r = await pinBoxRoute(boxId, p.route.files.map((f) => f.id));
+        setNote(`Pinned as "${r.name}". You find it under Routes in the ${isMobile ? "map" : "graph"}.`);
+        setUseFound((prev) => prev.filter((x) => proposalKey(x) !== proposalKey(p)));
+      } else {
+        await createBoxLine(boxId, p.a_id, p.b_id, USE_LABEL);
+        await load(true);
+      }
+    } catch (err) {
+      onError(err.message);
+    }
+  }
+
+  async function handleDismissUse(p) {
+    onError("");
+    try {
+      await dismissUseProposal(boxId, p);
+      setUseFound((prev) => prev.filter((x) => proposalKey(x) !== proposalKey(p)));
+    } catch (err) {
+      onError(err.message);
+    }
+  }
+
+  const useProposals = liveProposals(useFound, lines, []);
   const userLines = lines.filter((l) => l.kind !== "a");
   const aiLines = lines.filter((l) => l.kind === "a");
   const maxLines = limits?.max_lines ?? 100;
@@ -402,6 +438,13 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
       {loading && <div className="bx-muted">Loading lines…</div>}
       {!loading && files.length < 2 && (
         <div className="bx-muted">Add at least two files above to draw a line between them.</div>
+      )}
+      {!loading && useProposals.length > 0 && (
+        <>
+          <div className="bx-section-label">Proposed by use ({useProposals.length})</div>
+          <UseProposals proposals={useProposals} onApprove={handleApproveUse} onDismiss={handleDismissUse} />
+          <div className="bx-section-label">Your lines</div>
+        </>
       )}
       {!loading && files.length >= 2 && userLines.length === 0 && <div className="bx-muted">No lines of your own yet.</div>}
 

@@ -3,26 +3,8 @@
 // Find a route: pick two files, the app searches the lines (no AI call) and shows up to three ways to pin.
 // Pinning a route is the permission for chat to follow it, also over AI lines.
 import { useEffect, useRef, useState } from "react";
-import { sameRoute, stepText, withLines } from "../routeKinds";
-
-function Path({ route, onOpenFile }) {
-  return (
-    <ol className="bx-route-path">
-      {route.files.map((f, i) => (
-        <li key={f.id}>
-          {onOpenFile ? (
-            <button type="button" className="bx-route-file" onClick={() => onOpenFile(f.id)}>{f.filename}</button>
-          ) : (
-            <span className="bx-route-file">{f.filename}</span>
-          )}
-          {i < route.steps.length && (
-            <span className={`bx-route-step ${route.steps[i] ? "" : "gone"}`}>{stepText(route.steps[i])}</span>
-          )}
-        </li>
-      ))}
-    </ol>
-  );
-}
+import { sameRoute, withLines } from "../routeKinds";
+import RoutePath from "./RoutePath";
 
 export default function RoutesPanel({
   routes,             // pinned routes, already matched with today's lines
@@ -127,7 +109,7 @@ export default function RoutesPanel({
               {r.broken && <span className="bx-badge">broken</span>}
             </div>
           )}
-          <Path route={r} onOpenFile={onOpenFile} />
+          <RoutePath route={r} onOpenFile={onOpenFile} />
           {r.broken && (
             <div className="bx-route-note">Chat skips this route until its files are connected again.</div>
           )}
@@ -205,7 +187,7 @@ export default function RoutesPanel({
                 </button>
               )}
             </div>
-            <Path route={r} onOpenFile={onOpenFile} />
+            <RoutePath route={r} onOpenFile={onOpenFile} />
           </div>
         );
       })}

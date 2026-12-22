@@ -11,7 +11,7 @@ import AnswerSpotlight from "./AnswerSpotlight";
 import RoutesPanel from "./RoutesPanel";
 import Icon from "./Icon";
 import { useIsMobile } from "../useIsMobile";
-import { spotlightWithRoutes, withLines } from "../routeKinds";
+import { USE_LABEL, liveProposals, proposalKey, spotlightWithRoutes, withLines } from "../routeKinds";
 import {
   listBoxFiles,
   listBoxLines,
@@ -31,6 +31,8 @@ import {
   pinBoxRoute,
   renameBoxRoute,
   deleteBoxRoute,
+  getBoxUse,
+  dismissUseProposal,
 } from "../api";
 
 export default function BoxGraphView({ boxId, title, onBack, onError, spotlight = null, onClearSpotlight, onBackToAnswer, onAskMap }) {
@@ -47,6 +49,7 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
   const [scanning, setScanning] = useState(false);
   const [savedRoutes, setSavedRoutes] = useState([]); // IM-5b: pinned routes as the server sent them
   const [routeLimits, setRouteLimits] = useState(null); // null = routes could not be loaded, so they stay hidden
+  const [useFound, setUseFound] = useState([]); // proposals learned from use, as the server sent them
   const [mobileTab, setMobileTab] = useState("map"); // phone: "map" (neighbours) or "routes"
   const [focusId, setFocusId] = useState(null); // phone: the file the map is on
   const [mapQuestion, setMapQuestion] = useState(""); // IM-5a: "Ask about this map"
@@ -54,14 +57,15 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    // Groups and routes are a bonus: if one of those calls fails the graph still works.
+    // Groups, routes and use are a bonus: if one of those calls fails the graph still works.
     Promise.all([
       listBoxFiles(boxId),
       listBoxLines(boxId),
       listBoxGroups(boxId).catch(() => null),
       listBoxRoutes(boxId).catch(() => null),
+      getBoxUse(boxId).catch(() => null),
     ])
-      .then(([f, l, g, r]) => {
+      .then(([f, l, g, r, u]) => {
         if (cancelled) return;
         setFiles(f.files || []);
         setLines(l.lines || []);
@@ -69,6 +73,7 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
         setProposals(g ? g.proposals || [] : []);
         setGroupLimits(g ? g.limits || null : null);
         setSavedRoutes(r ? r.routes || [] : []);
+        setUseFound(u ? u.proposals || [] : []);
         setRouteLimits(r ? r.limits || null : null);
       })
       .catch((err) => {
@@ -231,6 +236,32 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
   const routes = useMemo(() => savedRoutes.map((r) => withLines(r, lines)), [savedRoutes, lines]);
   const spot = useMemo(() => spotlightWithRoutes(spotlight, routes), [spotlight, routes]);
 
+  const useProposals = useMemo(() => liveProposals(useFound, lines, routes), [useFound, lines, routes]);
+
+  async function handleApproveUse(p, as) {
+    if (as === "route") {
+      await handlePinRoute(p.route.files.map((f) => f.id));
+      return;
+    }
+    say("");
+    try {
+      upsertLine(await createBoxLine(boxId, p.a_id, p.b_id, USE_LABEL));
+      say("Line drawn. It is one of your lines now.", true);
+    } catch (err) {
+      say(err.message);
+    }
+  }
+
+  async function handleDismissUse(p) {
+    say("");
+    try {
+      await dismissUseProposal(boxId, p);
+      setUseFound((prev) => prev.filter((x) => proposalKey(x) !== proposalKey(p)));
+    } catch (err) {
+      say(err.message);
+    }
+  }
+
   async function handleFindRoute(aId, bId) {
     say("");
     try {
@@ -323,6 +354,9 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
     onSuggest: handleSuggest,
     onApproveProposal: handleApproveProposal,
     onDismissProposal: handleDismissProposal,
+    useProposals,
+    onApproveUse: handleApproveUse,
+    onDismissUse: handleDismissUse,
     onRescan: handleRescan,
     scanning,
     spotlight: loading ? null : spot,
