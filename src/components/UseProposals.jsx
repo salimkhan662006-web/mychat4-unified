@@ -1,4 +1,5 @@
-// IM-5b: what the app learned from use. Two files that several answers cited together, with no line between
+// IM-5b: what the app learned from use. Two files used together in several answers
+// (the answer cited both, or the question named both), with no line between
 // them: approve to draw your line, or to pin the route that already joins them. Dismiss = never ask again.
 // Nothing changes until you press a button. Used by the Lines card, the graph's Proposals panel and the phone map.
 import { useState } from "react";
@@ -27,7 +28,7 @@ export default function UseProposals({ proposals, onApprove, onDismiss, onHover 
           <div key={proposalKey(p)} className="bx-prop bx-use-prop"
             onMouseEnter={() => onHover && onHover(p)} onMouseLeave={() => onHover && onHover(null)}>
             <div className="bx-row-title">{p.a_name} ↔ {p.b_name}</div>
-            <div className="bx-row-meta">Proposed by use · cited together in {p.answers} answers</div>
+            <div className="bx-row-meta">Proposed by use · used together in {p.answers} answers</div>
             {p.kind === "route" && (
               <>
                 <div className="bx-use-why">A route already joins them. Pin it and chat can follow it:</div>
