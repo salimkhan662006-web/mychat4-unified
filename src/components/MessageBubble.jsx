@@ -16,6 +16,7 @@ import { isNewVisual } from "../visualLayout";
 import Markdown from "./Markdown";
 import Icon from "./Icon";
 import AnswerTrace from "./AnswerTrace";
+import CanvasCard from "./CanvasCard";
 import { citeMap } from "../answerTrace";
 
 function VideoStills({ message }) {
@@ -93,6 +94,7 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
               {cursor}
             </>
           )}
+          {m.canvas && !isStreaming && <CanvasCard card={m.canvas} />}
           {m.provider && !isStreaming && (
             <div className="provider-tag">
               {m.provider}

@@ -95,8 +95,9 @@ const WHY = {
   unsaved: "Your newest text isn't saved yet. If this page hangs the browser, that text would be lost.",
 };
 
+// `onFix` (canvas C3) sends one error to the AI, only when the person presses its button. Not there = not possible now.
 // `prepare` saves first and answers true when everything is stored; `getText` gives the text to run.
-export default function CanvasPreview({ prepare, getText, full, onGoToLine }) {
+export default function CanvasPreview({ prepare, getText, full, onGoToLine, onFix }) {
   const [run, setRun] = useState(null); // { id, html }
   const [phase, setPhase] = useState("starting"); // starting | running | one of WHY
   const [lines, setLines] = useState([]);
@@ -181,6 +182,7 @@ export default function CanvasPreview({ prepare, getText, full, onGoToLine }) {
             {lines.map((l, i) => (
               <div key={i} className={`cv-line ${l.level}`}>
                 <span>{l.text}</span>
+                {l.level === "error" && onFix && <button type="button" title="Sends this error message and the canvas to the AI" onClick={() => onFix(l)}>Ask the AI to fix it</button>}
                 {l.line > 0 && <button type="button" onClick={() => onGoToLine(l.line)}>line {l.line}</button>}
               </div>
             ))}

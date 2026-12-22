@@ -15,6 +15,8 @@ import {
   dropPicture,
   listCanvases,
   openCanvas,
+  askCanvas,
+  getCanvasUse,
 } from "./api";
 import { preparePicture, MAX_PICTURES } from "./pictureEncode";
 import { sortPicks, kindLabel } from "./uploadRoute"; // UP-3: the one Upload button
@@ -42,7 +44,8 @@ import { useIsMobile } from "./useIsMobile";
 import { spotlightFrom } from "./answerTrace";
 import CanvasPanel from "./components/CanvasPanel";
 import CanvasStrip from "./components/CanvasStrip";
-import { OpenInCanvas } from "./canvasContext";
+import { CanvasCards, OpenInCanvas } from "./canvasContext";
+import { MAX_REQUEST, replyFor, wantsCanvas } from "./canvasAsk";
 import { guessLang, titleFor } from "./canvasKinds";
 import { flushAll, forgetSavers, hasUnsaved } from "./canvasSaver";
 
@@ -135,6 +138,16 @@ export default function App() {
   const canvasChat = isIncognito ? null : conversationId; // incognito chats have no canvas
   const canvases = canvasChat && canvasList.chat === canvasChat ? canvasList.items : [];
   const canvasId = canvasChat && canvasOpen?.chat === canvasChat && !boxPanelOpen ? canvasOpen.id : null;
+  // Canvas C3: the AI builds and changes a canvas. One request at a time.
+  const [canvasJob, setCanvasJob] = useState(null); // { chat, id (null = a new canvas), since, again }
+  const [canvasUse, setCanvasUse] = useState(null); // { used, max } canvas requests today
+  const [canvasChanges, setCanvasChanges] = useState(null); // { id, version }: "See changes" was pressed
+  const [canvasNote, setCanvasNote] = useState(null); // { id, text, changes }: the last result, shown in the canvas on phones
+  const [newCanvas, setNewCanvas] = useState(false); // "New canvas" was chosen
+  const [canvasOff, setCanvasOff] = useState(null); // ✕ on the label: what it was removed from
+  const canvasPanelRef = useRef(null);
+  const canvasChatRef = useRef(null);
+  canvasChatRef.current = canvasChat;
   const importFileRef = useRef(null);
   const { displayed, stream, finish } = useStreamingText();
   // UP-1a Stop button: the open /chat request (if any) and whether Stop can act on it.
@@ -187,6 +200,9 @@ export default function App() {
   // attached documents, open dialogs — so nothing leaks between accounts.
   useEffect(() => {
     loadSeqRef.current += 1;
+    abortRef.current?.abort(); // a request of the previous person must not land on the new person's screen
+    setCanvasUse(null);
+    setNewCanvas(false);
     forgetSavers(); // Canvas C1: unsaved canvas text of the previous person
     setCanvasOpen(null);
     setCanvasList({ chat: null, items: [] });
@@ -228,7 +244,7 @@ export default function App() {
         setCanvasList((prev) => {
           const have = new Set(d.canvases.map((c) => c.id));
           const extra = prev.chat === canvasChat ? prev.items.filter((c) => !have.has(c.id)) : [];
-          return { chat: canvasChat, items: [...d.canvases, ...extra] };
+          return { chat: canvasChat, loaded: true, items: [...d.canvases, ...extra] };
         });
       })
       .catch((err) => console.warn("Canvas list failed (non-fatal):", err.message));
@@ -264,11 +280,181 @@ export default function App() {
       const done = await withWakeDetection(openCanvas(chat, title, lang, code));
       setCanvasList((prev) => {
         const items = prev.chat === chat ? prev.items : [];
-        return { chat, items: items.some((c) => c.id === done.id) ? items : [...items, { id: done.id, title, lang }] };
+        return { chat, loaded: prev.chat === chat && prev.loaded, items: items.some((c) => c.id === done.id) ? items : [...items, { id: done.id, title, lang }] };
       });
-      setCanvasOpen({ chat, id: done.id });
+      showCanvas(chat, done.id);
     } catch (err) {
       setErrorMsg(err.message);
+    }
+  }
+
+  function showCanvas(chat, id) {
+    setCanvasOpen({ chat, id });
+    setCanvasOff(null); // opening a canvas points the message box at it again
+    setNewCanvas(false);
+    setCanvasChanges(null);
+  }
+
+  // Canvas C3: where the next message goes. The label in the message box always shows it; without the label it is a
+  // normal chat message. An open canvas comes first, then "New canvas": chosen, or offered by a rule on this device
+  // (canvasAsk.js) while you type.
+  const canvasTitle = canvases.find((c) => c.id === canvasId)?.title;
+  const suggestCanvas = !canvasOff && !effectiveBoxId && !activeDoc && !pictures.length && !video && input.length <= MAX_REQUEST && wantsCanvas(input);
+  let canvasTarget = null;
+  if (!isIncognito && !searchMode && !boxPanelOpen) {
+    if (newCanvas) canvasTarget = { kind: "new" };
+    else if (canvasId && canvasOff !== canvasId) canvasTarget = { kind: "change", title: canvasTitle || "Untitled" };
+    else if (suggestCanvas) canvasTarget = { kind: "new" };
+  }
+  const canvasAimed = !!canvasTarget;
+
+  function dropCanvasTarget() {
+    setNewCanvas(false);
+    setCanvasOff(canvasId || "suggestion");
+  }
+
+  function toggleNewCanvas() {
+    if (canvasTarget?.kind === "new") return dropCanvasTarget();
+    setSearchMode(false);
+    setNewCanvas(true);
+    focusInput();
+  }
+
+  // An emptied message box forgets that the offer was refused.
+  useEffect(() => {
+    if (!input) setCanvasOff((off) => (off === "suggestion" ? null : off));
+  }, [input]);
+
+  // "New canvas" belongs to the chat it was chosen in.
+  useEffect(() => setNewCanvas(false), [conversationId, isIncognito]);
+
+  useEffect(() => {
+    if (!canvasAimed || canvasUse) return;
+    let left = false;
+    getCanvasUse()
+      .then((d) => !left && setCanvasUse({ used: d.used, max: d.max }))
+      .catch((err) => console.warn("Canvas requests could not be counted (non-fatal):", err.message));
+    return () => { left = true; };
+  }, [canvasAimed, canvasUse]);
+
+  // After a Stop or a lost connection: is there a canvas in this chat that we don't know yet?
+  async function madeAnyway(chat) {
+    try {
+      const d = await listCanvases(chat);
+      const isNew = d.canvases.some((c) => !canvases.some((have) => have.id === c.id));
+      setCanvasList((prev) => (prev.chat === chat || canvasChatRef.current === chat ? { chat, loaded: true, items: d.canvases } : prev));
+      return isNew;
+    } catch {
+      return false;
+    }
+  }
+
+  // Sends one request to the canvas AI: `id` = the canvas to change, or null for a new one. Only the request, that
+  // canvas, the selected `lines` and an `error` the person chose to include are sent; never the chat.
+  // Answers true when it worked. If the server never started, the message is taken away again, so nothing is lost.
+  async function askCanvasAi(text, { id = null, lines = null, error = null } = {}) {
+    if (loading || searching || generating) return false;
+    if (text.length > MAX_REQUEST) {
+      setErrorMsg(`A canvas request can be up to ${MAX_REQUEST.toLocaleString()} characters long. Yours has ${text.length.toLocaleString()}. Press ✕ on the canvas label to send it as a normal message.`);
+      return false;
+    }
+    setErrorMsg("");
+    setCanvasNote(null);
+    setCanvasChanges(null);
+    setLoading(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setStoppable(true);
+    const panel = () => (id && canvasPanelRef.current?.id === id ? canvasPanelRef.current : null);
+    const onScreen = () => canvasChatRef.current === chat;
+    const tell = (words, extra) => id && setCanvasNote({ id, text: words, ...extra });
+    let chat = canvasChat;
+    let started = false;
+    let sentId = null;
+    try {
+      setCanvasJob({ chat, id, since: Date.now(), again: false });
+      const rev = id ? await panel().prepareForAi() : undefined;
+      sentId = pushMessage({ role: "user", type: "text", content: text, forCanvas: true });
+      if (!chat) {
+        chat = await ensureConversation(text);
+        canvasChatRef.current = chat; // the screen follows a moment later
+        setCanvasJob((j) => j && { ...j, chat });
+      }
+      let begun;
+      const first = new Promise((resolve) => { begun = resolve; });
+      const asking = askCanvas(
+        { conversation_id: chat, request: text, ...(id ? { canvas_id: id, rev } : {}), ...(lines || {}), ...(error ? { error } : {}) },
+        controller.signal,
+        (step) => {
+          if (step.type === "start") {
+            started = true;
+            setCanvasUse({ used: step.used, max: step.max });
+            persistMessage(chat, "user", text);
+            begun();
+          }
+          if (step.type === "again") setCanvasJob((j) => j && { ...j, again: true });
+        }
+      );
+      asking.catch(() => {}); // it is awaited below
+      await withWakeDetection(Promise.race([first, asking]));
+      const done = await asking;
+      if (Number.isInteger(done.used)) setCanvasUse({ used: done.used, max: done.max });
+
+      const reply = replyFor(done);
+      const touched = done.canvas || (id ? { id, version: canvasPanelRef.current?.version?.() || 1 } : null);
+      const card = touched && {
+        id: touched.id,
+        version: touched.version,
+        places: done.places || 0,
+        ...(done.kind === "new" ? { made: true } : {}),
+      };
+      persistMessage(chat, "assistant", reply, { type: "text", provider: "qwen4", ...(card ? { canvas: card } : {}) });
+      if (done.kind === "new") {
+        setCanvasList((prev) => {
+          const items = prev.chat === chat ? prev.items.filter((c) => c.id !== done.canvas.id) : [];
+          return { chat, loaded: prev.chat === chat && prev.loaded, items: [...items, { id: done.canvas.id, title: done.title, lang: "html" }] };
+        });
+      }
+      if (done.kind === "change") await panel()?.reload().catch(() => {});
+      if (onScreen()) {
+        const msgId = pushMessage({ role: "assistant", type: "text", content: reply, provider: "qwen4", forCanvas: true, ...(card ? { canvas: card } : {}) });
+        streamIntoMessage(msgId, reply);
+        if (done.kind === "new") showCanvas(chat, done.canvas.id);
+      }
+      tell(reply, done.kind === "change" ? { changes: done.canvas.version } : {});
+      return true;
+    } catch (err) {
+      const stopped = err?.name === "AbortError";
+      if (Number.isInteger(err.used)) setCanvasUse((u) => u && { ...u, used: err.used });
+      else setCanvasUse(null); // read again
+      // The version may have been written in the last moment, so look before saying that nothing changed.
+      let finished = false;
+      if (id && (started || err.status === 409)) finished = (await panel()?.reload().catch(() => false)) || false;
+      if (!id && started) finished = await madeAnyway(chat);
+      const lost = !stopped && !err.fromServer && started;
+      const words = finished && err.status !== 409
+        ? id ? "The AI had already finished, so its version was saved. You can undo it in the canvas." : "The AI had already finished. The new canvas is in the row above the chat."
+        : stopped
+        ? id ? "Stopped. Your canvas was not changed." : "Stopped. No canvas was made."
+        : finished
+        ? "This canvas was changed somewhere else. The newest version is on the screen now. Look at it and ask again."
+        : lost
+        ? "The connection was lost before the AI was done. Try again."
+        : err.message;
+      if (!started && sentId) setMessages((prev) => prev.filter((m) => m.id !== sentId));
+      tell(words);
+      if (stopped || finished) {
+        if (onScreen()) pushMessage(systemMessage(words, { isStatus: true }));
+      } else {
+        setErrorMsg(words);
+      }
+      if (!id && !started) setInput((now) => now || text);
+      return false;
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      setStoppable(false);
+      setCanvasJob(null);
+      setLoading(false);
     }
   }
 
@@ -672,6 +858,16 @@ export default function App() {
       return handleSearchSend(text);
     }
 
+    // Canvas C3: only while the label is in the message box. Attached files stay attached; they are not sent.
+    if (canvasTarget && typeof overrideText !== "string") {
+      setInput("");
+      const id = canvasTarget.kind === "change" ? canvasId : null;
+      const worked = await askCanvasAi(text, { id });
+      if (worked) setNewCanvas(false);
+      else if (id) setInput((now) => now || text);
+      return;
+    }
+
     // UP-3 (Salim: yes): while a document is attached, a typed question goes WITH the document to the
     // document assistant, like the Summarise / Key points chips. A message with pictures or a video goes to the
     // chat instead, and the note below says the document was not used for it.
@@ -799,6 +995,21 @@ export default function App() {
         focusInput();
       },
     },
+    ...(!isIncognito
+      ? [{
+          id: "canvas",
+          icon: "canvas",
+          label: "Build a web page",
+          title: "Fills in an example; the AI builds the page in a canvas next to the chat",
+          onClick: () => {
+            setSearchMode(false);
+            setNewCanvas(true);
+            setInput("A study timer with 25 minutes of work and 5 minutes of break");
+            setStarterHint("Edit the request if you like, then press Enter. The page opens in a canvas.");
+            focusInput();
+          },
+        }]
+      : []),
     {
       id: "search",
       icon: "search",
@@ -1042,6 +1253,7 @@ export default function App() {
   // that no longer exists. (Incognito chats are local, so they are left alone.)
   useEffect(() => {
     function onDataReset() {
+      abortRef.current?.abort();
       forgetSavers(); // the canvases are gone too
       setActiveBoxId(null);
       if (!isIncognito) startNewChat();
@@ -1264,9 +1476,17 @@ export default function App() {
             />
           )}
 
-          <CanvasStrip canvases={canvases} openId={canvasId} onOpen={(id) => setCanvasOpen({ chat: canvasChat, id })} />
+          <CanvasStrip canvases={canvases} openId={canvasId} onOpen={(id) => showCanvas(canvasChat, id)} />
 
           <OpenInCanvas.Provider value={isIncognito ? null : openCodeInCanvas}>
+          <CanvasCards.Provider
+            value={{
+              items: canvases,
+              loaded: canvasList.chat === canvasChat && !!canvasList.loaded,
+              onOpen: (id) => showCanvas(canvasChat, id),
+              onChanges: (id, version) => { showCanvas(canvasChat, id); setCanvasChanges({ id, version }); },
+            }}
+          >
           <MessageList
             hero={isMobile}
             messages={messages}
@@ -1285,7 +1505,10 @@ export default function App() {
             onShowInGraph={showAnswerInGraph}
             starters={starters}
             starterHint={starterHint}
+            canvasJob={canvasJob}
+            canvasJobHere={!canvasJob || canvasJob.chat === canvasChat}
           />
+          </CanvasCards.Provider>
           </OpenInCanvas.Provider>
 
           <ChatInput
@@ -1325,16 +1548,28 @@ export default function App() {
             modelSees={modelSees}
             visionModel={visionModel}
             onUseVisionModel={() => visionModel && handleSelectModel(visionModel.id)}
+            canvasTarget={canvasTarget}
+            canvasUse={canvasUse}
+            onDropCanvasTarget={dropCanvasTarget}
+            onToggleNewCanvas={toggleNewCanvas}
           />
         </div>
 
         {canvasId && (
           <CanvasPanel
             key={canvasId}
+            ref={canvasPanelRef}
             canvasId={canvasId}
             onClose={() => setCanvasOpen(null)}
             onChanged={handleCanvasChanged}
             onDeleted={handleCanvasDeleted}
+            job={canvasJob?.id === canvasId ? canvasJob : null}
+            aiBusy={loading || searching || generating}
+            onAsk={(text, extra) => askCanvasAi(text, { id: canvasId, ...extra })}
+            onStop={handleStop}
+            changes={canvasChanges?.id === canvasId ? canvasChanges : null}
+            aiNote={canvasNote?.id === canvasId ? canvasNote : null}
+            onAiNoteRead={() => setCanvasNote(null)}
           />
         )}
 

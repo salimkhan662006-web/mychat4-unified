@@ -125,3 +125,40 @@ button.cv-title:hover { color: #fff; text-decoration: underline; text-decoration
   .cv-strip { padding: 2px 12px 6px; }
   .cv-chip { padding: 8px 13px; }
 }
+
+/* C3: the AI builds and changes a canvas */
+.input-shell.has-target { flex-wrap: wrap; row-gap: 6px; }
+.cv-target-row { order: -2; flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cv-target {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; font-size: 12px; color: #FFE3E0;
+  background: rgba(90, 18, 20, 0.95); border: 1px solid rgba(255, 46, 46, 0.45); border-radius: 20px; padding: 4px 11px;
+}
+.cv-target > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-target button { display: inline-flex; flex-shrink: 0; cursor: pointer; color: inherit; background: none; border: 0; padding: 4px; margin: -4px -7px -4px -3px; }
+.cv-target button:hover { color: #fff; }
+.cv-use { font-size: 11px; color: #A08C87; }
+.cv-progress { font-variant-numeric: tabular-nums; }
+
+.cv-card { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 10px 12px; background: rgba(20, 8, 9, 0.85); border: 1px solid rgba(255, 46, 46, 0.28); border-radius: var(--r-md); }
+.cv-card.gone { color: #A08C87; font-size: 12.5px; }
+.cv-card-text { flex: 1 1 130px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cv-card-text strong { font-size: 13.5px; font-weight: 600; color: #F2E8E5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-card-text small { font-size: 11.5px; color: #B39A94; }
+
+.cv-ask { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; padding: 10px 12px; background: #140a0b; border-top: 1px solid var(--edge-strong); }
+.cv-ask-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cv-ask-row { display: flex; align-items: flex-end; gap: 8px; }
+.cv-ask textarea {
+  flex: 1; min-width: 0; resize: none; field-sizing: content; min-height: 34px; max-height: 120px; font-family: inherit; font-size: 13px; line-height: 1.4;
+  color: #EDE2DE; background: #050303; border: 1px solid rgba(255, 46, 46, 0.3); border-radius: 8px; padding: 7px 10px; outline: none;
+}
+.cv-ask textarea:focus { border-color: rgba(255, 46, 46, 0.7); }
+.cv-ask .cv-btn { min-height: 34px; }
+.cv-ask-float { margin-top: 6px; }
+.cv-ask-float.waiting { visibility: hidden; }
+.cv-ask-float .cv-ask { width: 360px; max-width: calc(100vw - 40px); border: 1px solid rgba(255, 46, 46, 0.45); border-radius: 12px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65); font-family: Inter, sans-serif; }
+@media (max-width: 980px) {
+  .cv-ask textarea { font-size: 16px; min-height: 42px; }
+  .cv-ask .cv-btn { min-height: 42px; }
+  .cv-target button { padding: 9px; margin: -9px -10px -9px -4px; }
+}

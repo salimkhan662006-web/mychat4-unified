@@ -515,7 +515,7 @@ export const getBoxUse = (boxId) =>
 export const dismissUseProposal = (boxId, p) =>
   boxRequest("POST", `/boxes/${boxId}/use/dismiss`, { a_id: p.a_id, b_id: p.b_id, kind: p.kind }, "Could not dismiss this proposal");
 
-// Canvas C1: canvases of a chat and their versions. Only stored and read; never sent to an AI, never run.
+// Canvas C1: canvases of a chat and their versions. Only stored and read; these calls never reach an AI.
 export const listCanvases = (conversationId) =>
   boxRequest("GET", `/conversations/${conversationId}/canvases`, null, "Could not load the canvases of this chat");
 export const openCanvas = (conversationId, title, lang, content) =>
@@ -527,6 +527,40 @@ export const restoreCanvas = (id, rev, version) =>
   boxRequest("POST", `/canvases/${id}/restore`, { rev, version }, "Could not go back to this version");
 export const renameCanvas = (id, title) => boxRequest("PATCH", `/canvases/${id}`, { title }, "Could not rename this canvas");
 export const deleteCanvas = (id) => boxRequest("DELETE", `/canvases/${id}`, null, "Could not delete this canvas");
+// Canvas C3: how many canvas requests were used today.
+export const getCanvasUse = () => boxRequest("GET", "/canvas-ai", null, "Could not load your canvas requests");
+/**
+ * Canvas C3: asks the AI to make or change a canvas. The answer comes as lines of JSON; onStep gets the ones on the
+ * way, and the last one ("done") is returned. Aborting `signal` stops the work on the server too.
+ * An error has .fromServer when the server itself said what went wrong; without it the connection was lost.
+ */
+export async function askCanvas(body, signal, onStep) {
+  const told = (message, status) => Object.assign(new Error(message), { fromServer: true, status });
+  const res = await fetch(`${BACKEND_URL}/canvas-ai`, {
+    method: "POST",
+    signal,
+    headers: await authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw told(await readErrorDetail(res), res.status);
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let rest = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    rest += decoder.decode(value, { stream: !done });
+    const lines = rest.split("\n");
+    rest = lines.pop();
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const step = JSON.parse(line);
+      if (step.type === "done") return step;
+      if (step.type === "error") throw Object.assign(told(step.message), { used: step.used });
+      onStep(step);
+    }
+    if (done) throw new Error("The connection was lost.");
+  }
+}
 
 // SU-3: images. Tiers, prices, sizes and limits come from the server (imageStatus).
 export const getImageStatus = () => boxRequest("GET", "/images/status", null, "Could not load image settings");

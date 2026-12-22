@@ -2,7 +2,8 @@
 // canvas don't download it. It edits text; it never runs it.
 import { basicSetup } from "codemirror";
 import { Compartment, EditorState } from "@codemirror/state";
-import { EditorView, keymap } from "@codemirror/view";
+import { EditorView, keymap, showTooltip } from "@codemirror/view";
+import { unifiedMergeView } from "@codemirror/merge";
 import { indentWithTab } from "@codemirror/commands";
 import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
@@ -39,6 +40,14 @@ const look = EditorView.theme(
     ".cm-searchMatch": { backgroundColor: "rgba(231, 194, 125, 0.3)" },
     ".cm-searchMatch-selected": { backgroundColor: "rgba(231, 194, 125, 0.6)" },
     ".cm-tooltip": { backgroundColor: "#140a0b", border: "1px solid rgba(255, 46, 46, 0.3)", color: "#EDE2DE" },
+    ".cm-tooltip.cv-ask-float": { backgroundColor: "transparent", border: "none" },
+    ".cm-changedLine, &.cm-merge-b .cm-changedLine, &.cm-merge-b .cm-inlineChangedLine": { backgroundColor: "rgba(110, 200, 120, 0.13)" },
+    "&.cm-merge-b .cm-changedText": { background: "rgba(110, 200, 120, 0.3)" },
+    "&.cm-merge-b .cm-changedLineGutter": { background: "#6EC878" },
+    ".cm-deletedChunk": { backgroundColor: "rgba(255, 80, 80, 0.12)" },
+    "&.cm-merge-b .cm-deletedText, .cm-deletedChunk .cm-deletedText": { background: "rgba(255, 80, 80, 0.3)" },
+    "&.cm-merge-b .cm-deletedLineGutter": { background: "#E05050" },
+    ".cm-collapsedLines": { background: "#170c0d", color: "#B39A94" },
     ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "#5a1a1c", color: "#fff" },
   },
   { dark: true }
@@ -55,13 +64,37 @@ const colours = HighlightStyle.define([
   { tag: t.invalid, color: "#FF6B6B", textDecoration: "underline" },
 ]);
 
-export function makeEditor({ parent, text, lang, readOnly, wrap, onChange, onSave }) {
+// The selected lines, or null. A selection that ends at the very start of a line doesn't include that line.
+// `any` = a part of one line counts too (phones, where selecting a whole line is hard). Without it a double-clicked
+// word doesn't count, so the ask box stays away while you just edit.
+export function selectedLines(state, any) {
+  const { from, to, empty } = state.selection.main;
+  if (empty || !state.sliceDoc(from, to).trim()) return null;
+  if (!state.sliceDoc(0, from).trim() && !state.sliceDoc(to).trim()) return null; // everything = the whole canvas
+  const first = state.doc.lineAt(from);
+  let last = state.doc.lineAt(to);
+  if (last.from === to && last.number > first.number) last = state.doc.line(last.number - 1);
+  if (!any && first.number === last.number && state.sliceDoc(from, to).trim() !== first.text.trim()) return null;
+  return { first: first.number, last: last.number };
+}
+
+// `askHost` (computers only): an element the app fills with the "Ask about these lines" box. It is held under the
+// selection by the editor, which also moves it while you scroll.
+export function makeEditor({ parent, text, lang, readOnly, wrap, askHost, onLines, onChange, onSave }) {
   const lock = new Compartment();
   const wrapping = new Compartment();
   const locked = (on) => [EditorState.readOnly.of(on), EditorView.editable.of(!on)];
   const now = { readOnly: !!readOnly, wrap: !!wrap };
+  const askTip = () => ({ dom: askHost });
+  let told = "null";
+  const tellLines = (state) => {
+    const lines = selectedLines(state, !askHost);
+    if (JSON.stringify(lines) === told) return;
+    told = JSON.stringify(lines);
+    onLines(lines);
+  };
 
-  const stateOf = (doc) => {
+  const stateOf = (doc, before) => {
     const language = LANGUAGES[colouring(lang)];
     return EditorState.create({
       doc,
@@ -75,22 +108,43 @@ export function makeEditor({ parent, text, lang, readOnly, wrap, onChange, onSav
         lock.of(locked(now.readOnly)),
         wrapping.of(now.wrap ? EditorView.lineWrapping : []),
         EditorView.contentAttributes.of({ "aria-label": "Code editor. Press Escape, then Tab, to leave it.", spellcheck: "false", autocapitalize: "off" }),
+        before === undefined
+          ? []
+          : unifiedMergeView({ original: before, mergeControls: false, collapseUnchanged: { margin: 3, minSize: 6 } }),
+        askHost
+          ? showTooltip.compute(["selection", "doc"], (state) =>
+              selectedLines(state, false) ? { pos: state.selection.main.to, above: false, arrow: false, create: askTip } : null)
+          : [],
         EditorView.updateListener.of((u) => {
           if (u.docChanged) onChange(u.state.doc.toString());
+          if (u.docChanged || u.selectionSet) tellLines(u.state);
         }),
       ],
     });
   };
 
   const view = new EditorView({ parent, state: stateOf(text) });
+  // The ask box waits until the mouse button is up, so it isn't in the way while you select.
+  const dragOn = () => askHost?.classList.add("waiting");
+  const dragOff = () => askHost?.classList.remove("waiting");
+  view.contentDOM.addEventListener("mousedown", dragOn);
+  window.addEventListener("mouseup", dragOff);
   return {
     // A different text (another version). The undo history starts again, so Ctrl+Z never mixes two versions,
     // and a new state doesn't count as typing (no onChange).
-    show(next, isReadOnly) {
+    // With `before`, the differences from that text are marked and the unchanged parts are folded.
+    show(next, isReadOnly, before) {
       now.readOnly = !!isReadOnly;
-      view.setState(stateOf(next));
+      view.setState(stateOf(next, before));
+      tellLines(view.state);
       view.scrollDOM.scrollTop = 0;
     },
+    lock(on) {
+      if (now.readOnly === !!on) return;
+      now.readOnly = !!on;
+      view.dispatch({ effects: lock.reconfigure(locked(now.readOnly)) });
+    },
+    dropLines: () => view.dispatch({ selection: { anchor: view.state.selection.main.head } }),
     wrap(on) {
       now.wrap = !!on;
       view.dispatch({ effects: wrapping.reconfigure(on ? EditorView.lineWrapping : []) });
@@ -101,6 +155,9 @@ export function makeEditor({ parent, text, lang, readOnly, wrap, onChange, onSav
       view.focus();
     },
     focus: () => view.focus(),
-    destroy: () => view.destroy(),
+    destroy() {
+      window.removeEventListener("mouseup", dragOff);
+      view.destroy();
+    },
   };
 }
