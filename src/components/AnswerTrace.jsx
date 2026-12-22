@@ -42,6 +42,11 @@ function PartRow({ boxId, p }) {
         <div className="trace-part-body">
           {state.loading && <div className="trace-muted">Loading…</div>}
           {!state.loading && state.text !== null && <pre className="trace-pre">{state.text}</pre>}
+          {!state.loading && state.text !== null && p.chars > 0 && p.chars < state.text.length && (
+            <div className="trace-muted">
+              The AI was given the first {p.chars.toLocaleString()} characters of this part, because your question named many files.
+            </div>
+          )}
           {!state.loading && state.note && <div className="trace-muted">{state.note}</div>}
         </div>
       )}
@@ -80,8 +85,8 @@ export default function AnswerTrace({ trace, onShowInGraph }) {
           )}
           {trace.map && (
             <div className="trace-map">
-              Also given: the workforce map (file names, how they are connected with the line labels, and the
-              groups). It is sent only with questions about the map.
+              Also given: the workforce map (file names, how they are connected with the line labels, the
+              groups and the pinned routes). It is sent only with questions about the map.
             </div>
           )}
           <div className="trace-foot">
