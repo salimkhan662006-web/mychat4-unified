@@ -126,6 +126,7 @@ export default function App() {
   const { displayed, stream, finish } = useStreamingText();
   // UP-1a Stop button: the open /chat request (if any) and whether Stop can act on it.
   const abortRef = useRef(null);
+  const askMapNextRef = useRef(false); // IM-5a: the next message came from "Ask about this map"
   const [stoppable, setStoppable] = useState(false);
   const [streamingMsgId, setStreamingMsgId] = useState(null);
 
@@ -643,12 +644,14 @@ export default function App() {
   // Shared by Send and (UP-1a) Regenerate. Stop aborts the wait: the server still
   // finishes and the message still counts, so the note says so plainly.
   async function requestReply(text, history, convId, extra = {}, pictureIds = [], videoInfo = null) {
+    const askMap = askMapNextRef.current;
+    askMapNextRef.current = false;
     const controller = new AbortController();
     abortRef.current = controller;
     setStoppable(true);
     try {
       const data = await withWakeDetection(
-        sendMessage(history, text, effectiveBoxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo)
+        sendMessage(history, text, effectiveBoxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap)
       );
       if (data.trial_left !== null && data.trial_left !== undefined) {
         setFrontierInfo((f) => (f ? { ...f, trial_left: data.trial_left } : f));
@@ -983,10 +986,11 @@ export default function App() {
   }
 
   // From the Workforce page: leave it for a blank chat that uses this workforce, and send the typed message.
-  function handleUseWorkforce(boxId, text) {
+  function handleUseWorkforce(boxId, text, opts = {}) {
     startNewChat();
     setSearchMode(false);
     setActiveBoxId(boxId);
+    askMapNextRef.current = !!(text && opts.askMap); // IM-5a: sent with the workforce map
     if (text) setPendingText(text);
   }
 

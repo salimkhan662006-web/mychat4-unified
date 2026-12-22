@@ -25,7 +25,7 @@ import {
   editBoxGroupFiles,
 } from "../api";
 
-export default function BoxGraphView({ boxId, title, onBack, onError, spotlight = null, onClearSpotlight, onBackToAnswer }) {
+export default function BoxGraphView({ boxId, title, onBack, onError, spotlight = null, onClearSpotlight, onBackToAnswer, onAskMap }) {
   const isMobile = useIsMobile();
   const [files, setFiles] = useState([]);
   const [lines, setLines] = useState([]);
@@ -37,6 +37,7 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState({ text: "", info: false });
   const [scanning, setScanning] = useState(false);
+  const [mapQuestion, setMapQuestion] = useState(""); // IM-5a: "Ask about this map"
 
   useEffect(() => {
     let cancelled = false;
@@ -267,6 +268,29 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
         </div>
         <div className="bx-title">{title} · {isMobile ? "Map" : "Graph"}</div>
       </div>
+      {onAskMap && !loading && files.length > 0 && (
+        <form
+          className="bx-askmap"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = mapQuestion.trim();
+            if (q) onAskMap(q.slice(0, 2000));
+          }}
+        >
+          <input
+            className="bx-input"
+            value={mapQuestion}
+            maxLength={2000}
+            onChange={(e) => setMapQuestion(e.target.value)}
+            placeholder="Ask about this map, e.g. how many AI lines are there?"
+            aria-label="Ask about this map"
+          />
+          <button className="bx-btn primary small" type="submit" disabled={!mapQuestion.trim()}
+            title="Opens a new chat with this workforce. The map (file names, lines with their labels, groups) goes with the question.">
+            Ask about this map
+          </button>
+        </form>
+      )}
       {spotlight && !loading && (
         <AnswerSpotlight spotlight={spotlight} files={files} onClear={onClearSpotlight} onBackToAnswer={onBackToAnswer} />
       )}
@@ -283,4 +307,4 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
       </div>
     </section>
   );
-}
+}

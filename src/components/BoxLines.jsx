@@ -381,7 +381,8 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
         A line connects two files. When a question matches one of them, the AI may also read the
         best-matching parts of the other. Only you create your lines. AI lines are found by reading your
         files; the AI follows them in chat only after you press Make it mine, or when you turn on
-        "Chat may follow AI lines" below. Labels are notes for you and are not sent to the AI.
+        "Chat may follow AI lines" below. Labels are notes for you; they go to the AI only with a question
+        about the map (lines, groups, connections) or when you press Ask about this map.
       </div>
 
       {!loading && files.length >= 2 && (

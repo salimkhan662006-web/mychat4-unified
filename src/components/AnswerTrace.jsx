@@ -53,7 +53,7 @@ export default function AnswerTrace({ trace, onShowInGraph }) {
   const [open, setOpen] = useState(false);
   const isMobile = useIsMobile();
   const parts = trace?.parts || [];
-  if (!parts.length) return null;
+  if (!parts.length && !trace?.map) return null;
   return (
     <div className="answer-trace">
       <div className="trace-row">
@@ -71,14 +71,22 @@ export default function AnswerTrace({ trace, onShowInGraph }) {
       </div>
       {open && (
         <div className="trace-panel">
-          <ul className="trace-list">
-            {parts.map((p) => (
-              <PartRow key={p.n} boxId={trace.box_id} p={p} />
-            ))}
-          </ul>
+          {parts.length > 0 && (
+            <ul className="trace-list">
+              {parts.map((p) => (
+                <PartRow key={p.n} boxId={trace.box_id} p={p} />
+              ))}
+            </ul>
+          )}
+          {trace.map && (
+            <div className="trace-map">
+              Also given: the workforce map (file names, how they are connected with the line labels, and the
+              groups). It is sent only with questions about the map.
+            </div>
+          )}
           <div className="trace-foot">
-            {trace.budget ? `${Number(trace.chars || 0).toLocaleString()} of ${Number(trace.budget).toLocaleString()} characters of file text used. ` : ""}
-            A citation is checked to exist and to have been given to the AI, not checked to be true.
+            {trace.budget && parts.length ? `${Number(trace.chars || 0).toLocaleString()} of ${Number(trace.budget).toLocaleString()} characters of file text used. ` : ""}
+            {parts.length > 0 && "A citation is checked to exist and to have been given to the AI, not checked to be true."}
             {trace.dropped > 0 && ` ${trace.dropped} made-up ${trace.dropped === 1 ? "citation was" : "citations were"} removed.`}
           </div>
         </div>

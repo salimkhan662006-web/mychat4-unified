@@ -38,9 +38,11 @@ export function citeMap(trace) {
 
 export function traceSummary(trace) {
   const parts = trace?.parts || [];
+  if (!parts.length) return trace?.map ? "Used the workforce map" : "";
   const files = new Set(parts.map((p) => p.file_id || p.file)).size;
-  const head = `Used ${parts.length} ${parts.length === 1 ? "part" : "parts"} from ${files} ${files === 1 ? "file" : "files"}`;
-  return trace?.cited ? `${head} · ${trace.cited} cited` : head;
+  let head = `Used ${parts.length} ${parts.length === 1 ? "part" : "parts"} from ${files} ${files === 1 ? "file" : "files"}`;
+  if (trace?.cited) head += ` · ${trace.cited} cited`;
+  return trace?.map ? `${head} · map` : head;
 }
 
 // IM-5a step 4: what "Show in graph" lights up. Files in the order the answer used them, each with the
