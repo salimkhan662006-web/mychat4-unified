@@ -1,13 +1,14 @@
-// Canvas C1: the pane next to the chat. An editor, its saved versions, Copy and Download.
-// Below 981px it covers the screen (canvas.css). It never runs the code: the preview is C2, on its own address.
+// Canvas C1: the pane next to the chat. An editor, the preview, saved versions, Copy and Download.
+// Below 981px it covers the screen (canvas.css). It never runs the code itself: see CanvasPreview.jsx.
 // Typing is saved by canvasSaver.js, which outlives this screen.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronDown, Download, MoreHorizontal, X } from "lucide-react";
 import Icon from "./Icon";
 import { CopyButton } from "./Markdown";
+import CanvasPreview from "./CanvasPreview";
 import { confirmDialog } from "../confirm";
 import { deleteCanvas, getCanvas, getCanvasVersion, renameCanvas, restoreCanvas } from "../api";
-import { fileNameFor, kindLabel, sourceLabel, timeLabel } from "../canvasKinds";
+import { canPreview, fileNameFor, kindLabel, sourceLabel, timeLabel } from "../canvasKinds";
 import { forgetSaver, leaveSaver, saverFor } from "../canvasSaver";
 import { useIsMobile } from "../useIsMobile";
 
@@ -54,6 +55,8 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
   const [moreOpen, setMoreOpen] = useState(false);
   const [wrap, setWrap] = useState(full);
   const [naming, setNaming] = useState(null);
+  const [tab, setTab] = useState("code"); // code | preview. Always code first: nothing runs before the person asks
+  const [shown, setShown] = useState(0); // goes up when another text is put on the screen, so the preview starts again
   const [editorState, setEditorState] = useState("loading"); // loading | ready | failed
   const saverRef = useRef(null);
   const editorRef = useRef(null);
@@ -136,6 +139,17 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
     }
   }
 
+  // Puts another text on the screen: an older version, the newest one, or a restored one.
+  function showText(text, readOnly) {
+    editorRef.current?.show(text, readOnly);
+    setShown((n) => n + 1);
+  }
+
+  function goToLine(line) {
+    setTab("code");
+    requestAnimationFrame(() => editorRef.current?.goTo(line)); // after the editor is visible again
+  }
+
   function openVersions() {
     setMoreOpen(false);
     if (versionsOpen) return setVersionsOpen(false);
@@ -150,7 +164,7 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
   function backToNewest() {
     seqRef.current += 1;
     setOld(null);
-    editorRef.current?.show(saverRef.current.text, false);
+    showText(saverRef.current.text, false);
   }
 
   function look(n) {
@@ -164,7 +178,7 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
       const v = await getCanvasVersion(canvasId, n);
       if (seq !== seqRef.current || !editorRef.current) return;
       setOld(v);
-      editorRef.current.show(v.content, true);
+      showText(v.content, true);
     });
   }
 
@@ -188,7 +202,7 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
       }
       saver.load(done);
       setOld(null);
-      editorRef.current?.show(done.content, false);
+      showText(done.content, false);
       onChanged(canvasId, { version: done.version });
       await refresh();
     });
@@ -201,7 +215,7 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
         await saverRef.current.keepMine(newest);
       } else {
         saverRef.current.load(newest);
-        editorRef.current?.show(newest.content, false);
+        showText(newest.content, false);
       }
     });
   }
@@ -280,6 +294,8 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
   }
 
   const ready = editorState === "ready";
+  const page = canPreview(doc.lang);
+  const previewing = page && tab === "preview";
   return (
     <section className="cv-panel" aria-label={`Canvas: ${doc.title}`}>
       <div className="cv-head">
@@ -336,7 +352,14 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
       </div>
 
       <div className="cv-sub">
-        <span>{kindLabel(doc.lang)}</span>
+        {page ? (
+          <div className="cv-tabs" role="group" aria-label="Show the canvas as">
+            <button type="button" className={`cv-btn ${previewing ? "on" : ""}`} aria-pressed={previewing} onClick={() => setTab("preview")}>Preview</button>
+            <button type="button" className={`cv-btn ${previewing ? "" : "on"}`} aria-pressed={!previewing} onClick={() => setTab("code")}>Code</button>
+          </div>
+        ) : (
+          <span>{kindLabel(doc.lang)}</span>
+        )}
         {old ? <span className="cv-status">Read only</span> : <Status save={save} onRetry={() => saverRef.current.flush()} />}
         <span className="cv-space" />
         {full && <CopyButton text={currentText} className="cv-btn" />}
@@ -363,7 +386,16 @@ export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted })
         </div>
       )}
 
-      <div className="cv-editor" ref={hostRef}>
+      {previewing && (
+        <CanvasPreview
+          key={shown}
+          full={full}
+          prepare={async () => (old ? true : saverRef.current.flush())}
+          getText={currentText}
+          onGoToLine={goToLine}
+        />
+      )}
+      <div className="cv-editor" ref={hostRef} hidden={previewing}>
         {editorState === "loading" && <p className="cv-wait">Loading the editor…</p>}
         {editorState === "failed" && <p className="cv-wait">The editor couldn't be loaded. Reload the page to try again. Copy and Download still work.</p>}
       </div>
