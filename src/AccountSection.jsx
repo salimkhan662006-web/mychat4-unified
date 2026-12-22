@@ -188,15 +188,29 @@ export default function AccountSection() {
                 before saving. The parts that match your question are sent to the AI provider when the
                 workforce is attached. Lines you draw between two files are stored as the two file
                 references and an optional label. When a question matches one file, matching parts of
-                a linked file can be sent too. Labels are never sent to the AI. Lines are blocked from
+                a linked file can be sent too. Lines are blocked from
                 carrying secrets or personal numbers, like notes. Lines marked AI are found by the app
                 reading the stored text of your files (imports, file names and shared names), with no AI
-                call, and they are not sent to the AI in chat unless you press Make it mine. Deleting an
+                call. The chat follows them only if you turn on "Chat may follow AI lines" for that
+                workforce (off unless you turn it on) or press Make it mine. Deleting an
                 AI line remembers that pair of file references so it does not come back; that memory is
                 removed with the file, the workforce, Reset data and Delete account. Groups collect files
                 whose names share a pattern (test files, the same first word, or the same extension). They
                 are found by the app reading file names, with no AI call, or created by you. A group is
-                stored as its pattern, a name and the references of its files. You can also make a hand-picked group by ticking files; it is stored as a name and the references of its files. The AI does not follow groups in chat. The Suggest groups button is the only place group names are sent: it sends to an AI provider the file names, the first few hundred characters of each file (only if that part holds no secrets or personal numbers), which files are connected and by what kind of link (never the link labels), and the names and file names of your existing groups. It never sends notes, instructions or chat messages. The answer is saved only as a waiting proposal and does nothing until you press Approve. Dismissing a proposal remembers a one-way fingerprint of its file set, so the same set is not offered again. Deleting an AI group remembers its pattern so it does not come back. Groups, proposals and that memory are removed with the workforce, Reset data and Delete account.
+                stored as its pattern, a name and the references of its files. You can also make a hand-picked group by ticking files; it is stored as a name and the references of its files. The AI does not follow groups in chat. The Suggest groups button sends to an AI provider the file names, the first few hundred characters of each file (only if that part holds no secrets or personal numbers), which files are connected and by what kind of link (never the link labels), and the names and file names of your existing groups. It never sends notes, instructions or chat messages. The answer is saved only as a waiting proposal and does nothing until you press Approve. Dismissing a proposal remembers a one-way fingerprint of its file set, so the same set is not offered again. Deleting an AI group remembers its pattern so it does not come back. Groups, proposals and that memory are removed with the workforce, Reset data and Delete account.
+                The workforce map: when you ask about the workforce itself (its lines, groups, links or how
+                many files it has), or use Ask about this map on the graph page, the AI provider is also sent
+                a short map: the file names, which files are linked and by what kind of line, the line labels,
+                and the names and files of your active groups. Labels and names that look like secrets or
+                personal numbers are left out, and it never holds ids, notes or file text. Other questions
+                never send the map, and line labels are sent nowhere else. The trace under an answer ("Used N
+                parts from M files") is saved with that reply so it shows again when you reopen the chat:
+                which file names and part numbers were sent, how each got in (matched your question, linked
+                by a line), which ones the answer cited and whether the map was sent, but never the text of
+                your files. Tapping a part shows its text from the workforce again; it is not copied into the
+                chat. The trace is deleted with its chat, Reset data and Delete account. Deleting a workforce
+                leaves the trace in older chats (file names and part numbers only), but tapping a part can then
+                no longer show its text.
               </div>
             </div>
           </div>
