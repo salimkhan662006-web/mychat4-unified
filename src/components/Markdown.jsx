@@ -8,9 +8,10 @@
 // While the reply is still typing out (streaming), an unclosed ** or ` or ```
 // is treated as already closed, so the text does not jump when it closes.
 import { useMemo, useState, useRef, useEffect, createContext, useContext } from "react";
-import { Copy, Check } from "lucide-react";
+import { Copy, Check, SquareCode } from "lucide-react";
 import Icon from "./Icon";
 import { hidePartialMark } from "../answerTrace";
+import { OpenInCanvas } from "../canvasContext";
 
 const FENCE = /^\s*(`{3,}|~{3,})\s*([^\s`]*)\s*$/;
 const HEADING = /^(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/; // "## C#" keeps its "#"; only " ##" after a space is a closer
@@ -144,7 +145,7 @@ export function CopyButton({ text, label = "Copy", className = "" }) {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   async function onClick() {
-    const ok = await copyText(text);
+    const ok = await copyText(typeof text === "function" ? text() : text);
     setState(ok ? "done" : "failed");
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setState("idle"), 2000);
@@ -158,13 +159,38 @@ export function CopyButton({ text, label = "Copy", className = "" }) {
   );
 }
 
-function CodeBlock({ lang, code }) {
+// Canvas C1: opens this code in the canvas. Opening the same block again gives the same canvas.
+function CanvasButton({ lang, code, open }) {
+  const [busy, setBusy] = useState(false);
+  const ref = useRef(null);
+
+  async function onClick() {
+    setBusy(true);
+    await open(lang, code);
+    setBusy(false);
+    // The chat gets narrower beside the canvas: keep the block you pressed in view.
+    requestAnimationFrame(() => ref.current?.scrollIntoView({ block: "nearest" }));
+  }
+
+  return (
+    <button ref={ref} type="button" className="md-copy-btn" disabled={busy} onClick={onClick} title="Edit this code beside the chat, with saved versions">
+      <Icon icon={SquareCode} size={13} />
+      <span>{busy ? "Opening…" : "Open in Canvas"}</span>
+    </button>
+  );
+}
+
+function CodeBlock({ lang, code, streaming }) {
+  const open = useContext(OpenInCanvas);
   const badge = lang && SAFE_LANG.test(lang) ? lang.toLowerCase() : "code";
   return (
     <div className="md-codeblock">
       <div className="md-codeblock-head">
         <span className="md-codeblock-lang">{badge}</span>
-        <CopyButton text={code} />
+        <div className="md-block-actions">
+          {open && !streaming && code.trim() && <CanvasButton lang={lang} code={code} open={open} />}
+          <CopyButton text={code} />
+        </div>
       </div>
       <pre className="md-pre">
         <code>{code}</code>
@@ -358,7 +384,7 @@ function closeDangling(text) {
 function Block({ b, k, streaming, last, tail }) {
   switch (b.type) {
     case "code":
-      return <CodeBlock lang={b.lang} code={b.code} />;
+      return <CodeBlock lang={b.lang} code={b.code} streaming={streaming} />;
     case "heading": {
       const text = streaming && last ? closeDangling(b.text) : b.text;
       return (

@@ -1,0 +1,372 @@
+// Canvas C1: the pane next to the chat. An editor, its saved versions, Copy and Download.
+// Below 981px it covers the screen (canvas.css). It never runs the code: the preview is C2, on its own address.
+// Typing is saved by canvasSaver.js, which outlives this screen.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronDown, Download, MoreHorizontal, X } from "lucide-react";
+import Icon from "./Icon";
+import { CopyButton } from "./Markdown";
+import { confirmDialog } from "../confirm";
+import { deleteCanvas, getCanvas, getCanvasVersion, renameCanvas, restoreCanvas } from "../api";
+import { fileNameFor, kindLabel, sourceLabel, timeLabel } from "../canvasKinds";
+import { forgetSaver, leaveSaver, saverFor } from "../canvasSaver";
+import { useIsMobile } from "../useIsMobile";
+
+function useOutside(open, close) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e) => !ref.current?.contains(e.target) && close();
+    const esc = (e) => e.key === "Escape" && close();
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open, close]);
+  return ref;
+}
+
+function Status({ save, onRetry }) {
+  const words = { saved: "Saved", dirty: "Not saved yet", saving: "Saving…", conflict: "Not saved" };
+  if (save.status === "error") {
+    return (
+      <span className="cv-status bad" role="status">
+        <span>{save.message}</span>
+        <button type="button" className="cv-btn" onClick={onRetry}>Try again</button>
+      </span>
+    );
+  }
+  return <span className="cv-status" role="status">{words[save.status] || ""}</span>;
+}
+
+export default function CanvasPanel({ canvasId, onClose, onChanged, onDeleted }) {
+  const full = useIsMobile("(max-width: 980px)");
+  const [doc, setDoc] = useState(null); // as loaded; the text being edited lives in the saver and the editor
+  const [opened, setOpened] = useState(null); // its saver, once loaded
+  const [loadError, setLoadError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [save, setSave] = useState({ status: "saved", message: "", version: 1 });
+  const [old, setOld] = useState(null); // { n, content } while an older version is shown
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [versionsOpen, setVersionsOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [wrap, setWrap] = useState(full);
+  const [naming, setNaming] = useState(null);
+  const [editorState, setEditorState] = useState("loading"); // loading | ready | failed
+  const saverRef = useRef(null);
+  const editorRef = useRef(null);
+  const hostRef = useRef(null);
+  const wrapRef = useRef(wrap);
+  const seqRef = useRef(0); // the newest click wins when versions load slowly
+  const closeVersions = useCallback(() => setVersionsOpen(false), []);
+  const closeMore = useCallback(() => setMoreOpen(false), []);
+  const versionsRef = useOutside(versionsOpen, closeVersions);
+  const moreRef = useOutside(moreOpen, closeMore);
+
+  // Load the canvas. (App gives this component key={canvasId}, so an id never changes here.)
+  useEffect(() => {
+    let left = false;
+    let saver = null;
+    import("../canvasEditor").catch(() => {}); // already on its way while the text loads
+    getCanvas(canvasId)
+      .then((loaded) => {
+        if (left) return;
+        saver = saverFor(loaded);
+        saverRef.current = saver;
+        saver.listener = (s) => setSave(s);
+        setSave({ status: saver.status, message: saver.message, version: saver.version });
+        setDoc(loaded);
+        setOpened(saver);
+      })
+      .catch((err) => !left && setLoadError(err.message));
+    return () => {
+      left = true;
+      if (saver) leaveSaver(saver);
+    };
+  }, [canvasId, attempt]);
+
+  // The editor goes in once the text is here and its place is on the screen.
+  useEffect(() => {
+    if (!opened) return;
+    let left = false;
+    let editor = null;
+    import("../canvasEditor")
+      .then((code) => {
+        if (left) return;
+        editor = code.makeEditor({
+          parent: hostRef.current,
+          text: opened.text,
+          lang: opened.lang,
+          wrap: wrapRef.current,
+          onChange: (text) => opened.edit(text),
+          onSave: () => opened.flush(),
+        });
+        editorRef.current = editor;
+        setEditorState("ready");
+        if (window.matchMedia("(hover: hover)").matches) editor.focus();
+      })
+      .catch((err) => {
+        console.warn("Canvas editor failed:", err.message);
+        if (!left) setEditorState("failed");
+      });
+    return () => {
+      left = true;
+      editor?.destroy();
+      editorRef.current = null;
+    };
+  }, [opened]);
+
+  async function refresh() {
+    const fresh = await getCanvas(canvasId);
+    setDoc(fresh);
+    return fresh;
+  }
+
+  async function run(action) {
+    setNotice("");
+    setBusy(true);
+    try {
+      await action();
+    } catch (err) {
+      setNotice(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function openVersions() {
+    setMoreOpen(false);
+    if (versionsOpen) return setVersionsOpen(false);
+    setVersionsOpen(true);
+    // The list grows while you type, so it is read again each time it opens.
+    run(async () => {
+      await saverRef.current.flush();
+      await refresh();
+    });
+  }
+
+  function backToNewest() {
+    seqRef.current += 1;
+    setOld(null);
+    editorRef.current?.show(saverRef.current.text, false);
+  }
+
+  function look(n) {
+    setVersionsOpen(false);
+    if (n === save.version) {
+      if (old) backToNewest();
+      return;
+    }
+    const seq = ++seqRef.current;
+    run(async () => {
+      const v = await getCanvasVersion(canvasId, n);
+      if (seq !== seqRef.current || !editorRef.current) return;
+      setOld(v);
+      editorRef.current.show(v.content, true);
+    });
+  }
+
+  function goBack() {
+    run(async () => {
+      const saver = saverRef.current;
+      if (!(await saver.flush())) {
+        backToNewest();
+        throw new Error("Your newest text isn't saved yet, so nothing was changed. Save it first, then go back to the older version.");
+      }
+      let done;
+      try {
+        done = await restoreCanvas(canvasId, saver.rev, old.n);
+      } catch (err) {
+        if (err.status === 409) {
+          backToNewest();
+          saver.set("conflict", err.message);
+          return;
+        }
+        throw err;
+      }
+      saver.load(done);
+      setOld(null);
+      editorRef.current?.show(done.content, false);
+      onChanged(canvasId, { version: done.version });
+      await refresh();
+    });
+  }
+
+  function settleConflict(mine) {
+    run(async () => {
+      const newest = await refresh();
+      if (mine) {
+        await saverRef.current.keepMine(newest);
+      } else {
+        saverRef.current.load(newest);
+        editorRef.current?.show(newest.content, false);
+      }
+    });
+  }
+
+  function finishNaming(keep) {
+    const title = (naming || "").trim();
+    setNaming(null);
+    if (!keep || !title || title === doc.title) return;
+    run(async () => {
+      const done = await renameCanvas(canvasId, title);
+      setDoc((d) => ({ ...d, title: done.title }));
+      onChanged(canvasId, { title: done.title });
+    });
+  }
+
+  async function remove() {
+    setMoreOpen(false);
+    const ok = await confirmDialog({
+      title: "Delete this canvas?",
+      message: `"${doc.title}" and all its versions will be deleted. The chat stays. This can't be undone.`,
+      confirmLabel: "Delete canvas",
+    });
+    if (!ok) return;
+    run(async () => {
+      await deleteCanvas(canvasId);
+      forgetSaver(canvasId);
+      onDeleted(canvasId);
+    });
+  }
+
+  function currentText() {
+    return old ? old.content : saverRef.current?.text ?? "";
+  }
+
+  function download() {
+    setMoreOpen(false);
+    const url = URL.createObjectURL(new Blob([currentText()], { type: "text/plain;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileNameFor(old ? `${doc.title} v${old.n}` : doc.title, doc.lang);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function toggleWrap() {
+    wrapRef.current = !wrap;
+    editorRef.current?.wrap(!wrap);
+    setWrap(!wrap);
+    setMoreOpen(false);
+  }
+
+  const close = (
+    <button type="button" className="cv-btn cv-close" onClick={onClose} aria-label={full ? "Back to the chat" : "Close the canvas"} title={full ? "Back to the chat" : "Close the canvas"}>
+      {full ? <><Icon icon={ChevronLeft} size={15} /> Chat</> : <Icon icon={X} size={15} />}
+    </button>
+  );
+
+  if (!doc) {
+    return (
+      <section className="cv-panel" aria-label="Canvas">
+        <div className="cv-head"><span className="cv-title">Canvas</span><span className="cv-space" />{close}</div>
+        <div className="cv-empty">
+          {loadError ? (
+            <>
+              <p>{loadError}</p>
+              <button type="button" className="cv-btn" onClick={() => { setLoadError(""); setAttempt((n) => n + 1); }}>Try again</button>
+            </>
+          ) : (
+            <p>Opening the canvas…</p>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  const ready = editorState === "ready";
+  return (
+    <section className="cv-panel" aria-label={`Canvas: ${doc.title}`}>
+      <div className="cv-head">
+        {full && close}
+        {naming === null ? (
+          <button type="button" className="cv-title" title="Rename" onClick={() => setNaming(doc.title)}>{doc.title}</button>
+        ) : (
+          <input
+            className="cv-name"
+            aria-label="Canvas name"
+            autoFocus
+            maxLength={80}
+            value={naming}
+            onChange={(e) => setNaming(e.target.value)}
+            onBlur={() => finishNaming(true)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") finishNaming(true);
+              if (e.key === "Escape") finishNaming(false);
+            }}
+          />
+        )}
+        <span className="cv-space" />
+        <div className="cv-menu-wrap" ref={versionsRef}>
+          <button type="button" className="cv-btn" aria-expanded={versionsOpen} disabled={!ready} onClick={openVersions}>
+            {full ? "v" : "Version "}{old ? old.n : save.version} <Icon icon={ChevronDown} size={13} />
+          </button>
+          {versionsOpen && (
+            <div className="cv-menu cv-versions">
+              {doc.versions.map((v) => (
+                <button key={v.n} type="button" className={`cv-item ${v.n === (old ? old.n : save.version) ? "on" : ""}`} onClick={() => look(v.n)}>
+                  <span>Version {v.n}{v.n === save.version ? " · newest" : ""}</span>
+                  <small>{sourceLabel(v)} · {timeLabel(v.created_at)} · {v.char_count.toLocaleString()} characters</small>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {!full && <CopyButton text={currentText} className="cv-btn" />}
+        {!full && <button type="button" className="cv-btn" onClick={download}><Icon icon={Download} size={14} /> Download</button>}
+        <div className="cv-menu-wrap" ref={moreRef}>
+          <button type="button" className="cv-btn" aria-label="More" title="More" aria-expanded={moreOpen} onClick={() => { setVersionsOpen(false); setMoreOpen(!moreOpen); }}>
+            <Icon icon={MoreHorizontal} size={15} />
+          </button>
+          {moreOpen && (
+            <div className="cv-menu">
+              {full && <button type="button" className="cv-item" onClick={download}><span>Download</span></button>}
+              <button type="button" className="cv-item" onClick={toggleWrap}><span>{wrap ? "Don't wrap long lines" : "Wrap long lines"}</span></button>
+              <button type="button" className="cv-item" onClick={() => { setMoreOpen(false); setNaming(doc.title); }}><span>Rename</span></button>
+              <button type="button" className="cv-item danger" onClick={remove}><span>Delete canvas</span></button>
+            </div>
+          )}
+        </div>
+        {!full && close}
+      </div>
+
+      <div className="cv-sub">
+        <span>{kindLabel(doc.lang)}</span>
+        {old ? <span className="cv-status">Read only</span> : <Status save={save} onRetry={() => saverRef.current.flush()} />}
+        <span className="cv-space" />
+        {full && <CopyButton text={currentText} className="cv-btn" />}
+      </div>
+
+      {old && (
+        <div className="cv-banner">
+          <span>You are looking at version {old.n}.</span>
+          <button type="button" className="cv-btn strong" disabled={busy} onClick={goBack}>Go back to this version</button>
+          <button type="button" className="cv-btn" onClick={backToNewest}>Return to the newest</button>
+        </div>
+      )}
+      {!old && save.status === "conflict" && (
+        <div className="cv-banner" role="alert">
+          <span>This canvas was changed in another tab or on another device. Your text here is not saved. Only one of the two is kept, so press Copy first if you need both.</span>
+          <button type="button" className="cv-btn strong" disabled={busy} onClick={() => settleConflict(false)}>Load the newest</button>
+          <button type="button" className="cv-btn" disabled={busy} onClick={() => settleConflict(true)}>Keep mine</button>
+        </div>
+      )}
+      {notice && (
+        <div className="cv-banner" role="alert">
+          <span>{notice}</span>
+          <button type="button" className="cv-btn" onClick={() => setNotice("")}>OK</button>
+        </div>
+      )}
+
+      <div className="cv-editor" ref={hostRef}>
+        {editorState === "loading" && <p className="cv-wait">Loading the editor…</p>}
+        {editorState === "failed" && <p className="cv-wait">The editor couldn't be loaded. Reload the page to try again. Copy and Download still work.</p>}
+      </div>
+    </section>
+  );
+}

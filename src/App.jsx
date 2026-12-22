@@ -13,6 +13,8 @@ import {
   listModels,
   uploadPicture,
   dropPicture,
+  listCanvases,
+  openCanvas,
 } from "./api";
 import { preparePicture, MAX_PICTURES } from "./pictureEncode";
 import { sortPicks, kindLabel } from "./uploadRoute"; // UP-3: the one Upload button
@@ -38,6 +40,11 @@ import ConfirmHost from "./components/ConfirmDialog";
 import { useVault } from "./useVault";
 import { useIsMobile } from "./useIsMobile";
 import { spotlightFrom } from "./answerTrace";
+import CanvasPanel from "./components/CanvasPanel";
+import CanvasStrip from "./components/CanvasStrip";
+import { OpenInCanvas } from "./canvasContext";
+import { guessLang, titleFor } from "./canvasKinds";
+import { flushAll, forgetSavers, hasUnsaved } from "./canvasSaver";
 
 let idCounter = 0;
 const nextId = () => `m-${Date.now()}-${idCounter++}`;
@@ -122,6 +129,12 @@ export default function App() {
   const pictureBusy = preparing || upCount > 0;
   // Incognito chats never use a box, whatever is selected.
   const effectiveBoxId = isIncognito ? null : activeBoxId;
+  // Canvas C1. Both remember WHICH chat they belong to, so leaving a chat (in any way) hides its canvas by itself.
+  const [canvasOpen, setCanvasOpen] = useState(null); // { chat, id }
+  const [canvasList, setCanvasList] = useState({ chat: null, items: [] });
+  const canvasChat = isIncognito ? null : conversationId; // incognito chats have no canvas
+  const canvases = canvasChat && canvasList.chat === canvasChat ? canvasList.items : [];
+  const canvasId = canvasChat && canvasOpen?.chat === canvasChat && !boxPanelOpen ? canvasOpen.id : null;
   const importFileRef = useRef(null);
   const { displayed, stream, finish } = useStreamingText();
   // UP-1a Stop button: the open /chat request (if any) and whether Stop can act on it.
@@ -174,6 +187,9 @@ export default function App() {
   // attached documents, open dialogs — so nothing leaks between accounts.
   useEffect(() => {
     loadSeqRef.current += 1;
+    forgetSavers(); // Canvas C1: unsaved canvas text of the previous person
+    setCanvasOpen(null);
+    setCanvasList({ chat: null, items: [] });
     incognitoStoreRef.current = {};
     setMessages([greetingFor(user, "ready when you are. Ask me anything, or upload a file.")]);
     setActiveBoxId(null);
@@ -199,6 +215,70 @@ export default function App() {
     const withId = { id: nextId(), ...msg };
     setMessages((prev) => [...prev, withId]);
     return withId.id;
+  }
+
+  // Canvas C1: the canvases of the chat on screen (names only).
+  useEffect(() => {
+    if (!canvasChat || !user?.id) return;
+    let left = false;
+    listCanvases(canvasChat)
+      .then((d) => {
+        if (left) return;
+        // One opened while the list was on its way is kept.
+        setCanvasList((prev) => {
+          const have = new Set(d.canvases.map((c) => c.id));
+          const extra = prev.chat === canvasChat ? prev.items.filter((c) => !have.has(c.id)) : [];
+          return { chat: canvasChat, items: [...d.canvases, ...extra] };
+        });
+      })
+      .catch((err) => console.warn("Canvas list failed (non-fatal):", err.message));
+    return () => { left = true; };
+  }, [canvasChat, user?.id]);
+
+  // Canvas C1: save at once when the tab goes to the background, and warn before closing it with unsaved text.
+  useEffect(() => {
+    const onHide = () => document.visibilityState === "hidden" && flushAll();
+    const onLeave = (e) => {
+      if (!hasUnsaved()) return;
+      flushAll();
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("beforeunload", onLeave);
+    window.addEventListener("online", flushAll);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("beforeunload", onLeave);
+      window.removeEventListener("online", flushAll);
+    };
+  }, []);
+
+  // "Open in Canvas" on a code block. The server gives the canvas that is already there if the block was opened before.
+  async function openCodeInCanvas(rawLang, code) {
+    setErrorMsg("");
+    const lang = guessLang(rawLang, code);
+    const title = titleFor(lang, code);
+    try {
+      const chat = canvasChat || (await ensureConversation(title));
+      const done = await withWakeDetection(openCanvas(chat, title, lang, code));
+      setCanvasList((prev) => {
+        const items = prev.chat === chat ? prev.items : [];
+        return { chat, items: items.some((c) => c.id === done.id) ? items : [...items, { id: done.id, title, lang }] };
+      });
+      setCanvasOpen({ chat, id: done.id });
+    } catch (err) {
+      setErrorMsg(err.message);
+    }
+  }
+
+  function handleCanvasChanged(id, change) {
+    setCanvasList((prev) => ({ ...prev, items: prev.items.map((c) => (c.id === id ? { ...c, ...change } : c)) }));
+  }
+
+  function handleCanvasDeleted(id) {
+    setCanvasList((prev) => ({ ...prev, items: prev.items.filter((c) => c.id !== id) }));
+    setCanvasOpen(null);
   }
 
   // UP-2b: can the chosen model read pictures? (The server says so in model.caps.)
@@ -962,6 +1042,7 @@ export default function App() {
   // that no longer exists. (Incognito chats are local, so they are left alone.)
   useEffect(() => {
     function onDataReset() {
+      forgetSavers(); // the canvases are gone too
       setActiveBoxId(null);
       if (!isIncognito) startNewChat();
     }
@@ -1124,7 +1205,7 @@ export default function App() {
     <div className="app-root">
       <SmokeBackground />
 
-      <div className="app-shell">
+      <div className={`app-shell ${canvasId ? "cv-open" : ""}`}>
         {!isMobile && (
           <HistoryRail
             isIncognito={isIncognito}
@@ -1183,6 +1264,9 @@ export default function App() {
             />
           )}
 
+          <CanvasStrip canvases={canvases} openId={canvasId} onOpen={(id) => setCanvasOpen({ chat: canvasChat, id })} />
+
+          <OpenInCanvas.Provider value={isIncognito ? null : openCodeInCanvas}>
           <MessageList
             hero={isMobile}
             messages={messages}
@@ -1202,6 +1286,7 @@ export default function App() {
             starters={starters}
             starterHint={starterHint}
           />
+          </OpenInCanvas.Provider>
 
           <ChatInput
             input={input}
@@ -1242,6 +1327,16 @@ export default function App() {
             onUseVisionModel={() => visionModel && handleSelectModel(visionModel.id)}
           />
         </div>
+
+        {canvasId && (
+          <CanvasPanel
+            key={canvasId}
+            canvasId={canvasId}
+            onClose={() => setCanvasOpen(null)}
+            onChanged={handleCanvasChanged}
+            onDeleted={handleCanvasDeleted}
+          />
+        )}
 
       </div>
 

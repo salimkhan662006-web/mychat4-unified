@@ -67,7 +67,7 @@ export default function HistorySidebar({
     e.stopPropagation();
     const ok = await confirmDialog({
       title: "Delete this chat?",
-      message: `"${conv.title}" and all its messages will be deleted. This can't be undone.`,
+      message: `"${conv.title}" and all its messages and canvases will be deleted. This can't be undone.`,
       confirmLabel: "Delete chat",
     });
     if (!ok) return;
