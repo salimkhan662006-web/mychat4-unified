@@ -3,9 +3,10 @@
 // you named the file, followed your line, ...) and whether the answer cited it. Tap a part to read it.
 // The list holds no file text; a part's text is loaded from the server only when you open it.
 import { useState } from "react";
-import { ChevronDown, ChevronRight, FileText } from "lucide-react";
+import { ChevronDown, ChevronRight, FileText, Network } from "lucide-react";
 import { readBoxPart } from "../api";
 import { howItGotIn, traceSummary } from "../answerTrace";
+import { useIsMobile } from "../useIsMobile";
 import Icon from "./Icon";
 
 function PartRow({ boxId, p }) {
@@ -48,16 +49,26 @@ function PartRow({ boxId, p }) {
   );
 }
 
-export default function AnswerTrace({ trace }) {
+export default function AnswerTrace({ trace, onShowInGraph }) {
   const [open, setOpen] = useState(false);
+  const isMobile = useIsMobile();
   const parts = trace?.parts || [];
   if (!parts.length) return null;
   return (
     <div className="answer-trace">
-      <button type="button" className="trace-summary" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <Icon icon={open ? ChevronDown : ChevronRight} size={13} />
-        <span>{traceSummary(trace)}</span>
-      </button>
+      <div className="trace-row">
+        <button type="button" className="trace-summary" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          <Icon icon={open ? ChevronDown : ChevronRight} size={13} />
+          <span>{traceSummary(trace)}</span>
+        </button>
+        {onShowInGraph && trace.box_id && parts.some((p) => p.file_id) && (
+          <button type="button" className="trace-summary trace-graph-btn" onClick={() => onShowInGraph(trace)}
+            title="Open the workforce graph with the files and lines this answer used lit up">
+            <Icon icon={Network} size={13} />
+            <span>{isMobile ? "Show in map" : "Show in graph"}</span>
+          </button>
+        )}
+      </div>
       {open && (
         <div className="trace-panel">
           <ul className="trace-list">

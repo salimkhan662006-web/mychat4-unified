@@ -61,6 +61,7 @@ export default function MessageList({
   starterHint,
   boxId,
   hero,
+  onShowInGraph,
 }) {
   const bottomRef = useRef(null);
 
@@ -122,6 +123,7 @@ export default function MessageList({
               message={m}
               isStreaming={streamingMsgId === m.id}
               displayed={displayed}
+              onShowInGraph={onShowInGraph}
             />
             {showActions && (
               <MessageActions

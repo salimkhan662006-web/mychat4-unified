@@ -42,3 +42,21 @@ export function traceSummary(trace) {
   const head = `Used ${parts.length} ${parts.length === 1 ? "part" : "parts"} from ${files} ${files === 1 ? "file" : "files"}`;
   return trace?.cited ? `${head} · ${trace.cited} cited` : head;
 }
+
+// IM-5a step 4: what "Show in graph" lights up. Files in the order the answer used them, each with the
+// part numbers and how they got in; the lines that were followed (yours and the AI's).
+export function spotlightFrom(trace) {
+  const files = new Map();
+  const lineIds = new Set();
+  for (const p of trace?.parts || []) {
+    if (p.line_id) lineIds.add(p.line_id);
+    if (!p.file_id) continue;
+    const f = files.get(p.file_id) || { id: p.file_id, name: p.file, parts: [], cited: false, ways: new Set() };
+    f.parts.push(p.part);
+    f.cited = f.cited || !!p.cited;
+    f.ways.add(p.via === "line" ? (p.line_kind === "a" ? "AI line" : "your line") : "direct");
+    files.set(p.file_id, f);
+  }
+  for (const f of files.values()) f.parts.sort((a, b) => a - b);
+  return { boxId: trace?.box_id || null, files, lineIds, at: Date.now() };
+}

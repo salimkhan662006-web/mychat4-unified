@@ -1,10 +1,12 @@
 // Full-page graph view of one workforce. Loads its own files and lines, so it always shows the newest data.
 // Desktop: the Pixi graph. Phone: the tap-based neighbours map. Both create, delete and promote lines here
 // ("Make it mine" turns an AI line into yours) and can re-scan the files for AI lines.
+// IM-5a: opened from "Show in graph", a banner names the files an answer used and the graph lights them up.
 import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import BoxGraph from "./BoxGraph";
 import BoxNeighbours from "./BoxNeighbours";
+import AnswerSpotlight from "./AnswerSpotlight";
 import Icon from "./Icon";
 import { useIsMobile } from "../useIsMobile";
 import {
@@ -23,7 +25,7 @@ import {
   editBoxGroupFiles,
 } from "../api";
 
-export default function BoxGraphView({ boxId, title, onBack, onError }) {
+export default function BoxGraphView({ boxId, title, onBack, onError, spotlight = null, onClearSpotlight, onBackToAnswer }) {
   const isMobile = useIsMobile();
   const [files, setFiles] = useState([]);
   const [lines, setLines] = useState([]);
@@ -254,6 +256,7 @@ export default function BoxGraphView({ boxId, title, onBack, onError }) {
     onDismissProposal: handleDismissProposal,
     onRescan: handleRescan,
     scanning,
+    spotlight: loading ? null : spotlight,
   };
 
   return (
@@ -264,6 +267,9 @@ export default function BoxGraphView({ boxId, title, onBack, onError }) {
         </div>
         <div className="bx-title">{title} · {isMobile ? "Map" : "Graph"}</div>
       </div>
+      {spotlight && !loading && (
+        <AnswerSpotlight spotlight={spotlight} files={files} onClear={onClearSpotlight} onBackToAnswer={onBackToAnswer} />
+      )}
       <div className={`wf-graph-stage ${isMobile ? "scroll" : ""}`}>
         {notice.text && (
           <div className={`bx-graph-notice ${notice.info ? "info" : ""}`} onClick={() => say("")}>{notice.text}</div>
