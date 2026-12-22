@@ -4,11 +4,13 @@
 // Covers: **bold**, *italic*, ~~strike~~, `code`, [links](https://…), # headings,
 // - and 1. lists (nested by indent), > quotes, --- rules, simple | tables |,
 // and ``` fenced code blocks with a language badge and a Copy button.
+// IM-5a: ⟦n⟧ citation markers from a workforce answer are drawn as small numbers (see answerTrace.js).
 // While the reply is still typing out (streaming), an unclosed ** or ` or ```
 // is treated as already closed, so the text does not jump when it closes.
-import { useMemo, useState, useRef, useEffect } from "react";
+import { useMemo, useState, useRef, useEffect, createContext, useContext } from "react";
 import { Copy, Check } from "lucide-react";
 import Icon from "./Icon";
+import { hidePartialMark } from "../answerTrace";
 
 const FENCE = /^\s*(`{3,}|~{3,})\s*([^\s`]*)\s*$/;
 const HEADING = /^(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/; // "## C#" keeps its "#"; only " ##" after a space is a closer
@@ -33,6 +35,7 @@ const INLINE = new RegExp(
     "(^|[^\\w*])\\*(?=[^\\s*])([^*\\n]*?[^\\s*])\\*(?![\\w*])", // 8,9 italic *
     "(^|[^\\w])_(?=[^\\s_])([^_\\n]*?[^\\s_])_(?!\\w)", // 10,11 italic _
     "\\\\([\\\\`*_{}\\[\\]()#+\\-.!~|>])", // 12 escaped character
+    "\u27e6(\\d{1,3})\u27e7", // 13 IM-5a citation marker
   ].join("|")
 );
 
@@ -76,10 +79,27 @@ function renderInline(text, key = "i") {
       out.push(<em key={k}>{renderInline(m[9] ?? m[11], k)}</em>);
     } else if (m[12] !== undefined) {
       out.push(m[12]);
+    } else if (m[13] !== undefined) {
+      out.push(<Cite key={k} n={Number(m[13])} />);
     }
     rest = rest.slice(start + m[0].length);
   }
   return out;
+}
+
+// IM-5a: a citation marker ⟦n⟧ becomes a small number. Only parts listed in this answer's trace are
+// drawn; any other marker draws nothing (a saved text without its trace shows no stray symbols).
+const CiteContext = createContext(null);
+
+function Cite({ n }) {
+  const cites = useContext(CiteContext);
+  const p = cites?.get(n);
+  if (!p) return null;
+  return (
+    <sup className="md-cite" title={`${p.file}, part ${p.part}`} aria-label={`Source: ${p.file}, part ${p.part}`}>
+      {n}
+    </sup>
+  );
 }
 
 // Text with single line breaks kept (the old bubble showed every "\n" as a break).
@@ -391,11 +411,13 @@ function Block({ b, k, streaming, last, tail }) {
 
 // `tail` (the typing cursor) is drawn at the end of the last paragraph or heading,
 // or after the last block when that block is a list, table or code.
-export default function Markdown({ text, streaming = false, tail = null }) {
-  const blocks = useMemo(() => parseBlocks(text || ""), [text]);
+export default function Markdown({ text, streaming = false, tail = null, cites = null }) {
+  const shown = streaming ? hidePartialMark(text || "") : text || "";
+  const blocks = useMemo(() => parseBlocks(shown), [shown]);
   const lastType = blocks.length ? blocks[blocks.length - 1].type : null;
   const tailInside = lastType === "para" || lastType === "heading";
   return (
+    <CiteContext.Provider value={cites}>
     <div className="md-root">
       {blocks.map((b, idx) => {
         const last = idx === blocks.length - 1;
@@ -405,5 +427,6 @@ export default function Markdown({ text, streaming = false, tail = null }) {
       })}
       {!tailInside && tail}
     </div>
+    </CiteContext.Provider>
   );
 }

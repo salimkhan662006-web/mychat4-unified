@@ -30,6 +30,8 @@ export function messageFromRow(row) {
     type: "text",
     provider: meta?.provider,
     structure: meta?.structure || null,
+    // IM-5a: which file parts the AI was given and which the answer cited (never their text).
+    ...(meta?.trace && Array.isArray(meta.trace.parts) ? { trace: meta.trace } : {}),
     // UP-2b: only the NUMBER of pictures is saved, never the pictures, so a reopened chat shows a placeholder.
     ...(Number.isInteger(meta?.pictures) && meta.pictures > 0 ? { picturesNotStored: Math.min(meta.pictures, 2) } : {}),
     // UP-3: only THAT a video was attached is saved (never a still), so a reopened chat shows a placeholder.

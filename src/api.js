@@ -5,6 +5,7 @@
 // needs it.
 
 import { supabase } from "./supabaseClient";
+import { stripMarks } from "./answerTrace";
 
 const BACKEND_URL = "https://mychat4-backend.onrender.com";
 
@@ -50,7 +51,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
     .filter((m) => (m.type === "text" || m.type === "search-card") && !m.isGreeting)
     .map((m) => ({
       role: m.role === "assistant" ? "assistant" : "user",
-      content: m.content,
+      content: stripMarks(m.content), // IM-5a: citation markers are for the screen only
     }));
 
   const res = await fetch(`${BACKEND_URL}/chat`, {
@@ -74,7 +75,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
     throw new Error(`Backend error ${res.status}: ${errText}`);
   }
 
-  return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note, images, images_note, stills }
+  return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note, images, images_note, stills, trace }
 }
 
 /**
@@ -433,6 +434,9 @@ export const deleteBoxNote = (boxId, noteId) =>
   boxRequest("DELETE", `/boxes/${boxId}/notes/${noteId}`, null, "Could not delete note");
 export const listBoxFiles = (boxId) =>
   boxRequest("GET", `/boxes/${boxId}/files`, null, "Could not load files");
+// IM-5a: the text of one stored part (1-based), opened from an answer's "Used N parts" list.
+export const readBoxPart = (boxId, fileId, part) =>
+  boxRequest("GET", `/boxes/${boxId}/files/${fileId}/parts/${part}`, null, "Could not load this part");
 export const deleteBoxFile = (boxId, fileId) =>
   boxRequest("DELETE", `/boxes/${boxId}/files/${fileId}`, null, "Could not remove file");
 export const listBoxLines = (boxId) =>

@@ -526,6 +526,11 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                     onError={setError}
                     onOpenGraph={() => setGraphOpen(true)}
                     onProposalsChange={setWaiting}
+                    followAi={!!detail.box.follow_ai_lines}
+                    onFollowAiChange={async (on) => {
+                      const box = await updateBox(detail.box.id, { follow_ai_lines: on }); // IM-5a
+                      setDetail((d) => (d && d.box.id === box.id ? { ...d, box } : d));
+                    }}
                   />
                 </Card>
 
