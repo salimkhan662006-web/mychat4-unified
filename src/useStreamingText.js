@@ -27,8 +27,11 @@ export function useStreamingText() {
 
     function next() {
       if (i < words.length) {
-        setDisplayed((prev) => prev + (i === 0 ? "" : " ") + words[i]);
         i++;
+        // Built from the start each time: adding words[i] inside an updater could lose the first word,
+        // because React may run the updater after i has moved on.
+        const shown = words.slice(0, i).join(" ");
+        setDisplayed(shown);
         const delay = 25 + Math.random() * 45;
         timeoutRef.current = setTimeout(next, delay);
       } else {

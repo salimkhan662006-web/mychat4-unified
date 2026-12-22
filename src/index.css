@@ -17,4 +17,5 @@
 @import "./styles/icons.css";
 @import "./styles/surface.css";
 @import "./styles/responsive.css";
-@import "./styles/mobile.css";
+@import "./styles/mobile.css";
+@import "./styles/canvas.css";

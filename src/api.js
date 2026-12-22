@@ -407,7 +407,9 @@ async function boxRequest(method, path, body, errLabel) {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`${errLabel}: ${errText}`);
+    const err = new Error(`${errLabel}: ${errText}`);
+    err.status = res.status; // Canvas C1: 409 = changed somewhere else
+    throw err;
   }
   return res.json();
 }
@@ -512,6 +514,19 @@ export const getBoxUse = (boxId) =>
   boxRequest("GET", `/boxes/${boxId}/use`, null, "Could not load how the files are used");
 export const dismissUseProposal = (boxId, p) =>
   boxRequest("POST", `/boxes/${boxId}/use/dismiss`, { a_id: p.a_id, b_id: p.b_id, kind: p.kind }, "Could not dismiss this proposal");
+
+// Canvas C1: canvases of a chat and their versions. Only stored and read; never sent to an AI, never run.
+export const listCanvases = (conversationId) =>
+  boxRequest("GET", `/conversations/${conversationId}/canvases`, null, "Could not load the canvases of this chat");
+export const openCanvas = (conversationId, title, lang, content) =>
+  boxRequest("POST", "/canvases", { conversation_id: conversationId, title, lang, content }, "Could not open the canvas");
+export const getCanvas = (id) => boxRequest("GET", `/canvases/${id}`, null, "Could not load this canvas");
+export const getCanvasVersion = (id, n) => boxRequest("GET", `/canvases/${id}/versions/${n}`, null, "Could not load this version");
+export const saveCanvas = (id, rev, content) => boxRequest("POST", `/canvases/${id}/save`, { rev, content }, "Not saved");
+export const restoreCanvas = (id, rev, version) =>
+  boxRequest("POST", `/canvases/${id}/restore`, { rev, version }, "Could not go back to this version");
+export const renameCanvas = (id, title) => boxRequest("PATCH", `/canvases/${id}`, { title }, "Could not rename this canvas");
+export const deleteCanvas = (id) => boxRequest("DELETE", `/canvases/${id}`, null, "Could not delete this canvas");
 
 // SU-3: images. Tiers, prices, sizes and limits come from the server (imageStatus).
 export const getImageStatus = () => boxRequest("GET", "/images/status", null, "Could not load image settings");

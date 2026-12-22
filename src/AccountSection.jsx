@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { MessageSquare, Bot, Activity, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon, ImagePlus, Palette, FileText, Film } from "lucide-react";
+import { MessageSquare, Bot, Activity, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon, ImagePlus, Palette, FileText, Film, SquareCode } from "lucide-react";
 import { useAuth } from "./AuthContext";
 import { getAccountSummary, resetAccountData, requestAccountDeletion } from "./api";
 import Icon from "./components/Icon";
@@ -102,6 +102,21 @@ export default function AccountSection() {
                 the app's check of its numbers against the answer are saved with that answer and deleted
                 with it. The visual is drawn in your browser, no extra AI request is made for it, and
                 Download saves the file only on your device.
+              </div>
+            </div>
+          </div>
+          <div className="acc-transparency-row">
+            <span className="acc-transparency-icon"><Icon icon={SquareCode} size={18} /></span>
+            <div>
+              <div className="acc-transparency-label">Canvases</div>
+              <div className="acc-transparency-desc">
+                When you press Open in Canvas, the code of that block is stored as a canvas of the chat: its name, its
+                language, and the text of each version with the time and how it was made (opened, edited by you, or
+                brought back). What you type in a canvas is saved to our database by itself, a moment after you pause. It
+                is never sent to an AI provider and our server never runs it. A canvas is not checked for secrets, so
+                don't keep passwords or keys in one. Only the newest versions are kept; how many depends on your plan.
+                Canvases are deleted with their chat, by Delete canvas, Reset data and Delete account. Incognito chats
+                have no canvas. Copy and Download stay on your device.
               </div>
             </div>
           </div>
