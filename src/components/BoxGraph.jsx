@@ -7,15 +7,19 @@
 // Groups (IM-3b): each pattern group is a soft coloured hull behind its files (solid edge = yours,
 // dashed edge = found by the AI). Click a group name to select it; hover it to light up its files.
 // The Groups menu hides or shows hulls one by one.
+// Routes (IM-5b): the Routes menu finds, pins, renames and deletes routes. Pointing at one lights up its
+// files and lines; "Keep lit" holds the light after the menu closes.
 // Props: files, lines, groups, onCreateLine(aId, bId), onDeleteLine(lineId), onPromoteLine(lineId),
 //        onDeleteGroup(id), onPromoteGroup(id), onRenameGroup(id, name), onRescan(), scanning
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { aiLinkType, aiColorNumber, AI_TYPE_COLORS, AI_TYPE_NAMES } from "./lineKinds";
 import { groupColor, groupColorNumber, patternText } from "./groupKinds";
 import ProposalList from "./ProposalList";
 import FilePicker from "./FilePicker";
 import Icon from "./Icon";
+import RoutesPanel from "./RoutesPanel";
+import { routeLight } from "../routeKinds";
 import { layoutHullLabels } from "./hullLabels";
 
 // ---- Look and feel: change values here only ----
@@ -127,10 +131,12 @@ export default function BoxGraph({
   onRescan,
   scanning,
   spotlight = null, // IM-5a: { files: Map(id -> info), lineIds: Set } of one answer, lit up until cleared
+  routeProps = null, // IM-5b: everything the Routes menu needs; null = no Routes button
 }) {
   const hostRef = useRef(null);
   const menuRef = useRef(null);
   const propRef = useRef(null);
+  const routeRef = useRef(null);
   const [selectedId, setSelectedId] = useState(null);
   const [selectedGroupId, setSelectedGroupId] = useState(null);
   const [drawMode, setDrawMode] = useState(false);
@@ -139,6 +145,9 @@ export default function BoxGraph({
   const [renaming, setRenaming] = useState(false);
   const [renameDraft, setRenameDraft] = useState("");
   const [proposalsOpen, setProposalsOpen] = useState(false); // the Proposals panel
+  const [routesOpen, setRoutesOpen] = useState(false); // the Routes menu
+  const [hoverRoute, setHoverRoute] = useState(null); // the route the pointer is on in that menu
+  const [shownRouteId, setShownRouteId] = useState(null); // the pinned route that stays lit
   const [editingFiles, setEditingFiles] = useState(false); // changing the files of a hand-picked group
   const [filesDraft, setFilesDraft] = useState(() => new Set());
   const S = useRef({ setData: null, fit: null, select: null, cb: {}, drawMode: false, data: { files, lines } }).current;
@@ -283,9 +292,14 @@ export default function BoxGraph({
         });
       }
 
+      // What stays lit: a route from the Routes menu first (IM-5b), else the files of an answer (IM-5a).
+      function lit() {
+        return S.route || S.spot;
+      }
+
       function hoverGroupSet() {
         if (proposalHover) return proposalHover;
-        if (!hoverGroup) return !hoverId && S.spot ? S.spot.files : null; // IM-5a: the answer's files, when nothing else is pointed at
+        if (!hoverGroup) return !hoverId && lit() ? lit().files : null; // a route or an answer, when nothing else is pointed at
         const gr = groupList.find((x) => x.id === hoverGroup);
         return gr ? gr.ids : null;
       }
@@ -425,7 +439,7 @@ export default function BoxGraph({
         const dash = THEME.aiDash / view.k;
         const gap = THEME.aiGap / view.k;
         const gm = hoverGroupSet();
-        const spotOn = !!(S.spot && gm === S.spot.files); // IM-5a: only the lines the answer followed are bright
+        const spotOn = !!(lit() && gm === lit().files); // only the lines of the route, or those the answer followed, are bright
         const pulse = spotOn ? 1.6 + 0.6 * Math.sin(performance.now() / 260) : 1;
         let sel = null;
         links.forEach((l) => {
@@ -434,7 +448,7 @@ export default function BoxGraph({
           if (typeof a !== "object" || typeof b !== "object") return;
           const isSel = l.id === selectedLineId;
           if (isSel) sel = l;
-          const followed = spotOn && S.spot.lines.has(l.id);
+          const followed = spotOn && lit().lines.has(l.id);
           const hot = (hoverId && (a.id === hoverId || b.id === hoverId)) || l.id === hoverLineId || followed;
           const dim = (spotOn
             ? !followed
@@ -747,9 +761,9 @@ export default function BoxGraph({
         fit();
       };
       S.refreshFocus = refreshFocus;
-      // IM-5a: the followed lines of a lit-up answer pulse gently (only while something is lit up).
+      // The lines of a lit-up route or answer pulse gently (only while something is lit up).
       const pulseTick = () => {
-        if (S.spot && S.spot.lines.size && !hoverId) renderEdges();
+        if (lit() && lit().lines.size && !hoverId) renderEdges();
       };
       app.ticker.add(pulseTick);
       setData();
@@ -784,9 +798,31 @@ export default function BoxGraph({
 
   // IM-5a: an answer was lit up or cleared.
   useEffect(() => {
-    S.spot = spotlight ? { files: new Set(spotlight.files.keys()), lines: spotlight.lineIds } : null;
+    S.spot = spotlight ? { files: new Set([...spotlight.files.keys(), ...(spotlight.passIds || [])]), lines: spotlight.lineIds } : null;
     if (S.refreshFocus) S.refreshFocus();
   }, [spotlight]);
+
+  // IM-5b: light up the route under the pointer, else the one that was kept lit. A broken one only shows its files.
+  const routes = routeProps?.routes || [];
+  const shownRoute = routes.find((r) => r.id === shownRouteId && !r.broken) || null;
+  const lightRoute = hoverRoute || shownRoute;
+  useEffect(() => {
+    S.route = lightRoute ? routeLight(lightRoute) : null;
+    if (S.refreshFocus) S.refreshFocus();
+  }, [lightRoute]);
+
+  // The Routes menu closes when you click anywhere else.
+  useEffect(() => {
+    if (!routesOpen) {
+      setHoverRoute(null);
+      return;
+    }
+    function onOutside(e) {
+      if (routeRef.current && !routeRef.current.contains(e.target)) setRoutesOpen(false);
+    }
+    document.addEventListener("pointerdown", onOutside);
+    return () => document.removeEventListener("pointerdown", onOutside);
+  }, [routesOpen]);
 
   // Groups changed (loaded, renamed, deleted) or a group was shown/hidden.
   useEffect(() => {
@@ -931,6 +967,33 @@ export default function BoxGraph({
                     </div>
                   );
                 })}
+              </div>
+            )}
+          </div>
+        )}
+        {shownRoute && (
+          <button className="bx-btn small ghost bx-route-chip" onClick={() => setShownRouteId(null)} title="Stop showing this route">
+            <span className="bx-route-chip-name">{shownRoute.name}</span> <Icon icon={X} size={12} className="ico-inline" />
+          </button>
+        )}
+        {routeProps && (
+          <div className="bx-groups-wrap" ref={routeRef}>
+            <button
+              className={`bx-btn small ${routesOpen ? "primary" : "ghost"}`}
+              onClick={() => setRoutesOpen((v) => !v)}
+              aria-expanded={routesOpen}
+              title="Find and pin routes between files that are far apart"
+            >
+              Routes{routes.length > 0 ? ` ${routes.length}` : ""} <Icon icon={ChevronDown} size={12} className="ico-inline" />
+            </button>
+            {routesOpen && (
+              <div className="bx-prop-panel">
+                <RoutesPanel
+                  {...routeProps}
+                  onHover={setHoverRoute}
+                  shownId={shownRoute?.id || null}
+                  onShow={setShownRouteId}
+                />
               </div>
             )}
           </div>

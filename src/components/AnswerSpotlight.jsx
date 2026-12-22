@@ -10,12 +10,14 @@ export default function AnswerSpotlight({ spotlight, files, onClear, onBackToAns
   const shown = used.filter((f) => present.has(f.id));
   const gone = used.length - shown.length;
   const lines = spotlight.lineIds.size;
+  const routes = [...(spotlight.routes?.values() || [])];
   return (
     <div className="bx-spot" role="status">
       <div className="bx-spot-head">
         <span className="bx-spot-title">
           Lit up: what one answer used · {shown.length} {shown.length === 1 ? "file" : "files"}
           {lines > 0 ? ` · ${lines} ${lines === 1 ? "line" : "lines"} followed` : ""}
+          {routes.length > 0 ? ` · ${routes.length === 1 ? "route" : "routes"} ${routes.map((n) => `“${n}”`).join(", ")}` : ""}
         </span>
         <span className="bx-spot-actions">
           {onBackToAnswer && (

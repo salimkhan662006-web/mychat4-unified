@@ -31,8 +31,9 @@ export default function BoxNeighbours({
   onRescan,
   scanning,
   spotlight = null,
+  focusId, // the file on screen; kept by the page, so it survives a look at the Routes tab
+  onFocus: setFocusId,
 }) {
-  const [focusId, setFocusId] = useState(null);
   const [openGroupId, setOpenGroupId] = useState(null);
 
   const degree = useMemo(() => {

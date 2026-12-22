@@ -230,9 +230,10 @@
 .bx-graph-wrap { position: absolute; inset: 0; }
 .bx-graph-host { position: absolute; inset: 0; overflow: hidden; }
 .bx-graph-ui {
-  position: absolute; top: 14px; right: 18px; z-index: 2;
-  display: flex; align-items: center; gap: 10px;
+  position: absolute; top: 14px; left: 18px; right: 18px; z-index: 2; pointer-events: none;
+  display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px;
 }
+.bx-graph-ui > * { pointer-events: auto; }
 .bx-graph-count { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; color: #8A7570; text-transform: uppercase; }
 .bx-graph-hint {
   position: absolute; left: 18px; bottom: 14px; z-index: 2; pointer-events: none;
@@ -377,3 +378,54 @@
 /* IM-5b: what was added and what was skipped after picking several files */
 .bx-upload-report { font-size: 12px; color: #B79E98; padding: 10px 2px 4px; line-height: 1.5; }
 .bx-upload-skip { overflow-wrap: anywhere; padding-left: 10px; }
+
+/* IM-5b: routes (Routes menu in the graph, Routes tab on the phone map) */
+.bx-routes .bx-section-label:first-child { margin-top: 4px; }
+.bx-route {
+  margin-bottom: 8px; padding: 10px 12px; border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.03); border: 1px solid var(--edge);
+}
+.bx-route:hover, .bx-route.shown { border-color: rgba(255, 46, 46, 0.5); }
+.bx-route.found { border-style: dashed; }
+.bx-route.broken { border-color: rgba(255, 180, 90, 0.45); }
+.bx-route-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bx-route-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; color: #F2E0DC; overflow-wrap: anywhere; }
+.bx-route-path { list-style: none; margin: 8px 0; padding: 0; }
+.bx-route-path li { position: relative; padding-left: 16px; }
+.bx-route-path li::before {
+  content: ""; position: absolute; left: 1px; top: 4px; width: 7px; height: 7px; border-radius: 50%; background: #FF2E2E;
+}
+.bx-route-path li:not(:last-child)::after {
+  content: ""; position: absolute; left: 4px; top: 13px; bottom: -2px; width: 1px; background: rgba(255, 46, 46, 0.45);
+}
+.bx-route-file { display: block; font-family: var(--mono); font-size: 11px; color: #E0D0CC; overflow-wrap: anywhere; }
+button.bx-route-file { width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 46, 46, 0.4); }
+.bx-route-step { display: block; padding: 2px 0 5px; font-size: 10.5px; color: #8A7570; overflow-wrap: anywhere; }
+.bx-route-step.gone { color: #FFB45A; }
+.bx-route-note { margin-bottom: 8px; font-size: 11px; line-height: 1.45; color: #FFB45A; }
+.bx-route-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.bx-route-chip { display: inline-flex; align-items: center; gap: 4px; }
+.bx-route-chip-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bx-route-find { margin-bottom: 10px; }
+/* Messages sit under the toolbar on a solid background, and stay in view while the phone list scrolls */
+.bx-graph-notice {
+  top: 62px; left: 18px; transform: none; max-width: min(420px, calc(100% - 36px));
+  background: linear-gradient(rgba(255, 46, 46, 0.12), rgba(255, 46, 46, 0.12)), #0a0506;
+}
+.bx-graph-notice.info { background: linear-gradient(rgba(74, 222, 128, 0.1), rgba(74, 222, 128, 0.1)), #0a0506; }
+.wf-graph-stage.scroll .bx-graph-notice { position: sticky; top: 0; left: auto; max-width: none; margin-bottom: 12px; }
+.bx-prop-panel { background: #0a0506; }
+.bx-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+.bx-tab {
+  flex: 1; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--edge); background: none;
+  color: #A08A85; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.bx-tab.on { color: #F2E0DC; border-color: rgba(255, 46, 46, 0.5); background: rgba(255, 46, 46, 0.1); }
+@media (max-width: 720px) {
+  .bx-route-file { font-size: 12.5px; }
+  button.bx-route-file { min-height: 32px; }
+  .bx-route-path li::before { top: 13px; }
+  .bx-route-path li:not(:last-child)::after { top: 22px; bottom: -11px; }
+  .bx-route-actions .bx-btn { flex: 1; padding: 9px 12px; }
+  .bx-routes .bx-input { font-size: 16px; }
+}
