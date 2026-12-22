@@ -10,6 +10,7 @@ import { ChevronRight } from "lucide-react";
 import { aiLinkType, AI_TYPE_COLORS, AI_TYPE_NAMES } from "./lineKinds";
 import { groupColor, patternText } from "./groupKinds";
 import ProposalList from "./ProposalList";
+import UseProposals from "./UseProposals";
 import Icon from "./Icon";
 
 export default function BoxNeighbours({
@@ -28,6 +29,9 @@ export default function BoxNeighbours({
   onSuggest,
   onApproveProposal,
   onDismissProposal,
+  useProposals = [], // IM-5b: learned from the files your answers cite together
+  onApproveUse,
+  onDismissUse,
   onRescan,
   scanning,
   spotlight = null,
@@ -124,6 +128,13 @@ export default function BoxNeighbours({
             onApprove={onApproveProposal}
             onDismiss={onDismissProposal}
           />
+        </>
+      )}
+
+      {useProposals.length > 0 && (
+        <>
+          <div className="bx-section-label">Proposed by use ({useProposals.length})</div>
+          <UseProposals proposals={useProposals} onApprove={onApproveUse} onDismiss={onDismissUse} />
         </>
       )}
 

@@ -49,3 +49,28 @@ export function spotlightWithRoutes(spotlight, routes) {
   }
   return { ...spotlight, lineIds, passIds };
 }
+
+// ---- Learning from use: proposals the server made from the files your answers cite together ----
+export const USE_LABEL = "often used together"; // the label of a line drawn from a proposal
+
+export const proposalKey = (p) => pairKey(p.a_id, p.b_id);
+
+// Proposals that still make sense for what is on screen now: gone once the two files have a line or share a
+// pinned route; a suggested route that lost a line becomes a suggested line.
+export function liveProposals(proposals, lines, routes) {
+  const joined = new Set(lines.map((l) => pairKey(l.a_id, l.b_id)));
+  const pinned = routes.filter((r) => !r.broken).map((r) => new Set(r.files.map((f) => f.id)));
+  return proposals
+    .filter((p) => !joined.has(proposalKey(p)) && !pinned.some((r) => r.has(p.a_id) && r.has(p.b_id)))
+    .map((p) => {
+      if (p.kind !== "route") return p;
+      const route = withLines(p.route, lines);
+      return route.broken ? { ...p, kind: "line", route: null } : { ...p, route };
+    });
+}
+
+export function fileUseText(u) {
+  if (!u) return "";
+  const cited = u.cited ? ` · cited in ${u.cited} answer${u.cited === 1 ? "" : "s"}` : "";
+  return u.idle ? `${cited} · not used in 30 days` : cited;
+}
