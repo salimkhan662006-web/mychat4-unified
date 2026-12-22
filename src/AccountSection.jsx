@@ -198,15 +198,26 @@ export default function AccountSection() {
                 whose names share a pattern (test files, the same first word, or the same extension). They
                 are found by the app reading file names, with no AI call, or created by you. A group is
                 stored as its pattern, a name and the references of its files. You can also make a hand-picked group by ticking files; it is stored as a name and the references of its files. The AI does not follow groups in chat. The Suggest groups button sends to an AI provider the file names, the first few hundred characters of each file (only if that part holds no secrets or personal numbers), which files are connected and by what kind of link (never the link labels), and the names and file names of your existing groups. It never sends notes, instructions or chat messages. The answer is saved only as a waiting proposal and does nothing until you press Approve. Dismissing a proposal remembers a one-way fingerprint of its file set, so the same set is not offered again. Deleting an AI group remembers its pattern so it does not come back. Groups, proposals and that memory are removed with the workforce, Reset data and Delete account.
+                Routes: a route is a chain of files that lines already join. The app finds it itself, with no
+                AI call, and stores it only when you pin it, as a name and the references of its files in order.
+                Pinning is your permission: a question that matches one file of a pinned route can also send
+                matching parts of its other files and the route's name to the AI provider, even over AI lines.
+                Learning from use: from the traces saved with your answers (see below) the app counts how often
+                a file is cited and which files are used together, shows it in the Files card, and may propose a
+                line or a route. The counts are worked out when you open the page, never stored and never sent
+                to an AI provider. Dismissing a proposal remembers only the references of its two files. Routes
+                and dismissed proposals are removed with their files, the workforce, Reset data and Delete
+                account. Your plan (trial or subscriber) is stored with your account because it sets how many
+                workforces, files, lines and routes you can have.
                 The workforce map: when you ask about the workforce itself (its lines, groups, links or how
                 many files it has), or use Ask about this map on the graph page, the AI provider is also sent
                 a short map: the file names, which files are linked and by what kind of line, the line labels,
-                and the names and files of your active groups. Labels and names that look like secrets or
+                the names and files of your active groups, and the names and files of your pinned routes. Labels and names that look like secrets or
                 personal numbers are left out, and it never holds ids, notes or file text. Other questions
                 never send the map, and line labels are sent nowhere else. The trace under an answer ("Used N
                 parts from M files") is saved with that reply so it shows again when you reopen the chat:
                 which file names and part numbers were sent, how each got in (matched your question, linked
-                by a line), which ones the answer cited and whether the map was sent, but never the text of
+                by a line, on a pinned route and its name), which ones the answer cited and whether the map was sent, but never the text of
                 your files. Tapping a part shows its text from the workforce again; it is not copied into the
                 chat. The trace is deleted with its chat, Reset data and Delete account. Deleting a workforce
                 leaves the trace in older chats (file names and part numbers only), but tapping a part can then
@@ -342,9 +353,9 @@ export default function AccountSection() {
       <div className="acc-section danger">
         <div className="acc-section-title">Reset data</div>
         <div className="acc-danger-desc">
-          Permanently deletes all your conversations, messages, workforces, notes, files, lines and groups, and detaches
+          Permanently deletes all your conversations, messages, workforces, notes, files, lines, routes and groups, and detaches
           your usage history from your account. Your account and login stay
-          intact — this just wipes the slate clean. Your free Frontier and image trial counters are kept, so limits can't be dodged.
+          intact — this just wipes the slate clean. Your free Frontier and image trial counters and your plan are kept, so limits can't be dodged.
         </div>
         {resetDone ? (
           <div className="acc-success">✓ All your data has been reset.</div>
@@ -496,4 +507,4 @@ export default function AccountSection() {
       `}</style>
     </div>
   );
-}
+}
