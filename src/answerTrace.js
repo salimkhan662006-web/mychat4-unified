@@ -26,6 +26,9 @@ export function howItGotIn(p) {
     const from = p.from ? ` from ${p.from}` : "";
     return p.line_kind === "a" ? `followed an AI line${from}` : `followed your line${from}`;
   }
+  if (p.via === "route") {   // IM-5b: from another file on a pinned route
+    return `via route${p.route ? ` “${p.route}”` : ""}${p.from ? ` from ${p.from}` : ""}`;
+  }
   return VIA_TEXT[p.via] || "matched your words";
 }
 
@@ -50,15 +53,21 @@ export function traceSummary(trace) {
 export function spotlightFrom(trace) {
   const files = new Map();
   const lineIds = new Set();
+  const routes = new Map(); // IM-5b: pinned routes the answer followed, id -> name
   for (const p of trace?.parts || []) {
+    if (p.via === "route" && p.route_id) routes.set(p.route_id, p.route || "pinned route");
     if (p.line_id) lineIds.add(p.line_id);
     if (!p.file_id) continue;
     const f = files.get(p.file_id) || { id: p.file_id, name: p.file, parts: [], cited: false, ways: new Set() };
     f.parts.push(p.part);
     f.cited = f.cited || !!p.cited;
-    f.ways.add(p.via === "line" ? (p.line_kind === "a" ? "AI line" : "your line") : "direct");
+    f.ways.add(
+      p.via === "route" ? `route “${p.route || "pinned route"}”`
+      : p.via === "line" ? (p.line_kind === "a" ? "AI line" : "your line")
+      : "direct"
+    );
     files.set(p.file_id, f);
   }
   for (const f of files.values()) f.parts.sort((a, b) => a - b);
-  return { boxId: trace?.box_id || null, files, lineIds, at: Date.now() };
+  return { boxId: trace?.box_id || null, files, lineIds, routes, at: Date.now() };
 }

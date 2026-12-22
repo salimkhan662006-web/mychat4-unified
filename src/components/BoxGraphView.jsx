@@ -2,13 +2,16 @@
 // Desktop: the Pixi graph. Phone: the tap-based neighbours map. Both create, delete and promote lines here
 // ("Make it mine" turns an AI line into yours) and can re-scan the files for AI lines.
 // IM-5a: opened from "Show in graph", a banner names the files an answer used and the graph lights them up.
-import { useEffect, useState } from "react";
+// IM-5b: pinned routes: a Routes menu in the desktop graph, a Routes tab on the phone.
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import BoxGraph from "./BoxGraph";
 import BoxNeighbours from "./BoxNeighbours";
 import AnswerSpotlight from "./AnswerSpotlight";
+import RoutesPanel from "./RoutesPanel";
 import Icon from "./Icon";
 import { useIsMobile } from "../useIsMobile";
+import { spotlightWithRoutes, withLines } from "../routeKinds";
 import {
   listBoxFiles,
   listBoxLines,
@@ -23,6 +26,11 @@ import {
   suggestBoxGroups,
   approveBoxGroup,
   editBoxGroupFiles,
+  listBoxRoutes,
+  findBoxRoutes,
+  pinBoxRoute,
+  renameBoxRoute,
+  deleteBoxRoute,
 } from "../api";
 
 export default function BoxGraphView({ boxId, title, onBack, onError, spotlight = null, onClearSpotlight, onBackToAnswer, onAskMap }) {
@@ -37,20 +45,31 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState({ text: "", info: false });
   const [scanning, setScanning] = useState(false);
+  const [savedRoutes, setSavedRoutes] = useState([]); // IM-5b: pinned routes as the server sent them
+  const [routeLimits, setRouteLimits] = useState(null); // null = routes could not be loaded, so they stay hidden
+  const [mobileTab, setMobileTab] = useState("map"); // phone: "map" (neighbours) or "routes"
+  const [focusId, setFocusId] = useState(null); // phone: the file the map is on
   const [mapQuestion, setMapQuestion] = useState(""); // IM-5a: "Ask about this map"
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    // Groups are a bonus: if that call fails the graph still works.
-    Promise.all([listBoxFiles(boxId), listBoxLines(boxId), listBoxGroups(boxId).catch(() => null)])
-      .then(([f, l, g]) => {
+    // Groups and routes are a bonus: if one of those calls fails the graph still works.
+    Promise.all([
+      listBoxFiles(boxId),
+      listBoxLines(boxId),
+      listBoxGroups(boxId).catch(() => null),
+      listBoxRoutes(boxId).catch(() => null),
+    ])
+      .then(([f, l, g, r]) => {
         if (cancelled) return;
         setFiles(f.files || []);
         setLines(l.lines || []);
         setGroups(g ? g.groups || [] : []);
         setProposals(g ? g.proposals || [] : []);
         setGroupLimits(g ? g.limits || null : null);
+        setSavedRoutes(r ? r.routes || [] : []);
+        setRouteLimits(r ? r.limits || null : null);
       })
       .catch((err) => {
         if (!cancelled) onError(err.message);
@@ -208,6 +227,55 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
     }
   }
 
+  // IM-5b: routes. Their lines are always today's lines, so "broken" follows every change on this page.
+  const routes = useMemo(() => savedRoutes.map((r) => withLines(r, lines)), [savedRoutes, lines]);
+  const spot = useMemo(() => spotlightWithRoutes(spotlight, routes), [spotlight, routes]);
+
+  async function handleFindRoute(aId, bId) {
+    say("");
+    try {
+      return await findBoxRoutes(boxId, aId, bId);
+    } catch (err) {
+      say(err.message);
+      return null;
+    }
+  }
+
+  async function handlePinRoute(fileIds) {
+    say("");
+    try {
+      const r = await pinBoxRoute(boxId, fileIds);
+      setSavedRoutes((prev) => [...prev, r]);
+      say(`Pinned as “${r.name}”. Chat can follow it now.`, true);
+      return true;
+    } catch (err) {
+      say(err.message);
+      return false;
+    }
+  }
+
+  async function handleRenameRoute(id, name) {
+    say("");
+    try {
+      const r = await renameBoxRoute(boxId, id, name);
+      setSavedRoutes((prev) => prev.map((x) => (x.id === id ? { ...x, name: r.name } : x)));
+      return true;
+    } catch (err) {
+      say(err.message);
+      return false;
+    }
+  }
+
+  async function handleDeleteRoute(id) {
+    say("");
+    try {
+      await deleteBoxRoute(boxId, id);
+      setSavedRoutes((prev) => prev.filter((x) => x.id !== id));
+    } catch (err) {
+      say(err.message);
+    }
+  }
+
   async function handleRescan() {
     if (scanning) return;
     say("");
@@ -257,8 +325,23 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
     onDismissProposal: handleDismissProposal,
     onRescan: handleRescan,
     scanning,
-    spotlight: loading ? null : spotlight,
+    spotlight: loading ? null : spot,
   };
+  // A route needs at least three files.
+  const routeProps =
+    routeLimits && files.length >= (routeLimits.min_files ?? 3)
+      ? {
+          routes,
+          limits: routeLimits,
+          files,
+          lines,
+          onFind: handleFindRoute,
+          onPin: handlePinRoute,
+          onRename: handleRenameRoute,
+          onDelete: handleDeleteRoute,
+        }
+      : null;
+  const showRoutesTab = isMobile && !!routeProps && mobileTab === "routes";
 
   return (
     <section className="wf-page wf-graphpage" aria-label="Workforce graph">
@@ -292,7 +375,7 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
         </form>
       )}
       {spotlight && !loading && (
-        <AnswerSpotlight spotlight={spotlight} files={files} onClear={onClearSpotlight} onBackToAnswer={onBackToAnswer} />
+        <AnswerSpotlight spotlight={spot} files={files} onClear={onClearSpotlight} onBackToAnswer={onBackToAnswer} />
       )}
       <div className={`wf-graph-stage ${isMobile ? "scroll" : ""}`}>
         {notice.text && (
@@ -302,8 +385,27 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
         {!loading && files.length < 2 && (
           <div className="bx-muted" style={{ padding: 24 }}>Add at least two files to see a graph.</div>
         )}
-        {!loading && files.length >= 2 && !isMobile && <BoxGraph {...shared} />}
-        {!loading && files.length >= 2 && isMobile && <BoxNeighbours {...shared} />}
+        {!loading && files.length >= 2 && !isMobile && <BoxGraph {...shared} routeProps={routeProps} />}
+        {!loading && isMobile && routeProps && (
+          <div className="bx-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={!showRoutesTab} className={`bx-tab ${showRoutesTab ? "" : "on"}`}
+              onClick={() => setMobileTab("map")}>Neighbours</button>
+            <button type="button" role="tab" aria-selected={showRoutesTab} className={`bx-tab ${showRoutesTab ? "on" : ""}`}
+              onClick={() => setMobileTab("routes")}>Routes{routes.length > 0 && <span className="bx-count-badge">{routes.length}</span>}</button>
+          </div>
+        )}
+        {showRoutesTab && (
+          <RoutesPanel
+            {...routeProps}
+            onOpenFile={(id) => {
+              setFocusId(id);
+              setMobileTab("map");
+            }}
+          />
+        )}
+        {!loading && files.length >= 2 && isMobile && !showRoutesTab && (
+          <BoxNeighbours {...shared} focusId={focusId} onFocus={setFocusId} />
+        )}
       </div>
     </section>
   );

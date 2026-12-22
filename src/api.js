@@ -495,6 +495,18 @@ export const approveBoxGroup = (boxId, groupId, updates = {}) =>
 export const editBoxGroupFiles = (boxId, groupId, fileIds) =>
   boxRequest("PATCH", `/boxes/${boxId}/groups/${groupId}/files`, { file_ids: fileIds }, "Could not change the group's files");
 
+// IM-5b: routes between distant files. Finding stores nothing; only a pinned route is saved.
+export const listBoxRoutes = (boxId) =>
+  boxRequest("GET", `/boxes/${boxId}/routes`, null, "Could not load routes");
+export const findBoxRoutes = (boxId, aId, bId) =>
+  boxRequest("POST", `/boxes/${boxId}/routes/find`, { a_id: aId, b_id: bId }, "Could not look for a route");
+export const pinBoxRoute = (boxId, fileIds, name = "") =>
+  boxRequest("POST", `/boxes/${boxId}/routes`, { file_ids: fileIds, name }, "Could not pin this route");
+export const renameBoxRoute = (boxId, routeId, name) =>
+  boxRequest("PATCH", `/boxes/${boxId}/routes/${routeId}`, { name }, "Could not rename this route");
+export const deleteBoxRoute = (boxId, routeId) =>
+  boxRequest("DELETE", `/boxes/${boxId}/routes/${routeId}`, null, "Could not delete this route");
+
 // SU-3: images. Tiers, prices, sizes and limits come from the server (imageStatus).
 export const getImageStatus = () => boxRequest("GET", "/images/status", null, "Could not load image settings");
 export const buildImagePrompt = (positive, negative, ratio, tier) =>
