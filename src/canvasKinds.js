@@ -23,6 +23,9 @@ export function colouring(lang) {
   return null;
 }
 
+// Can the canvas be shown as a running page?
+export const canPreview = (lang) => ["html", "htm", "svg"].includes(lang);
+
 // A code block without a language, or with one that says nothing: look at the code itself.
 export function guessLang(lang, code) {
   const l = String(lang || "").toLowerCase();

@@ -95,6 +95,11 @@ export function makeEditor({ parent, text, lang, readOnly, wrap, onChange, onSav
       now.wrap = !!on;
       view.dispatch({ effects: wrapping.reconfigure(on ? EditorView.lineWrapping : []) });
     },
+    goTo(line) {
+      const at = view.state.doc.line(Math.max(1, Math.min(line, view.state.doc.lines)));
+      view.dispatch({ selection: { anchor: at.from }, effects: EditorView.scrollIntoView(at.from, { y: "center" }) });
+      view.focus();
+    },
     focus: () => view.focus(),
     destroy: () => view.destroy(),
   };

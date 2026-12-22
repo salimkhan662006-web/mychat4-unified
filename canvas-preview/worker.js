@@ -43,7 +43,7 @@ const FRAME = String.raw`
 (function () {
   const APP = ${JSON.stringify(APP)};
   if (window.parent === window) {
-    document.body.textContent = "This address only shows canvas previews (version 1).";
+    document.body.textContent = "This address only shows canvas previews (version 2).";
     return;
   }
   let port = null;
@@ -132,7 +132,9 @@ const FRAME = String.raw`
 
   function pageLine(e) {
     if (!navigator.userAgentData || !e.lineno) return 0; // other browsers count differently: better no line than a wrong one
-    if (e.error && /\bat \S+\.on[a-z]+ /.test(String(e.error.stack))) return 0; // onclick="..." has its own count
+    // onclick="..." has its own count. Only the place that failed matters, which is the first "at" of the stack.
+    const failed = String(e.error?.stack).split("\n").find((l) => /^\s*at /.test(l)) || "";
+    if (/at (?:(?:HTML|SVG)[A-Za-z]*Element\.)?on[a-z]+ /.test(failed)) return 0;
     const running = document.currentScript;
     const real = scripts.filter(Boolean);
     const s = running ? scripts[[...document.scripts].indexOf(running)] : real.length === 1 ? real[0] : null;

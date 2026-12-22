@@ -113,7 +113,10 @@ export default function AccountSection() {
                 When you press Open in Canvas, the code of that block is stored as a canvas of the chat: its name, its
                 language, and the text of each version with the time and how it was made (opened, edited by you, or
                 brought back). What you type in a canvas is saved to our database by itself, a moment after you pause. It
-                is never sent to an AI provider and our server never runs it. A canvas is not checked for secrets, so
+                is never sent to an AI provider and our server never runs it. Preview runs the page inside your browser,
+                in a closed frame from a separate address of ours at Cloudflare. That address only sends the empty
+                frame: your code goes from this tab to the frame and stays in your browser. The page in the frame can't
+                reach your account or the internet, and its console is not stored. A canvas is not checked for secrets, so
                 don't keep passwords or keys in one. Only the newest versions are kept; how many depends on your plan.
                 Canvases are deleted with their chat, by Delete canvas, Reset data and Delete account. Incognito chats
                 have no canvas. Copy and Download stay on your device.
