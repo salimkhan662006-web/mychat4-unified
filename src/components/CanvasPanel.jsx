@@ -1,5 +1,5 @@
 // Canvas C1: the pane next to the chat. An editor, the preview, saved versions, Copy and Download.
-// Below 981px it covers the screen (canvas.css). It never runs the code itself: see CanvasPreview.jsx.
+// Below 981px it covers the screen (canvas.css). It never runs the code itself: see CanvasPreview.jsx and CanvasPython.jsx.
 // Typing is saved by canvasSaver.js, which outlives this screen.
 // Canvas C3: the AI works on the server and App.jsx runs the request. This pane saves first and locks the text
 // (prepareForAi), shows the result (reload), what changed, Undo, and the box for selected lines.
@@ -11,12 +11,13 @@ import { ChevronLeft, ChevronDown, Download, MoreHorizontal, Undo2, X } from "lu
 import Icon from "./Icon";
 import { CopyButton } from "./Markdown";
 import CanvasPreview from "./CanvasPreview";
+import CanvasPython from "./CanvasPython";
 import CanvasAsk from "./CanvasAsk";
 import CanvasProgress from "./CanvasProgress";
 import { FileBar, SaveToWorkforce } from "./CanvasFile";
 import { confirmDialog } from "../confirm";
 import { deleteCanvas, getCanvas, getCanvasVersion, loadCanvasFromFile, renameCanvas, restoreCanvas, saveCanvasToFile } from "../api";
-import { canPreview, fileNameFor, kindLabel, sourceLabel, timeLabel, workforceNameFor } from "../canvasKinds";
+import { canPreview, canRunPython, fileNameFor, kindLabel, sourceLabel, timeLabel, workforceNameFor } from "../canvasKinds";
 import { forgetSaver, leaveSaver, saverFor } from "../canvasSaver";
 import { useIsMobile } from "../useIsMobile";
 
@@ -77,6 +78,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
   const [naming, setNaming] = useState(null);
   const [tab, setTab] = useState("code"); // code | preview. Always code first: nothing runs before the person asks
   const [shown, setShown] = useState(0); // goes up when another text is put on the screen, so the preview starts again
+  const [ranAt, setRanAt] = useState(-1); // the `shown` for which Python output is kept while the code is on the screen
   const [editorState, setEditorState] = useState("loading"); // loading | ready | failed
   const saverRef = useRef(null);
   const editorRef = useRef(null);
@@ -233,8 +235,13 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
     setShown((n) => n + 1);
   }
 
-  function goToLine(line) {
+  function showCode() {
+    setRanAt(shown);
     setTab("code");
+  }
+
+  function goToLine(line) {
+    showCode();
     requestAnimationFrame(() => editorRef.current?.goTo(line)); // after the editor is visible again
   }
 
@@ -419,7 +426,8 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
 
   const ready = editorState === "ready";
   const page = canPreview(doc.lang);
-  const previewing = page && tab === "preview";
+  const python = canRunPython(doc.lang);
+  const previewing = (page || python) && tab === "preview";
   const [newest, before] = doc.versions;
   const canUndo = ready && !old && !working && before && newest.source === "ai" && newest.n === save.version && save.status === "saved";
   const mayAsk = ready && !old && save.status !== "conflict";
@@ -507,10 +515,10 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
       </div>
 
       <div className="cv-sub">
-        {page ? (
+        {page || python ? (
           <div className="cv-tabs" role="group" aria-label="Show the canvas as">
-            <button type="button" className={`cv-btn ${previewing ? "on" : ""}`} aria-pressed={previewing} onClick={() => setTab("preview")}>Preview</button>
-            <button type="button" className={`cv-btn ${previewing ? "" : "on"}`} aria-pressed={!previewing} onClick={() => setTab("code")}>Code</button>
+            <button type="button" className={`cv-btn ${previewing ? "on" : ""}`} aria-pressed={previewing} onClick={() => setTab("preview")}>{python ? "Output" : "Preview"}</button>
+            <button type="button" className={`cv-btn ${previewing ? "" : "on"}`} aria-pressed={!previewing} onClick={showCode}>Code</button>
           </div>
         ) : (
           <span>{kindLabel(doc.lang)}</span>
@@ -567,7 +575,17 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
         </div>
       )}
 
-      {previewing && (
+      {python && (previewing || ranAt === shown) && (
+        <CanvasPython
+          key={`py${shown}`}
+          visible={previewing}
+          prepare={() => !old && saverRef.current.flush()}
+          getText={currentText}
+          onGoToLine={goToLine}
+          onFix={mayAsk && !working && !aiBusy ? (f) => onAsk(f.line ? `Fix the error on line ${f.line} of the script.` : "Fix the error the script shows.", { error: f.line ? `${f.last} (line ${f.line})` : f.last }) : null}
+        />
+      )}
+      {page && previewing && (
         <CanvasPreview
           key={shown}
           full={full}
