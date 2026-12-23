@@ -197,3 +197,25 @@ button.cv-title:hover { color: #fff; text-decoration: underline; text-decoration
 }
 .server-note > span { flex: 1 1 220px; }
 @media (max-width: 720px) { .server-note { margin: 4px 12px 8px; } }
+
+/* C5: Python output, like a terminal */
+.cv-preview[hidden] { display: none; }
+.cv-preview .cv-py-state { flex: 1 1 130px; min-width: 0; font-size: 12.5px; line-height: 1.45; color: #C9B3AD; font-variant-numeric: tabular-nums; }
+.cv-term {
+  flex: 1; min-height: 0; overflow: auto; margin: 10px 14px 12px; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 8;
+  font-family: var(--mono, ui-monospace, monospace); font-size: 13px; line-height: 1.55; color: #EDE2DE;
+  background: #050303; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: var(--r-md);
+}
+.cv-term .err { color: #FFA6A2; }
+.cv-term .typed { color: #8FD6A0; }
+.cv-term .quiet { color: #8A7570; }
+.cv-term-ask { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.cv-term-ask input { flex: 1; min-width: 0; font: inherit; color: #8FD6A0; background: #120a0a; border: 1px solid rgba(255, 46, 46, 0.45); border-radius: 8px; padding: 6px 10px; outline: none; }
+.cv-term-ask input:focus { border-color: rgba(255, 46, 46, 0.8); }
+.cv-term-help { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-family: Inter, sans-serif; }
+.cv-frame-hidden { position: absolute; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
+@media (max-width: 980px) {
+  .cv-run { flex-wrap: wrap; }
+  .cv-term { margin: 8px 12px 10px; padding: 10px 12px; }
+  .cv-term-ask input { font-size: 16px; min-height: 42px; }
+}

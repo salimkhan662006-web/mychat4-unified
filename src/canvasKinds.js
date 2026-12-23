@@ -26,6 +26,9 @@ export function colouring(lang) {
 // Can the canvas be shown as a running page?
 export const canPreview = (lang) => ["html", "htm", "svg"].includes(lang);
 
+// Can it be run as a Python script? (Canvas C5)
+export const canRunPython = (lang) => ["py", "python"].includes(lang);
+
 // A code block without a language, or with one that says nothing: look at the code itself.
 export function guessLang(lang, code) {
   const l = String(lang || "").toLowerCase();

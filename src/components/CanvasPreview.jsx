@@ -1,17 +1,13 @@
 // Canvas C2: shows the canvas as a running page, with its console.
-// The code runs on PREVIEW_URL (canvas-preview/worker.js), never on this site, because the login is kept here.
-// The frame has no origin, no network and no windows. Everything it sends back is untrusted: it is shown as plain
+// The code runs in CanvasFrame.jsx, never on this site. Everything it sends back is untrusted: it is shown as plain
 // text, cut to size, and a page that sends too much is stopped. Stop = the frame is taken away.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, RotateCw, Square } from "lucide-react";
 import Icon from "./Icon";
-import { PREVIEW_URL } from "../previewAddress";
+import CanvasFrame from "./CanvasFrame";
 
 const MAX_LINES = 200;
 const MAX_TEXT = 2000;
-const MAX_MESSAGES_A_SECOND = 60; // the preview page itself sends about 10
-const MAX_RELOADS = 5; // a page may reload itself ("Play again"), but not in a circle
-const ANSWER_TIME = 10000;
 const LEVELS = ["log", "warn", "error"];
 
 // Only what the console expects, whatever the frame sends.
@@ -28,65 +24,6 @@ function cleanLines(data) {
   return lines;
 }
 
-function Frame({ html, narrow, onLines, onClear, onPhase }) {
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const frame = ref.current;
-    let port = null;
-    let starts = 0;
-    let count = 0;
-    let since = 0;
-    const wait = setTimeout(() => onPhase("silent"), ANSWER_TIME);
-
-    function onPort({ data }) {
-      const now = Date.now();
-      if (now - since > 1000) {
-        since = now;
-        count = 0;
-      }
-      count += 1;
-      if (count > MAX_MESSAGES_A_SECOND) return onPhase("flood");
-      if (data?.type === "log") onLines(cleanLines(data));
-      else if (data?.type === "clear") onClear();
-    }
-
-    // The frame says "ready" each time its page starts: once at first, and again when the page reloads itself.
-    function onReady(e) {
-      if (e.source !== frame.contentWindow || e.data?.type !== "canvas-preview-ready") return;
-      clearTimeout(wait);
-      starts += 1;
-      if (starts > MAX_RELOADS + 1) return onPhase("circle");
-      port?.close();
-      const channel = new MessageChannel();
-      port = channel.port1;
-      port.onmessage = onPort;
-      // "*" because a frame without an origin can't be named. It can only hold the preview address (frame-src).
-      frame.contentWindow.postMessage({ type: "run", html }, "*", [channel.port2]);
-      onPhase("running");
-    }
-
-    window.addEventListener("message", onReady);
-    frame.src = PREVIEW_URL; // set here, so "ready" can't come before we listen
-    return () => {
-      window.removeEventListener("message", onReady);
-      clearTimeout(wait);
-      port?.close();
-    };
-  }, [html, onLines, onClear, onPhase]);
-
-  return (
-    <iframe
-      ref={ref}
-      className={`cv-frame ${narrow ? "narrow" : ""}`}
-      title="Preview of the canvas"
-      sandbox="allow-scripts allow-forms"
-      allow=""
-      referrerPolicy="no-referrer"
-    />
-  );
-}
-
 const WHY = {
   stopped: "Stopped.",
   silent: "The preview address did not answer. Check your connection. A blocker in your browser can also stop it.",
@@ -98,7 +35,7 @@ const WHY = {
 // `onFix` (canvas C3) sends one error to the AI, only when the person presses its button. Not there = not possible now.
 // `prepare` saves first and answers true when everything is stored; `getText` gives the text to run.
 export default function CanvasPreview({ prepare, getText, full, onGoToLine, onFix }) {
-  const [run, setRun] = useState(null); // { id, html }
+  const [run, setRun] = useState(null); // { id, first }
   const [phase, setPhase] = useState("starting"); // starting | running | one of WHY
   const [lines, setLines] = useState([]);
   const [open, setOpen] = useState(!full);
@@ -117,7 +54,7 @@ export default function CanvasPreview({ prepare, getText, full, onGoToLine, onFi
     if (!saved) return setPhase("unsaved");
     setLines([]);
     setPhase("starting");
-    setRun({ id: seq, html: callsRef.current.getText() });
+    setRun({ id: seq, first: { type: "run", html: callsRef.current.getText() } });
   }, []);
 
   useEffect(() => {
@@ -128,8 +65,10 @@ export default function CanvasPreview({ prepare, getText, full, onGoToLine, onFi
     };
   }, [begin]);
 
-  const onLines = useCallback((more) => setLines((have) => [...have, ...more].slice(-MAX_LINES)), []);
-  const onClear = useCallback(() => setLines([]), []);
+  const onMessage = useCallback((data) => {
+    if (data.type === "log") setLines((have) => [...have, ...cleanLines(data)].slice(-MAX_LINES));
+    else if (data.type === "clear") setLines([]);
+  }, []);
   const onPhase = useCallback((next) => {
     setPhase(next);
     if (next !== "running") setRun(null);
@@ -162,7 +101,7 @@ export default function CanvasPreview({ prepare, getText, full, onGoToLine, onFi
 
       <div className="cv-stage">
         {run ? (
-          <Frame key={run.id} html={run.html} narrow={narrow && !full} onLines={onLines} onClear={onClear} onPhase={onPhase} />
+          <CanvasFrame key={run.id} first={run.first} className={`cv-frame ${narrow && !full ? "narrow" : ""}`} onMessage={onMessage} onPhase={onPhase} />
         ) : (
           <div className="cv-empty">
             <p role="status">{WHY[phase] || "Starting the preview…"}</p>
