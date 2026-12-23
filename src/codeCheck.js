@@ -4,7 +4,7 @@
 import { findSecret } from "./secretCheck";
 
 // Where typed or outside text can come from. Without one of these, putting text on the page as code is harmless.
-const OUTSIDE = /\.value\b|\bprompt\s*\(|\blocation\.|URLSearchParams|localStorage|sessionStorage|FormData|FileReader|contenteditable|\bfetch\s*\(|postMessage|\.files\b/i;
+const OUTSIDE = /\.value\b|\bprompt\s*\(|\blocation\.|URLSearchParams|localStorage|sessionStorage|FormData|FileReader|contenteditable|\bfetch\s*\(|postMessage|\.files\b|\boninput\b|\bonchange\b/i;
 
 const WEB = [
   {
@@ -13,6 +13,7 @@ const WEB = [
       const m = line.match(/\.(?:innerHTML|outerHTML)\s*\+?=(?!=)\s*(.*)$|\binsertAdjacentHTML\s*\([^,]*,\s*(.*)$|\bdocument\.write(?:ln)?\s*\((.*)$|dangerouslySetInnerHTML\s*=\s*(.*)$/);
       if (!m || !OUTSIDE.test(all)) return false;
       const put = m.slice(1).find((x) => x !== undefined).trim();
+      if (!put && /=\s*$/.test(line)) return true; // what is put there stands on the next line
       // a plain text between quotes is fine; anything put together from parts may carry typed text
       return !/^(?:"[^"]*"|'[^']*'|`[^`$]*`)\s*\)?\s*;?\s*(?:\/\/.*|\}.*)?$/.test(put) && !/^[^\w`"'([]*$/.test(put);
     },
