@@ -116,6 +116,8 @@ export default function AccountSection() {
                 moment after you pause. Your canvas goes to the AI only when you send a request with its name shown in
                 the message box, ask about selected lines, or press Ask the AI to fix it. Then your request, that canvas,
                 the selected lines and, for a fix, the error message go to Qwen4 35B, through hosts that keep nothing.
+                What the AI suggests is kept only in this tab until you press Apply; Discard or closing the tab forgets it. In the
+                canvas menu you can choose that AI changes are applied at once. That choice is kept in this browser.
                 The rest of the chat, your other canvases and your files are not sent (a canvas opened from a file holds a copy of that file, and
                 that copy is sent). Your request and the AI&apos;s
                 short note are saved in the chat. We also keep how many canvas requests you made today; Reset data does
@@ -123,8 +125,10 @@ export default function AccountSection() {
                 Python script, inside your browser, in a closed frame from a separate address of ours at Cloudflare. That
                 address only sends the empty frame: your code goes from this tab to the frame and stays in your browser.
                 The first Python run also loads Python itself from our own site. What runs in the frame can't reach your
-                account or the internet. Its console, what a script prints and what you type into it are not stored. A
-                canvas is not checked for secrets, so don't keep passwords or keys in one.
+                account or the internet. Its console, what a script prints and what you type into it are not stored. Before a
+                message or a canvas goes to the AI, this browser looks for keys and passwords in it and asks you first. It also
+                looks for well-known risky habits in code the AI wrote, and when you copy or download it. Both checks run on your
+                device, without AI, and send nothing. They don't find everything, so don't keep passwords or keys in a canvas.
                 Workforce files: Open in canvas starts a chat with that workforce attached and puts a copy of the file&apos;s
                 text in a canvas. The file changes only when you press Save to file, and Save to workforce adds the canvas
                 as a file. Both check the text for secrets and personal numbers first, like an upload. We remember which file

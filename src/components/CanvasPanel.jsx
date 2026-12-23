@@ -3,9 +3,11 @@
 // Typing is saved by canvasSaver.js, which outlives this screen.
 // Canvas C3: the AI works on the server and App.jsx runs the request. This pane saves first and locks the text
 // (prepareForAi), shows the result (reload), what changed, Undo, and the box for selected lines.
+// SEC-2 part 4: an AI change arrives as `suggestion` and waits here for Apply, Try it first or Discard. codeCheck.js looks
+// at code the AI wrote, and at everything that is copied or downloaded.
 // Canvas C4: a canvas can belong to a workforce file (doc.file). The canvas saves itself; the FILE changes only on
 // "Save to file" or in the "Save to a workforce" window (CanvasFile.jsx).
-import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronDown, Download, MoreHorizontal, Undo2, X } from "lucide-react";
 import Icon from "./Icon";
@@ -14,12 +16,17 @@ import CanvasPreview from "./CanvasPreview";
 import CanvasPython from "./CanvasPython";
 import CanvasAsk from "./CanvasAsk";
 import CanvasProgress from "./CanvasProgress";
+import CodeWarnings from "./CodeWarnings";
 import { FileBar, SaveToWorkforce } from "./CanvasFile";
 import { confirmDialog } from "../confirm";
-import { deleteCanvas, getCanvas, getCanvasVersion, loadCanvasFromFile, renameCanvas, restoreCanvas, saveCanvasToFile } from "../api";
+import { applyCanvasSuggestion, deleteCanvas, getCanvas, getCanvasVersion, loadCanvasFromFile, renameCanvas, restoreCanvas, saveCanvasToFile } from "../api";
 import { canPreview, canRunPython, fileNameFor, kindLabel, sourceLabel, timeLabel, workforceNameFor } from "../canvasKinds";
+import { appliesAtOnce, setAppliesAtOnce, suggestsText } from "../canvasAsk";
+import { checkCode } from "../codeCheck";
 import { forgetSaver, leaveSaver, saverFor } from "../canvasSaver";
 import { useIsMobile } from "../useIsMobile";
+
+const lookedAt = new Set(); // canvases whose first look was closed with OK; it doesn't come back on every opening
 
 function useOutside(open, close) {
   const ref = useRef(null);
@@ -53,14 +60,15 @@ function Status({ save, onRetry }) {
 // ref: { id, version(), prepareForAi(), reload() }. `job` = the AI is working on THIS canvas. `aiBusy` = something else is
 // running, so no new request now. `changes` = { version, at }: show what that version changed. `aiNote` = the last
 // result in words, for phones, where the chat is covered.
-export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, onDeleted, job, aiBusy, onAsk, onStop, changes, aiNote, onAiNoteRead }) {
+export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, onDeleted, job, aiBusy, onAsk, onStop, changes, aiNote, onAiNoteRead, suggestion, onSuggestionDone }) {
   const full = useIsMobile("(max-width: 980px)");
   const [doc, setDoc] = useState(null); // as loaded; the text being edited lives in the saver and the editor
   const [opened, setOpened] = useState(null); // its saver, once loaded
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [save, setSave] = useState({ status: "saved", message: "", version: 1 });
-  // { n, content } while an older version is shown; with { before, places } while the changes of a version are shown
+  // { n, content } while an older version is shown; with { before, places } while the changes of a version are shown;
+  // with { before, suggested } while a change of the AI waits for Apply (n is then the version it would change)
   const [old, setOld] = useState(null);
   const [lines, setLines] = useState(null); // { first, last } selected in the code
   const [askHost] = useState(() => {
@@ -74,6 +82,8 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [wrap, setWrap] = useState(full);
+  const [warn, setWarn] = useState(null); // { lead, found }: what codeCheck.js found
+  const [atOnce, setAtOnce] = useState(appliesAtOnce);
   const [saveTo, setSaveTo] = useState(false); // the "Save to a workforce" window
   const [naming, setNaming] = useState(null);
   const [tab, setTab] = useState("code"); // code | preview. Always code first: nothing runs before the person asks
@@ -87,6 +97,8 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
   const seqRef = useRef(0); // the newest click wins when versions load slowly
   const working = !!job;
   const lockedRef = useRef(false);
+  const onAskRef = useRef(onAsk);
+  useEffect(() => { onAskRef.current = onAsk; });
   const closeVersions = useCallback(() => setVersionsOpen(false), []);
   const closeMore = useCallback(() => setMoreOpen(false), []);
   const versionsRef = useOutside(versionsOpen, closeVersions);
@@ -106,6 +118,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
         setSave({ status: saver.status, message: saver.message, version: saver.version, rev: saver.rev });
         setDoc(loaded);
         setOpened(saver);
+        if (loaded.version === 1 && loaded.versions?.[0]?.source === "ai" && !lookedAt.has(loaded.id)) warnAbout("Look at this before you use it on your own website:", loaded.content, loaded.lang);
       })
       .catch((err) => !left && setLoadError(err.message));
     return () => {
@@ -157,11 +170,14 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
   useImperativeHandle(ref, () => ({
     id: canvasId,
     version: () => saverRef.current?.version,
+    text: () => saverRef.current?.text ?? "",
+    goToLine: (line) => goToLine(line),
     // Saves what was typed and answers the rev the AI will work on. An Error says why it can't start.
     async prepareForAi() {
       const saver = saverRef.current;
       if (!saver || !editorRef.current) throw new Error("The canvas is still opening. Try again in a moment.");
       if (saver.status === "conflict") throw new Error("This canvas was changed somewhere else. Choose which text to keep first.");
+      if (old?.suggested) throw new Error("The AI's last suggestion is still open. Press Apply or Discard first, then ask again.");
       if (old && old.n !== saver.version) throw new Error(`You are looking at version ${old.n}. Go back to it or return to the newest first, then ask again.`);
       if (old) backToNewest();
       editorRef.current.lock(true);
@@ -180,6 +196,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
       if (saver !== saverRef.current || saver.dirty) return false;
       setDoc(fresh);
       if (fresh.rev === saver.rev) return false;
+      warnAbout("Look at this before you use it on your own website:", fresh.content, fresh.lang, saver.text);
       saver.load(fresh);
       seqRef.current += 1;
       setOld(null);
@@ -196,6 +213,71 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
     return () => clearTimeout(start);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [changes, editorState]);
+
+  // A change of the AI that waits for Apply. It is kept by App.jsx, so closing the canvas doesn't lose it.
+  useEffect(() => {
+    if (!suggestion || editorState !== "ready") return;
+    const start = setTimeout(() => {
+      const saver = saverRef.current;
+      if (saver.rev !== suggestion.rev || saver.dirty) {
+        onSuggestionDone(null);
+        setNotice("This canvas was changed after you asked, so the AI's suggestion no longer fits. Ask again.");
+        return;
+      }
+      seqRef.current += 1;
+      setNotice("");
+      setWarn(null);
+      setTab("code");
+      setOld({ n: saver.version, content: suggestion.content, before: saver.text, suggested: suggestion });
+      showText(suggestion.content, true, saver.text);
+    }, 0);
+    return () => clearTimeout(start);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [suggestion, editorState]);
+
+  const suggested = old?.suggested || null;
+  const risky = useMemo(() => (suggested ? checkCode(old.content, doc.lang, old.before) : []), [suggested, old, doc]);
+
+  function warnAbout(lead, text, lang, before) {
+    const found = checkCode(text, lang, before);
+    setWarn(found.length ? { lead, found } : null);
+  }
+
+  function applySuggestion() {
+    run(async () => {
+      const saver = saverRef.current;
+      let done;
+      try {
+        done = await applyCanvasSuggestion(canvasId, suggested.rev, suggested.content, suggested.places);
+      } catch (err) {
+        if (err.status !== 409) throw err; // it stays open, so Apply can be pressed again
+        onSuggestionDone(null);
+        backToNewest();
+        saver.set("conflict", err.message);
+        return;
+      }
+      saver.load({ content: suggested.content, rev: done.rev, version: done.version });
+      setOld(null);
+      showText(suggested.content, false);
+      onChanged(canvasId, { version: done.version });
+      onSuggestionDone({ version: done.version });
+      await refresh();
+    });
+  }
+
+  function dropSuggestion() {
+    onSuggestionDone(null);
+    backToNewest();
+  }
+
+  // "Ask the AI to fix it". On a suggestion: the same request again, without the problem.
+  function fixFinding(f) {
+    setWarn(null);
+    if (!suggested) return onAsk(`On line ${f.line}: ${f.fix}`);
+    const again = `${suggested.request.slice(0, 3700)}\n\n${f.fix}`;
+    dropSuggestion();
+    setTimeout(() => onAskRef.current(again, { lines: suggested.lines }), 0); // after the newest text is back on the screen
+  }
 
   function showChanges(n) {
     const seq = ++seqRef.current;
@@ -386,11 +468,22 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
     const url = URL.createObjectURL(new Blob([currentText()], { type: "text/plain;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = fileNameFor(old ? `${doc.title} v${old.n}` : doc.title, doc.lang);
+    a.download = fileNameFor(old && !suggested ? `${doc.title} v${old.n}` : doc.title, doc.lang);
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (!suggested) warnAbout("Downloaded. Check this before you use it outside the canvas:", currentText(), doc.lang);
+  }
+
+  function copied() {
+    if (!suggested) warnAbout("Copied. Check this before you use it outside the canvas:", currentText(), doc.lang);
+  }
+
+  function toggleAtOnce() {
+    setAppliesAtOnce(!atOnce);
+    setAtOnce(!atOnce);
+    setMoreOpen(false);
   }
 
   function toggleWrap() {
@@ -442,6 +535,17 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
       onSave={() => (file ? updateFile() : setSaveTo(true))}
     />
   );
+  const decide = suggested && (
+    <>
+      <span role="status">
+        {full && suggested.note && <>{suggested.note} </>}
+        <strong>{suggestsText(suggested.places)}</strong> {full ? "Nothing is changed yet." : "Nothing is changed yet. Green would be added, red removed."}
+      </span>
+      <button type="button" className="cv-btn strong" disabled={busy} onClick={applySuggestion}>Apply</button>
+      {(page || python) && !previewing && <button type="button" className="cv-btn" disabled={busy} onClick={() => setTab("preview")}>{full ? "Try it" : "Try it first"}</button>}
+      <button type="button" className="cv-btn" disabled={busy} onClick={dropSuggestion}>Discard</button>
+    </>
+  );
   const dropLines = () => editorRef.current?.dropLines();
   const askBox = (title) => (
     <CanvasAsk
@@ -481,7 +585,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
         )}
         <span className="cv-space" />
         <div className="cv-menu-wrap" ref={versionsRef}>
-          <button type="button" className="cv-btn" aria-expanded={versionsOpen} disabled={!ready || working} onClick={openVersions}>
+          <button type="button" className="cv-btn" aria-expanded={versionsOpen} disabled={!ready || working || !!suggested} onClick={openVersions}>
             {full ? "v" : "Version "}{old ? old.n : save.version} <Icon icon={ChevronDown} size={13} />
           </button>
           {versionsOpen && (
@@ -495,7 +599,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
             </div>
           )}
         </div>
-        {!full && <CopyButton text={currentText} className="cv-btn" />}
+        {!full && <CopyButton text={currentText} className="cv-btn" onCopied={copied} />}
         {!full && <button type="button" className="cv-btn" onClick={download}><Icon icon={Download} size={14} /> Download</button>}
         <div className="cv-menu-wrap" ref={moreRef}>
           <button type="button" className="cv-btn" aria-label="More" title="More" aria-expanded={moreOpen} disabled={working} onClick={() => { setVersionsOpen(false); setMoreOpen(!moreOpen); }}>
@@ -505,6 +609,10 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
             <div className="cv-menu">
               {full && <button type="button" className="cv-item" onClick={download}><span>Download</span></button>}
               <button type="button" className="cv-item" onClick={toggleWrap}><span>{wrap ? "Don't wrap long lines" : "Wrap long lines"}</span></button>
+              <button type="button" className="cv-item" onClick={toggleAtOnce}>
+                <span>{atOnce ? "Let AI changes wait for Apply" : "Apply AI changes at once"}</span>
+                <small>{atOnce ? "Now: they are applied at once" : "Now: they wait for you"}</small>
+              </button>
               <button type="button" className="cv-item" disabled={!ready || !!old || save.status === "conflict"} onClick={() => { setMoreOpen(false); setSaveTo(true); }}><span>Save to a workforce…</span></button>
               <button type="button" className="cv-item" onClick={() => { setMoreOpen(false); setNaming(doc.title); }}><span>Rename</span></button>
               <button type="button" className="cv-item danger" onClick={remove}><span>Delete canvas</span></button>
@@ -523,19 +631,30 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
         ) : (
           <span>{kindLabel(doc.lang)}</span>
         )}
-        {working ? <span className="cv-status" role="status"><CanvasProgress job={job} short={full} /></span> : old ? <span className="cv-status">Read only</span> : full && canUndo ? null : <Status save={save} onRetry={() => saverRef.current.flush()} />}
+        {working ? <span className="cv-status" role="status"><CanvasProgress job={job} short={full} /></span> : suggested ? <span className="cv-status">Suggestion</span> : old ? <span className="cv-status">Read only</span> : full && canUndo ? null : <Status save={save} onRetry={() => saverRef.current.flush()} />}
         <span className="cv-space" />
         {canUndo && (
           <button type="button" className="cv-btn" disabled={busy} title={`Goes back to version ${before.n}. The AI's version stays in the list.`} onClick={() => goBack(before.n)}>
             <Icon icon={Undo2} size={13} /> {full ? "Undo" : "Undo last AI change"}
           </button>
         )}
-        {full && <CopyButton text={currentText} className="cv-btn" />}
+        {full && <CopyButton text={currentText} className="cv-btn" onCopied={copied} />}
         {!full && fileBar}
       </div>
       {full && fileBar && <div className="cv-sub cv-file-row">{fileBar}</div>}
 
-      {old && (
+      {suggested && !full && <div className="cv-banner">{decide}</div>}
+      {suggested && risky.length > 0 && <CodeWarnings found={risky} onGoToLine={goToLine} onFix={aiBusy ? null : fixFinding} />}
+      {!old && !working && warn && (
+        <CodeWarnings
+          found={warn.found}
+          lead={warn.lead}
+          onGoToLine={goToLine}
+          onFix={mayAsk && !aiBusy ? fixFinding : null}
+          onClose={() => { lookedAt.add(canvasId); setWarn(null); }}
+        />
+      )}
+      {old && !suggested && (
         <div className="cv-banner">
           <span>
             {old.before === undefined
@@ -599,6 +718,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
         {editorState === "loading" && <p className="cv-wait">Loading the editor…</p>}
         {editorState === "failed" && <p className="cv-wait">The editor couldn't be loaded. Reload the page to try again. Copy and Download still work.</p>}
       </div>
+      {suggested && full && <div className="cv-banner cv-suggest-foot">{decide}</div>}
       {askHost && asked && mayAsk && !working && !aiBusy && createPortal(askBox(null), askHost)}
       {full && (mayAsk || working) && askBox(doc.title)}
       {saveTo && (

@@ -44,7 +44,7 @@ const FRAME = String.raw`
 (function () {
   const APP = ${JSON.stringify(APP)};
   if (window.parent === window) {
-    document.body.textContent = "This address only shows canvas previews (version 3).";
+    document.body.textContent = "This address only shows canvas previews (version 4).";
     return;
   }
   let port = null;
@@ -350,7 +350,9 @@ async function start({ loader, engine, lock, wasm, library, code }) {
   }));
   python.runPython(RUNNER, { globals: own });
   postMessage({ type: "running" });
-  const failed = JSON.parse(await own.get("run").callPromising(code));
+  // Safari before 27 can't pause Python. There a script runs too, only input() says that it needs a newer browser.
+  const run = own.get("run");
+  const failed = JSON.parse("Suspending" in WebAssembly ? await run.callPromising(code) : run(code));
   postMessage({ type: "done", failed });
 }
 
@@ -370,7 +372,7 @@ const PYTHON_FRAME = String.raw`
 (function () {
   const APP = ${JSON.stringify(APP)};
   if (window.parent === window) {
-    document.body.textContent = "This address only shows canvas previews (version 3).";
+    document.body.textContent = "This address only shows canvas previews (version 4).";
     return;
   }
   addEventListener("message", function start(e) {

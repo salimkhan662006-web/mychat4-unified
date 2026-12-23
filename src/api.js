@@ -541,6 +541,9 @@ export const openCanvas = (conversationId, title, lang, content) =>
 export const getCanvas = (id) => boxRequest("GET", `/canvases/${id}`, null, "Could not load this canvas");
 export const getCanvasVersion = (id, n) => boxRequest("GET", `/canvases/${id}/versions/${n}`, null, "Could not load this version");
 export const saveCanvas = (id, rev, content) => boxRequest("POST", `/canvases/${id}/save`, { rev, content }, "Not saved");
+// SEC-2: Apply on a change the AI suggested. It becomes a version of its own.
+export const applyCanvasSuggestion = (id, rev, content, places) =>
+  boxRequest("POST", `/canvases/${id}/save`, { rev, content, ai_places: places }, "The change was not applied");
 export const restoreCanvas = (id, rev, version) =>
   boxRequest("POST", `/canvases/${id}/restore`, { rev, version }, "Could not go back to this version");
 export const renameCanvas = (id, title) => boxRequest("PATCH", `/canvases/${id}`, { title }, "Could not rename this canvas");

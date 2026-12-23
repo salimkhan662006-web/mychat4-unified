@@ -139,7 +139,7 @@ async function copyText(text) {
   }
 }
 
-export function CopyButton({ text, label = "Copy", className = "" }) {
+export function CopyButton({ text, label = "Copy", className = "", onCopied }) {
   const [state, setState] = useState("idle"); // idle | done | failed
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -147,6 +147,7 @@ export function CopyButton({ text, label = "Copy", className = "" }) {
   async function onClick() {
     const ok = await copyText(typeof text === "function" ? text() : text);
     setState(ok ? "done" : "failed");
+    if (ok) onCopied?.();
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setState("idle"), 2000);
   }

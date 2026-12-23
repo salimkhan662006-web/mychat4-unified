@@ -46,8 +46,10 @@ import { spotlightFrom } from "./answerTrace";
 import CanvasPanel from "./components/CanvasPanel";
 import CanvasStrip from "./components/CanvasStrip";
 import PlanGate from "./components/PlanGate";
+import { allowSecret, findSecret } from "./secretCheck";
+import { confirmDialog } from "./confirm";
 import { CanvasCards, OpenInCanvas } from "./canvasContext";
-import { canvasKindFor, MAX_REQUEST, replyFor } from "./canvasAsk";
+import { appliesAtOnce, canvasKindFor, MAX_REQUEST, placesText, replyFor } from "./canvasAsk";
 import { guessLang, titleFor } from "./canvasKinds";
 import { flushAll, forgetSavers, hasUnsaved } from "./canvasSaver";
 
@@ -75,6 +77,8 @@ function greetingFor(user, text) {
   const name = firstNameOf(user);
   return systemMessage(`Hi${name ? ` ${name}` : ""} — ${text}`);
 }
+
+const without = (map, key) => Object.fromEntries(Object.entries(map).filter(([k]) => k !== key));
 
 export default function App() {
   const { user, loading: authLoading } = useAuth();
@@ -146,6 +150,9 @@ export default function App() {
   // Canvas C3: the AI builds and changes a canvas. One request at a time.
   const [canvasJob, setCanvasJob] = useState(null); // { chat, id (null = a new canvas), since, again }
   const [canvasUse, setCanvasUse] = useState(null); // { used, max } canvas requests today
+  const [suggestions, setSuggestions] = useState({}); // SEC-2: AI changes that wait for Apply, by canvas id. Only on this page
+  const waitingRef = useRef(false);
+  waitingRef.current = Object.keys(suggestions).length > 0;
   const [canvasChanges, setCanvasChanges] = useState(null); // { id, version }: "See changes" was pressed
   const [canvasNote, setCanvasNote] = useState(null); // { id, text, changes }: the last result, shown in the canvas on phones
   const [newCanvas, setNewCanvas] = useState(false); // "New canvas" was chosen
@@ -230,6 +237,7 @@ export default function App() {
         setStreamingMsgId(null);
     setActiveBoxId(null);
     setBoxPanelOpen(false);
+    setSuggestions({});
   }, [user?.id]);
 
   function pushMessage(msg) {
@@ -260,7 +268,7 @@ export default function App() {
   useEffect(() => {
     const onHide = () => document.visibilityState === "hidden" && flushAll();
     const onLeave = (e) => {
-      if (!hasUnsaved()) return;
+      if (!hasUnsaved() && !waitingRef.current) return;
       flushAll();
       e.preventDefault();
       e.returnValue = "";
@@ -354,6 +362,27 @@ export default function App() {
     }
   }
 
+  // SEC-2 part 4: asks before a key or password goes to the AI. `text` = what the person wrote (or a document),
+  // `panel` = the open canvas, whose text goes too. Answers true when it may be sent.
+  async function maySend(text, panel, where = "your message") {
+    for (;;) {
+      const inText = findSecret(text);
+      const found = inText || (panel ? findSecret(panel.text()) : null);
+      if (!found) return true;
+      const answer = await confirmDialog({
+        title: `This looks like it contains ${found.label}`,
+        message: `${inText ? `In ${where}` : `Line ${found.line} of the canvas`}: ${found.shown}\n\nIf you send it, it goes to an AI provider. It is better to take it out first.`,
+        cancelLabel: "Don't send",
+        cancelIsBest: true,
+        extraLabel: inText ? null : "Go to the line",
+        confirmLabel: "Send anyway",
+      });
+      if (answer === "extra") panel.goToLine(found.line);
+      if (answer !== true) return false;
+      allowSecret(found); // there may be another one
+    }
+  }
+
   // Sends one request to the canvas AI: `id` = the canvas to change, or null for a new one. Only the request, that
   // canvas (or the kind of a new one, `lang`), the selected `lines` and an `error` the person chose to include are sent; never the chat.
   // Answers true when it worked. If the server never started, the message is taken away again, so nothing is lost.
@@ -363,6 +392,7 @@ export default function App() {
       setErrorMsg(`A canvas request can be up to ${MAX_REQUEST.toLocaleString()} characters long. Yours has ${text.length.toLocaleString()}. Press ✕ on the canvas label to send it as a normal message.`);
       return false;
     }
+    if (!(await maySend(text, id ? canvasPanelRef.current : null))) return false;
     setErrorMsg("");
     setCanvasNote(null);
     setCanvasChanges(null);
@@ -388,7 +418,7 @@ export default function App() {
       let begun;
       const first = new Promise((resolve) => { begun = resolve; });
       const asking = askCanvas(
-        { conversation_id: chat, request: text, ...(id ? { canvas_id: id, rev } : { lang }), ...(lines || {}), ...(error ? { error } : {}) },
+        { conversation_id: chat, request: text, ...(id ? { canvas_id: id, rev, propose: !appliesAtOnce() } : { lang }), ...(lines || {}), ...(error ? { error } : {}) },
         controller.signal,
         (step) => {
           if (step.type === "start") {
@@ -405,6 +435,15 @@ export default function App() {
       await withWakeDetection(Promise.race([first, asking]));
       const done = await asking;
       if (Number.isInteger(done.used)) setCanvasUse({ used: done.used, max: done.max });
+
+      if (done.proposed) {
+        const wait = "This is only a suggestion. It is used when you press Apply in the canvas.";
+        const words = [String(done.note || "").trim(), wait].filter(Boolean).join("\n\n");
+        setSuggestions((prev) => ({ ...prev, [id]: { ...done.proposed, chat, places: done.places || 1, note: done.note || "", request: text, lines } }));
+        persistMessage(chat, "assistant", words, { type: "text", provider: "qwen4" });
+        if (onScreen()) streamIntoMessage(pushMessage({ role: "assistant", type: "text", content: words, provider: "qwen4", forCanvas: true }), words);
+        return true;
+      }
 
       const reply = replyFor(done);
       const touched = done.canvas || (id ? { id, version: canvasPanelRef.current?.version?.() || 1 } : null);
@@ -464,12 +503,24 @@ export default function App() {
     }
   }
 
+  // The person pressed Apply (`applied` = the new version) or let the suggestion go (null).
+  function handleSuggestionDone(id, applied) {
+    const s = suggestions[id];
+    setSuggestions((prev) => without(prev, id));
+    if (!s || !applied) return;
+    const words = `Applied. ${placesText(s.places)}.`;
+    const card = { id, version: applied.version, places: s.places };
+    persistMessage(s.chat, "assistant", words, { type: "text", canvas: card });
+    if (canvasChatRef.current === s.chat) pushMessage({ role: "assistant", type: "text", content: words, forCanvas: true, canvas: card });
+  }
+
   function handleCanvasChanged(id, change) {
     setCanvasList((prev) => ({ ...prev, items: prev.items.map((c) => (c.id === id ? { ...c, ...change } : c)) }));
   }
 
   function handleCanvasDeleted(id) {
     setCanvasList((prev) => ({ ...prev, items: prev.items.filter((c) => c.id !== id) }));
+    setSuggestions((prev) => without(prev, id));
     setCanvasOpen(null);
   }
 
@@ -861,6 +912,7 @@ export default function App() {
       return;
     }
 
+    if (!(await maySend(text))) return;
     if (searchMode) {
       return handleSearchSend(text);
     }
@@ -1190,6 +1242,7 @@ export default function App() {
   // A chip on the document card (Summarise, Key points, ...) or, since UP-3, a question you typed.
   async function handlePresetTask(task, label, { typed = false } = {}) {
     if (!activeDoc || loading) return;
+    if (!(await maySend(activeDoc.text, null, activeDoc.fileName))) return;
     pushMessage({ role: "user", type: "text", content: label, docTask: task });
     if (typed) setInput("");
     setLoading(true);
@@ -1212,6 +1265,7 @@ export default function App() {
   async function handleGenerateDocument(docType) {
     const requestText = input.trim();
     if (!requestText || generating) return;
+    if (!(await maySend(requestText))) return;
 
     const label = docType === "pptx" ? "🎯 Create a presentation" : "📊 Create a spreadsheet";
     pushMessage({ role: "user", type: "text", content: `${label}: "${requestText}"` });
@@ -1624,6 +1678,8 @@ export default function App() {
             changes={canvasChanges?.id === canvasId ? canvasChanges : null}
             aiNote={canvasNote?.id === canvasId ? canvasNote : null}
             onAiNoteRead={() => setCanvasNote(null)}
+            suggestion={suggestions[canvasId] || null}
+            onSuggestionDone={(applied) => handleSuggestionDone(canvasId, applied)}
           />
         )}
 

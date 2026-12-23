@@ -1,6 +1,7 @@
 // UP-1a: one styled confirm dialog for the whole app, replacing window.confirm().
 // Call it anywhere:  if (!(await confirmDialog({ title, message, confirmLabel }))) return;
-// It resolves true (confirmed) or false (cancelled). <ConfirmHost /> in App.jsx draws it.
+// It resolves true (confirmed) or false (cancelled). With `extraLabel` there is a third button, which resolves "extra".
+// <ConfirmHost /> in App.jsx draws it.
 let listener = null;
 let pending = null; // { opts, resolve }
 
@@ -23,7 +24,7 @@ export function confirmDialog(opts) {
 export function answerConfirm(ok) {
   const p = pending;
   pending = null;
-  if (p) p.resolve(!!ok);
+  if (p) p.resolve(ok === "extra" ? ok : !!ok);
 }
 
 export function setConfirmListener(fn) {

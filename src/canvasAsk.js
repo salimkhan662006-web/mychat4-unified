@@ -61,3 +61,22 @@ export function cardFrom(meta) {
     ...(meta.made === true ? { made: true } : {}),
   };
 }
+
+// SEC-2 part 4: does an AI change wait for Apply? Yes, unless the person switched that off on this device.
+const APPLY_KEY = "isahiriai.canvas.applyAtOnce";
+export function appliesAtOnce() {
+  try {
+    return localStorage.getItem(APPLY_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+export function setAppliesAtOnce(on) {
+  try {
+    if (on) localStorage.setItem(APPLY_KEY, "1");
+    else localStorage.removeItem(APPLY_KEY);
+  } catch {
+    // storage unavailable: changes keep waiting for Apply
+  }
+}
+export const suggestsText = (n) => (n === 1 ? "The AI suggests 1 change." : `The AI suggests ${n} changes.`);

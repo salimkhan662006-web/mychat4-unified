@@ -236,3 +236,18 @@ button.cv-title:hover { color: #fff; text-decoration: underline; text-decoration
 .plan-gate-row input:focus-visible { border-color: #FF6B6B; box-shadow: 0 0 0 2px rgba(255, 107, 107, 0.25); }
 .plan-gate-error { flex-basis: 100%; color: #FFA6A2; }
 @media (max-width: 720px) { .plan-gate { margin: 4px 12px 8px; } .plan-gate-row { flex: 1 1 100%; } .plan-gate-row input { font-size: 16px; } }
+
+/* SEC-2 part 4: findings in the code, and an AI change that waits for Apply */
+.cv-warn {
+  display: flex; align-items: flex-start; gap: 10px; flex-shrink: 0; max-height: 32vh; overflow-y: auto; padding: 10px 14px;
+  font-size: 12.5px; line-height: 1.5; color: #FFE2A8; background: #211705; border-bottom: 1px solid #6b4a10;
+}
+.cv-warn > svg { flex-shrink: 0; margin-top: 2px; color: #FFC95C; }
+.cv-warn-list { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.cv-warn-link { font: inherit; cursor: pointer; color: #FFC95C; background: none; border: 0; padding: 2px 0; margin-right: 12px; text-decoration: underline; text-underline-offset: 2px; }
+.cv-warn-link:hover { color: #FFE2A8; }
+.cv-warn-link:focus-visible { outline: 2px solid #FFC95C; outline-offset: 2px; }
+.cv-suggest-foot { flex-shrink: 0; border-top: 1px solid var(--edge); border-bottom: 0; }
+.cv-suggest-foot > span { flex-basis: 100%; max-height: 22vh; overflow-y: auto; }
+.cv-suggest-foot .cv-btn.strong { flex: 1; justify-content: center; }
+@media (max-width: 980px) { .cv-warn-link { padding: 7px 0; } .cv-warn { max-height: 26vh; } }

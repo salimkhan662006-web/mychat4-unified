@@ -8,6 +8,7 @@ export default function ConfirmHost() {
   const [opts, setOpts] = useState(null);
   const cancelRef = useRef(null);
   const okRef = useRef(null);
+  const extraRef = useRef(null);
 
   useEffect(() => setConfirmListener((o) => setOpts(o)), []);
 
@@ -25,9 +26,10 @@ export default function ConfirmHost() {
         e.preventDefault();
         close(false);
       } else if (e.key === "Tab") {
-        // keep focus on the two buttons
+        // keep focus on the buttons
         e.preventDefault();
-        (document.activeElement === cancelRef.current ? okRef : cancelRef).current?.focus();
+        const all = [cancelRef.current, extraRef.current, okRef.current].filter(Boolean);
+        all[(all.indexOf(document.activeElement) + (e.shiftKey ? all.length - 1 : 1)) % all.length]?.focus();
       }
     }
     document.addEventListener("keydown", onKey);
@@ -45,14 +47,15 @@ export default function ConfirmHost() {
       <div className="cf-dialog" role="alertdialog" aria-modal="true" aria-labelledby="cf-title" aria-describedby="cf-msg">
         <div className="cf-title" id="cf-title">{opts.title || "Are you sure?"}</div>
         {opts.message && <div className="cf-message" id="cf-msg">{opts.message}</div>}
-        <div className="cf-actions">
-          <button type="button" ref={cancelRef} className="cf-btn cf-cancel" onClick={() => close(false)}>
+        <div className={`cf-actions ${opts.extraLabel ? "three" : ""}`}>
+          <button type="button" ref={cancelRef} className={`cf-btn ${opts.cancelIsBest ? "cf-danger" : "cf-cancel"}`} onClick={() => close(false)}>
             {opts.cancelLabel || "Cancel"}
           </button>
+          {opts.extraLabel && <button type="button" ref={extraRef} className="cf-btn cf-cancel" onClick={() => close("extra")}>{opts.extraLabel}</button>}
           <button
             type="button"
             ref={okRef}
-            className={`cf-btn ${danger ? "cf-danger" : "cf-ok"}`}
+            className={`cf-btn ${opts.cancelIsBest ? "cf-cancel" : danger ? "cf-danger" : "cf-ok"}`}
             onClick={() => close(true)}
           >
             {opts.confirmLabel || "Delete"}
