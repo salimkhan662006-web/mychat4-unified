@@ -444,6 +444,9 @@ export const listBoxFiles = (boxId) =>
 // IM-5a: the text of one stored part (1-based), opened from an answer's "Used N parts" list.
 export const readBoxPart = (boxId, fileId, part) =>
   boxRequest("GET", `/boxes/${boxId}/files/${fileId}/parts/${part}`, null, "Could not load this part");
+// SEC-2 part 4: "Never send to AI" on or off.
+export const setBoxFileAiOff = (boxId, fileId, off) =>
+  boxRequest("PATCH", `/boxes/${boxId}/files/${fileId}`, { ai_off: off }, "Could not change this file");
 export const deleteBoxFile = (boxId, fileId) =>
   boxRequest("DELETE", `/boxes/${boxId}/files/${fileId}`, null, "Could not remove file");
 export const listBoxLines = (boxId) =>

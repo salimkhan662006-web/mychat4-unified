@@ -3,7 +3,7 @@
 // Only extracted text is kept on the server, never the original file.
 import { useState, useEffect, useRef } from "react";
 import { FileText } from "lucide-react";
-import { listBoxFiles, uploadBoxFile, deleteBoxFile, rescanBoxLines, getBoxUse } from "../api";
+import { listBoxFiles, uploadBoxFile, deleteBoxFile, setBoxFileAiOff, rescanBoxLines, getBoxUse } from "../api";
 import { fileUseText } from "../routeKinds";
 import { planUploads, roomFor, uploadAll } from "../boxUpload";
 import Icon from "./Icon";
@@ -27,6 +27,7 @@ export default function BoxFiles({ boxId, onError, onChanged, onOpenFile }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(null); // Canvas C4: id of the file on its way to the canvas
+  const [switching, setSwitching] = useState(null); // id of the file whose "Never send to AI" is being changed
   const [progress, setProgress] = useState(null); // { n, total, name } while files are being added
   const [report, setReport] = useState(null); // { added, skipped } after adding files
   const inputRef = useRef(null);
@@ -124,10 +125,32 @@ export default function BoxFiles({ boxId, onError, onChanged, onOpenFile }) {
     }
   }
 
+  // SEC-2 part 4: switching the protection on happens at once; taking it off asks first.
+  async function changeAiOff(file, off) {
+    if (switching) return;
+    onError("");
+    setSwitching(file.id);
+    try {
+      if (!off && !(await confirmDialog({
+        title: "Let the AI read this file again?",
+        message: `Parts of "${file.filename}" that match your questions can then be sent to an AI provider.`,
+        cancelLabel: "Keep it off",
+        confirmLabel: "Let the AI read it",
+        danger: false,
+      }))) return;
+      const done = await setBoxFileAiOff(boxId, file.id, off);
+      if (shownBoxRef.current === boxId) setFiles((all) => all.map((f) => (f.id === file.id ? { ...f, ai_off: done.ai_off } : f)));
+    } catch (err) {
+      onError(err.message);
+    } finally {
+      setSwitching(null);
+    }
+  }
+
   async function handleDelete(file) {
     const ok = await confirmDialog({
       title: "Remove this file?",
-      message: `"${file.filename}" will be removed from this workforce, together with its lines. This can't be undone.`,
+      message: `"${file.filename}" will be removed from this workforce, together with its lines. This can't be undone.${file.ai_off ? " If you opened it in a canvas, that canvas stays, and the AI can then work on it." : ""}`,
       confirmLabel: "Remove file",
     });
     if (!ok) return;
@@ -161,7 +184,8 @@ export default function BoxFiles({ boxId, onError, onChanged, onOpenFile }) {
       <div className="bx-hint">
         Text, code and text PDFs (.txt .md .py .js .jsx .json .csv and more). The AI reads only the parts that
         match your question. Only the text is kept, never the original file. Files with passwords, keys or
-        personal numbers are refused. You can pick several files at once.
+        personal numbers are refused. You can pick several files at once. With "Never send to AI" a file stays here for
+        you, but the AI gets neither its text nor its name. What older answers already say about it stays in those chats.
       </div>
 
       {full && (
@@ -182,6 +206,12 @@ export default function BoxFiles({ boxId, onError, onChanged, onOpenFile }) {
             <div className="bx-row-meta">
               {formatChars(f.char_count)} · {f.chunk_count} part{f.chunk_count === 1 ? "" : "s"}{fileUseText(use[f.id])}
             </div>
+            {f.ai_off !== undefined && (
+              <label className="bx-ai-off">
+                <input type="checkbox" checked={f.ai_off} disabled={switching === f.id} onChange={(e) => changeAiOff(f, e.target.checked)} />
+                Never send to AI
+              </label>
+            )}
           </div>
           {onOpenFile && !/\.pdf$/i.test(f.filename) && (
             <button type="button" className="bx-link bx-file-open" disabled={!!opening} onClick={() => openFile(f)}>

@@ -394,6 +394,11 @@ export default function App() {
       setErrorMsg(`A canvas request can be up to ${MAX_REQUEST.toLocaleString()} characters long. Yours has ${text.length.toLocaleString()}. Press ✕ on the canvas label to send it as a normal message.`);
       return false;
     }
+    const offFile = id && canvasPanelRef.current?.aiOff?.();
+    if (offFile) {
+      setErrorMsg(`${offFile} is set to "Never send to AI", so the AI can't work on this canvas. You can change that in the workforce's file list.`);
+      return false;
+    }
     if (!(await maySend(text, id ? canvasPanelRef.current : null))) return false;
     setErrorMsg("");
     setCanvasNote(null);

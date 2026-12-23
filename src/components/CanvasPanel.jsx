@@ -173,6 +173,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
     id: canvasId,
     version: () => saverRef.current?.version,
     text: () => saverRef.current?.text ?? "",
+    aiOff: () => (doc?.file?.ai_off ? doc.file.filename : null), // the server refuses it too
     goToLine: (line) => goToLine(line),
     // Saves what was typed and answers the rev the AI will work on. An Error says why it can't start.
     async prepareForAi() {
@@ -528,7 +529,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
   const previewing = (page || python) && tab === "preview";
   const [newest, before] = doc.versions;
   const canUndo = ready && !old && !working && before && newest.source === "ai" && newest.n === save.version && save.status === "saved";
-  const mayAsk = ready && !old && save.status !== "conflict";
+  const mayAsk = ready && !old && save.status !== "conflict" && !doc.file?.ai_off;
   const asked = previewing ? null : lines;
   const file = doc.file;
   const fileBar = (file || !full || boxId) && (

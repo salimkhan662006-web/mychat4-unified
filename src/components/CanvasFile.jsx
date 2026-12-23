@@ -17,7 +17,7 @@ export function FileBar({ file, changed, short, disabled, onSave }) {
   return (
     <span className="cv-file">
       <span role="status" title={place}>
-        {changed ? (short ? "Changed · " : "Changed since the last save to the file · ") : ""}{place}
+        {file.ai_off ? "Never sent to AI · " : ""}{changed ? (short ? "Changed · " : "Changed since the last save to the file · ") : ""}{place}
       </span>
       <button type="button" className={`cv-btn ${changed ? "strong" : ""}`} disabled={disabled || !changed} onClick={onSave}>Save to file</button>
     </span>

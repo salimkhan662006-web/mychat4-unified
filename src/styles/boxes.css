@@ -87,6 +87,9 @@
 }
 
 .bx-row-meta { font-size: 10.5px; color: #6B5551; margin-top: 2px; }
+.bx-ai-off { display: inline-flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 11.5px; color: #B9A6A1; cursor: pointer; }
+.bx-ai-off input { margin: 0; accent-color: #E02424; }
+@media (max-width: 720px) { .bx-ai-off { padding: 6px 0; font-size: 13px; } .bx-ai-off input { width: 18px; height: 18px; } }
 
 .bx-badge {
   font-size: 9px; padding: 2px 6px; border-radius: 6px; flex-shrink: 0;

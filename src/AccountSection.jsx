@@ -147,8 +147,9 @@ export default function AccountSection() {
                 provider: Groq, or OpenRouter, which passes it to a company that hosts the model (for
                 example Qwen4). Requests that go through OpenRouter are limited to hosts that promise
                 not to keep your prompts and not to train on them, and one host (Alibaba Cloud) is
-                excluded on purpose. That promise is made by those hosts, not by us, and it does not
-                cover Groq, which is called directly and has its own terms. Frontier mode sends your
+                excluded on purpose. That promise is made by those hosts, not by us. Groq is called directly. Our Groq account
+                has Zero Data Retention switched on: Groq says it then keeps neither your messages nor the answers, only
+                usage numbers. Frontier mode sends your
                 message to the Kimi K3.1 Pro model through OpenRouter under the same rule, and a small
                 counter of your free Frontier messages is kept. Image creation goes to Black Forest Labs
                 (see Images below), and web searches go to Tavily. Pictures you attach for the AI to read go
@@ -219,6 +220,11 @@ export default function AccountSection() {
                 a workforce until you approve it. Files you add to a workforce are stored as their
                 full extracted text, once whole (so a canvas can open it) and once cut into parts (so questions can be
                 matched), never as the original file, and are scanned for secrets and personal numbers before saving.
+                With "Never send to AI" on a file, the AI gets neither its text nor its name: not in chat, not in the map, not
+                in group suggestions, and not from a canvas that belongs to that file. The AI is only told how many files are
+                switched off. A canvas of such a file that you save as another file switches that file off too. It does not reach back: what
+                an older answer already says about the file stays in that chat and goes along with it. If you delete the
+                file, its canvas stays and the AI can work on it again. We store the switch with the file.
                 Replacing a file, or saving a canvas to it, replaces both copies and keeps its lines, groups and routes.
                 Files from before this change get their whole copy the next time they are saved. The parts that match your question are sent to the AI provider when the
                 workforce is attached. Lines you draw between two files are stored as the two file
