@@ -162,7 +162,7 @@ export async function createConversation(title = "New chat", boxId = null){
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Could not create conversation: ${res.status} ${errText}`);
+    throw new Error(res.status === 409 ? errText : `Could not create conversation: ${res.status} ${errText}`);
   }
   return res.json();
 }
@@ -228,7 +228,9 @@ export async function saveMessage(conversationId, role, content, isPinnedRef = f
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Could not save message: ${res.status} ${errText}`);
+    const err = new Error(`Could not save message: ${res.status} ${errText}`);
+    if (res.status === 409) err.full = errText; // SEC-2: no room left: the person must see this, in plain words
+    throw err;
   }
   return res.json();
 }

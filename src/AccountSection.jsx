@@ -257,6 +257,20 @@ export default function AccountSection() {
             </div>
           </div>
           <div className="acc-transparency-row">
+            <span className="acc-transparency-icon"><Icon icon={Bot} size={18} /></span>
+            <div>
+              <div className="acc-transparency-label">Usage limits</div>
+              <div className="acc-transparency-desc">
+                To keep the app affordable we count how much is used: your AI requests today and your web searches this
+                month (up to 50, and 1,000 for everyone together). These are numbers only, never what you asked. Text AI
+                also has one daily budget for the whole app; that total holds nobody&apos;s name. Reset data does not refill
+                a limit: of today&apos;s use it keeps only the bare numbers. Delete account deletes your numbers. An account
+                holds up to 500 chats, 2,000 messages in one chat and 15 MB of saved chats. When something is full, the
+                app says so and nothing already saved is deleted.
+              </div>
+            </div>
+          </div>
+          <div className="acc-transparency-row">
             <span className="acc-transparency-icon"><Icon icon={ImageIcon} size={18} /></span>
             <div>
               <div className="acc-transparency-label">Images</div>

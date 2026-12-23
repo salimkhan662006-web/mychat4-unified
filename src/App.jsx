@@ -648,9 +648,10 @@ export default function App() {
   // preview) so they are still there when this chat is reopened later.
   function persistMessage(convId, role, content, meta = null) {
     if (isIncognito || !convId) return; // never save incognito messages
-    saveMessage(convId, role, content, false, meta).catch((err) =>
-      console.warn("Message save failed (non-fatal):", err.message)
-    );
+    saveMessage(convId, role, content, false, meta).catch((err) => {
+      console.warn("Message save failed (non-fatal):", err.message);
+      if (err.full) setErrorMsg(err.full); // SEC-2: this chat, or the account, is full
+    });
   }
 
   function clearActiveDoc() {
