@@ -110,19 +110,25 @@ export default function AccountSection() {
             <div>
               <div className="acc-transparency-label">Canvases</div>
               <div className="acc-transparency-desc">
-                When you press Open in Canvas, or ask the AI to build one, it is stored as a canvas of the chat: its name,
-                its language, and the text of each version with the time and how it was made (opened, edited by you,
+                When you press Open in Canvas, ask the AI to build a page or a Python script, or open a workforce file in a
+                canvas, it is stored as a canvas of the chat: its name, its language, and the text of each version with the time and how it was made (opened, edited by you,
                 changed by the AI, or brought back). What you type in a canvas is saved to our database by itself, a
                 moment after you pause. Your canvas goes to the AI only when you send a request with its name shown in
                 the message box, ask about selected lines, or press Ask the AI to fix it. Then your request, that canvas,
                 the selected lines and, for a fix, the error message go to Qwen4 35B, through hosts that keep nothing.
-                The rest of the chat, your other canvases and your files are not sent. Your request and the AI&apos;s
+                The rest of the chat, your other canvases and your files are not sent (a canvas opened from a file holds a copy of that file, and
+                that copy is sent). Your request and the AI&apos;s
                 short note are saved in the chat. We also keep how many canvas requests you made today; Reset data does
-                not refill it, and Delete account deletes it. Our server never runs a canvas. Preview runs the page inside your browser,
-                in a closed frame from a separate address of ours at Cloudflare. That address only sends the empty
-                frame: your code goes from this tab to the frame and stays in your browser. The page in the frame can't
-                reach your account or the internet, and its console is not stored. A canvas is not checked for secrets, so
-                don't keep passwords or keys in one. Only the newest versions are kept; how many depends on your plan.
+                not refill it, and Delete account deletes it. Our server never runs a canvas. Preview runs a page, and Output runs a
+                Python script, inside your browser, in a closed frame from a separate address of ours at Cloudflare. That
+                address only sends the empty frame: your code goes from this tab to the frame and stays in your browser.
+                The first Python run also loads Python itself from our own site. What runs in the frame can't reach your
+                account or the internet. Its console, what a script prints and what you type into it are not stored. A
+                canvas is not checked for secrets, so don't keep passwords or keys in one.
+                Workforce files: Open in canvas starts a chat with that workforce attached and puts a copy of the file&apos;s
+                text in a canvas. The file changes only when you press Save to file, and Save to workforce adds the canvas
+                as a file. Both check the text for secrets and personal numbers first, like an upload. We remember which file
+                a canvas belongs to. Deleting the canvas leaves the file, and deleting the file leaves the canvas. Only the newest versions are kept; how many depends on your plan.
                 Canvases are deleted with their chat, by Delete canvas, Reset data and Delete account. Incognito chats
                 have no canvas. Copy and Download stay on your device.
               </div>
@@ -206,9 +212,11 @@ export default function AccountSection() {
                 passwords, card, ID or phone numbers, emails) are blocked before saving. Incognito
                 chats never use a workforce. Workforces are deleted by Reset data and Delete account.
                 The "Suggest note" button sends the latest reply to an AI provider; nothing is saved to
-                a workforce until you approve it. Files you add to a workforce are stored as extracted
-                text only, never the original file, and are scanned for secrets and personal numbers
-                before saving. The parts that match your question are sent to the AI provider when the
+                a workforce until you approve it. Files you add to a workforce are stored as their
+                full extracted text, once whole (so a canvas can open it) and once cut into parts (so questions can be
+                matched), never as the original file, and are scanned for secrets and personal numbers before saving.
+                Replacing a file, or saving a canvas to it, replaces both copies and keeps its lines, groups and routes.
+                Files from before this change get their whole copy the next time they are saved. The parts that match your question are sent to the AI provider when the
                 workforce is attached. Lines you draw between two files are stored as the two file
                 references and an optional label. When a question matches one file, matching parts of
                 a linked file can be sent too. Lines are blocked from
@@ -376,9 +384,9 @@ export default function AccountSection() {
       <div className="acc-section danger">
         <div className="acc-section-title">Reset data</div>
         <div className="acc-danger-desc">
-          Permanently deletes all your conversations, messages, workforces, notes, files, lines, routes and groups, and detaches
+          Permanently deletes all your conversations, messages, canvases, workforces, notes, files, lines, routes and groups, and detaches
           your usage history from your account. Your account and login stay
-          intact — this just wipes the slate clean. Your free Frontier and image trial counters and your plan are kept, so limits can't be dodged.
+          intact — this just wipes the slate clean. Your free Frontier and image trial counters, today's canvas count and your plan are kept, so limits can't be dodged.
         </div>
         {resetDone ? (
           <div className="acc-success">✓ All your data has been reset.</div>
