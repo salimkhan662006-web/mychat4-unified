@@ -34,7 +34,7 @@ function CanvasTarget({ target, use, onRemove }) {
     <div className="cv-target-row">
       <span className="cv-target">
         <Icon icon={SquareCode} size={13} />
-        <span>{target.kind === "new" ? "New canvas" : `Canvas: ${target.title}`}</span>
+        <span>{target.kind === "new" ? (target.lang === "python" ? "New canvas: Python" : "New canvas") : `Canvas: ${target.title}`}</span>
         <button type="button" aria-label="Send as a normal message instead" title="Send as a normal message instead" onClick={onRemove}>
           <Icon icon={X} size={13} />
         </button>
@@ -213,7 +213,7 @@ export default function ChatInput({
     : generating
     ? "Planning your document…"
     : canvasTarget
-    ? canvasTarget.kind === "new" ? "Describe the page to build…" : "Ask for a change…"
+    ? canvasTarget.kind === "new" ? canvasTarget.lang === "python" ? "Describe the script to build…" : "Describe the page to build…" : "Ask for a change…"
     : activeDoc && !pictures.length && !video
     ? `Ask about ${activeDoc.fileName}…`
     : "Message IsahiriAI…";
@@ -332,7 +332,7 @@ export default function ChatInput({
                     className={`tools-item ${newCanvas ? "on" : ""}`}
                     onClick={() => { setToolsOpen(false); onToggleNewCanvas(); }}
                   >
-                    <Icon icon={SquareCode} size={16} />New canvas (a web page)
+                    <Icon icon={SquareCode} size={16} />New canvas (a web page or Python)
                     {newCanvas && <Icon icon={Check} size={14} className="tools-check" />}
                   </div>
                 )}
@@ -390,7 +390,7 @@ export default function ChatInput({
           {!isIncognito && (
             <div
               className={`attach-btn ${newCanvas ? "active-mode" : ""}`}
-              title={newCanvas ? "New canvas ON — click to turn off" : "New canvas: the AI builds a web page from your message"}
+              title={newCanvas ? "New canvas ON — click to turn off" : "New canvas: the AI builds a web page or a Python script from your message"}
               role="button"
               aria-label="New canvas"
               onClick={onToggleNewCanvas}

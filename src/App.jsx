@@ -46,7 +46,7 @@ import { spotlightFrom } from "./answerTrace";
 import CanvasPanel from "./components/CanvasPanel";
 import CanvasStrip from "./components/CanvasStrip";
 import { CanvasCards, OpenInCanvas } from "./canvasContext";
-import { MAX_REQUEST, replyFor, wantsCanvas } from "./canvasAsk";
+import { canvasKindFor, MAX_REQUEST, replyFor } from "./canvasAsk";
 import { guessLang, titleFor } from "./canvasKinds";
 import { flushAll, forgetSavers, hasUnsaved } from "./canvasSaver";
 
@@ -303,12 +303,12 @@ export default function App() {
   // normal chat message. An open canvas comes first, then "New canvas": chosen, or offered by a rule on this device
   // (canvasAsk.js) while you type.
   const canvasTitle = canvases.find((c) => c.id === canvasId)?.title;
-  const suggestCanvas = !canvasOff && !effectiveBoxId && !activeDoc && !pictures.length && !video && input.length <= MAX_REQUEST && wantsCanvas(input);
+  const suggestCanvas = !canvasOff && !effectiveBoxId && !activeDoc && !pictures.length && !video && input.length <= MAX_REQUEST && canvasKindFor(input);
   let canvasTarget = null;
   if (!isIncognito && !searchMode && !boxPanelOpen) {
-    if (newCanvas) canvasTarget = { kind: "new" };
+    if (newCanvas) canvasTarget = { kind: "new", lang: canvasKindFor(input, true) };
     else if (canvasId && canvasOff !== canvasId) canvasTarget = { kind: "change", title: canvasTitle || "Untitled" };
-    else if (suggestCanvas) canvasTarget = { kind: "new" };
+    else if (suggestCanvas) canvasTarget = { kind: "new", lang: suggestCanvas };
   }
   const canvasAimed = !!canvasTarget;
 
@@ -354,9 +354,9 @@ export default function App() {
   }
 
   // Sends one request to the canvas AI: `id` = the canvas to change, or null for a new one. Only the request, that
-  // canvas, the selected `lines` and an `error` the person chose to include are sent; never the chat.
+  // canvas (or the kind of a new one, `lang`), the selected `lines` and an `error` the person chose to include are sent; never the chat.
   // Answers true when it worked. If the server never started, the message is taken away again, so nothing is lost.
-  async function askCanvasAi(text, { id = null, lines = null, error = null } = {}) {
+  async function askCanvasAi(text, { id = null, lang = "html", lines = null, error = null } = {}) {
     if (loading || searching || generating) return false;
     if (text.length > MAX_REQUEST) {
       setErrorMsg(`A canvas request can be up to ${MAX_REQUEST.toLocaleString()} characters long. Yours has ${text.length.toLocaleString()}. Press ✕ on the canvas label to send it as a normal message.`);
@@ -387,7 +387,7 @@ export default function App() {
       let begun;
       const first = new Promise((resolve) => { begun = resolve; });
       const asking = askCanvas(
-        { conversation_id: chat, request: text, ...(id ? { canvas_id: id, rev } : {}), ...(lines || {}), ...(error ? { error } : {}) },
+        { conversation_id: chat, request: text, ...(id ? { canvas_id: id, rev } : { lang }), ...(lines || {}), ...(error ? { error } : {}) },
         controller.signal,
         (step) => {
           if (step.type === "start") {
@@ -417,7 +417,7 @@ export default function App() {
       if (done.kind === "new") {
         setCanvasList((prev) => {
           const items = prev.chat === chat ? prev.items.filter((c) => c.id !== done.canvas.id) : [];
-          return { chat, loaded: prev.chat === chat && prev.loaded, items: [...items, { id: done.canvas.id, title: done.title, lang: "html" }] };
+          return { chat, loaded: prev.chat === chat && prev.loaded, items: [...items, { id: done.canvas.id, title: done.title, lang }] };
         });
       }
       if (done.kind === "change") await panel()?.reload().catch(() => {});
@@ -867,7 +867,7 @@ export default function App() {
     if (canvasTarget && typeof overrideText !== "string") {
       setInput("");
       const id = canvasTarget.kind === "change" ? canvasId : null;
-      const worked = await askCanvasAi(text, { id });
+      const worked = await askCanvasAi(text, { id, lang: canvasTarget.lang });
       if (worked) setNewCanvas(false);
       else if (id) setInput((now) => now || text);
       return;
