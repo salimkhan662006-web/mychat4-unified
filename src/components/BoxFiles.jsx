@@ -20,12 +20,13 @@ function formatChars(n) {
   return `${n} chars`;
 }
 
-export default function BoxFiles({ boxId, onError, onChanged }) {
+export default function BoxFiles({ boxId, onError, onChanged, onOpenFile }) {
   const [files, setFiles] = useState([]);
   const [limits, setLimits] = useState(null);
   const [use, setUse] = useState({}); // IM-5b: file id -> how often your answers cite it
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(null); // Canvas C4: id of the file on its way to the canvas
   const [progress, setProgress] = useState(null); // { n, total, name } while files are being added
   const [report, setReport] = useState(null); // { added, skipped } after adding files
   const inputRef = useRef(null);
@@ -110,6 +111,19 @@ export default function BoxFiles({ boxId, onError, onChanged }) {
     }
   }
 
+  async function openFile(file) {
+    if (opening) return;
+    onError("");
+    setOpening(file.id);
+    try {
+      await onOpenFile(boxId, file.id);
+    } catch (err) {
+      onError(err.message);
+    } finally {
+      setOpening(null);
+    }
+  }
+
   async function handleDelete(file) {
     const ok = await confirmDialog({
       title: "Remove this file?",
@@ -169,6 +183,11 @@ export default function BoxFiles({ boxId, onError, onChanged }) {
               {formatChars(f.char_count)} · {f.chunk_count} part{f.chunk_count === 1 ? "" : "s"}{fileUseText(use[f.id])}
             </div>
           </div>
+          {onOpenFile && !/\.pdf$/i.test(f.filename) && (
+            <button type="button" className="bx-link bx-file-open" disabled={!!opening} onClick={() => openFile(f)}>
+              {opening === f.id ? "Opening…" : "Open in canvas"}
+            </button>
+          )}
           <span className="bx-link danger" onClick={() => handleDelete(f)}>
             Remove
           </span>

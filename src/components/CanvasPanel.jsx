@@ -3,6 +3,8 @@
 // Typing is saved by canvasSaver.js, which outlives this screen.
 // Canvas C3: the AI works on the server and App.jsx runs the request. This pane saves first and locks the text
 // (prepareForAi), shows the result (reload), what changed, Undo, and the box for selected lines.
+// Canvas C4: a canvas can belong to a workforce file (doc.file). The canvas saves itself; the FILE changes only on
+// "Save to file" or in the "Save to a workforce" window (CanvasFile.jsx).
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronDown, Download, MoreHorizontal, Undo2, X } from "lucide-react";
@@ -11,9 +13,10 @@ import { CopyButton } from "./Markdown";
 import CanvasPreview from "./CanvasPreview";
 import CanvasAsk from "./CanvasAsk";
 import CanvasProgress from "./CanvasProgress";
+import { FileBar, SaveToWorkforce } from "./CanvasFile";
 import { confirmDialog } from "../confirm";
-import { deleteCanvas, getCanvas, getCanvasVersion, renameCanvas, restoreCanvas } from "../api";
-import { canPreview, fileNameFor, kindLabel, sourceLabel, timeLabel } from "../canvasKinds";
+import { deleteCanvas, getCanvas, getCanvasVersion, loadCanvasFromFile, renameCanvas, restoreCanvas, saveCanvasToFile } from "../api";
+import { canPreview, fileNameFor, kindLabel, sourceLabel, timeLabel, workforceNameFor } from "../canvasKinds";
 import { forgetSaver, leaveSaver, saverFor } from "../canvasSaver";
 import { useIsMobile } from "../useIsMobile";
 
@@ -49,7 +52,7 @@ function Status({ save, onRetry }) {
 // ref: { id, version(), prepareForAi(), reload() }. `job` = the AI is working on THIS canvas. `aiBusy` = something else is
 // running, so no new request now. `changes` = { version, at }: show what that version changed. `aiNote` = the last
 // result in words, for phones, where the chat is covered.
-export default function CanvasPanel({ ref, canvasId, onClose, onChanged, onDeleted, job, aiBusy, onAsk, onStop, changes, aiNote, onAiNoteRead }) {
+export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, onDeleted, job, aiBusy, onAsk, onStop, changes, aiNote, onAiNoteRead }) {
   const full = useIsMobile("(max-width: 980px)");
   const [doc, setDoc] = useState(null); // as loaded; the text being edited lives in the saver and the editor
   const [opened, setOpened] = useState(null); // its saver, once loaded
@@ -70,6 +73,7 @@ export default function CanvasPanel({ ref, canvasId, onClose, onChanged, onDelet
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [wrap, setWrap] = useState(full);
+  const [saveTo, setSaveTo] = useState(false); // the "Save to a workforce" window
   const [naming, setNaming] = useState(null);
   const [tab, setTab] = useState("code"); // code | preview. Always code first: nothing runs before the person asks
   const [shown, setShown] = useState(0); // goes up when another text is put on the screen, so the preview starts again
@@ -97,7 +101,7 @@ export default function CanvasPanel({ ref, canvasId, onClose, onChanged, onDelet
         saver = saverFor(loaded);
         saverRef.current = saver;
         saver.listener = (s) => setSave(s);
-        setSave({ status: saver.status, message: saver.message, version: saver.version });
+        setSave({ status: saver.status, message: saver.message, version: saver.version, rev: saver.rev });
         setDoc(loaded);
         setOpened(saver);
       })
@@ -305,6 +309,41 @@ export default function CanvasPanel({ ref, canvasId, onClose, onChanged, onDelet
     });
   }
 
+  // Canvas C4: saves the canvas to a workforce file. body: {} = its own file, { box_id, filename } = a new one,
+  // { file_id, file_rev } = replace exactly that one. Answers { status, file }.
+  async function saveToFile(body) {
+    const saver = saverRef.current;
+    if (!(await saver.flush())) throw new Error("Your newest text isn't saved yet, so the file was not changed. Save it first, then try again.");
+    try {
+      const done = await saveCanvasToFile(canvasId, { rev: saver.rev, ...body });
+      if (done.status === "saved" || done.status === "same") setDoc((d) => ({ ...d, file: done.file }));
+      return done;
+    } catch (err) {
+      if (err.status === 409) saver.set("conflict", err.message);
+      throw err;
+    }
+  }
+
+  function updateFile(body = {}) {
+    run(async () => {
+      const done = await saveToFile(body);
+      if (done.status === "conflict") setDoc((d) => ({ ...d, file: { ...d.file, rev: done.file.rev } }));
+    });
+  }
+
+  function loadFile() {
+    run(async () => {
+      const saver = saverRef.current;
+      if (!(await saver.flush())) throw new Error("Your newest text isn't saved yet, so nothing was loaded. Save it first, then try again.");
+      const done = await loadCanvasFromFile(canvasId, saver.rev);
+      saver.load(done);
+      setOld(null);
+      showText(done.content, false);
+      onChanged(canvasId, { version: done.version });
+      await refresh();
+    });
+  }
+
   function finishNaming(keep) {
     const title = (naming || "").trim();
     setNaming(null);
@@ -385,6 +424,16 @@ export default function CanvasPanel({ ref, canvasId, onClose, onChanged, onDelet
   const canUndo = ready && !old && !working && before && newest.source === "ai" && newest.n === save.version && save.status === "saved";
   const mayAsk = ready && !old && save.status !== "conflict";
   const asked = previewing ? null : lines;
+  const file = doc.file;
+  const fileBar = (file || !full || boxId) && (
+    <FileBar
+      file={file}
+      changed={!!file && (save.status !== "saved" || save.rev !== file.saved_rev)}
+      short={full}
+      disabled={!ready || busy || working || !!old || save.status === "conflict"}
+      onSave={() => (file ? updateFile() : setSaveTo(true))}
+    />
+  );
   const dropLines = () => editorRef.current?.dropLines();
   const askBox = (title) => (
     <CanvasAsk
@@ -448,6 +497,7 @@ export default function CanvasPanel({ ref, canvasId, onClose, onChanged, onDelet
             <div className="cv-menu">
               {full && <button type="button" className="cv-item" onClick={download}><span>Download</span></button>}
               <button type="button" className="cv-item" onClick={toggleWrap}><span>{wrap ? "Don't wrap long lines" : "Wrap long lines"}</span></button>
+              <button type="button" className="cv-item" disabled={!ready || !!old || save.status === "conflict"} onClick={() => { setMoreOpen(false); setSaveTo(true); }}><span>Save to a workforce…</span></button>
               <button type="button" className="cv-item" onClick={() => { setMoreOpen(false); setNaming(doc.title); }}><span>Rename</span></button>
               <button type="button" className="cv-item danger" onClick={remove}><span>Delete canvas</span></button>
             </div>
@@ -473,7 +523,9 @@ export default function CanvasPanel({ ref, canvasId, onClose, onChanged, onDelet
           </button>
         )}
         {full && <CopyButton text={currentText} className="cv-btn" />}
+        {!full && fileBar}
       </div>
+      {full && fileBar && <div className="cv-sub cv-file-row">{fileBar}</div>}
 
       {old && (
         <div className="cv-banner">
@@ -491,6 +543,13 @@ export default function CanvasPanel({ ref, canvasId, onClose, onChanged, onDelet
           <span>This canvas was changed in another tab or on another device. Your text here is not saved. Only one of the two is kept, so press Copy first if you need both.</span>
           <button type="button" className="cv-btn strong" disabled={busy} onClick={() => settleConflict(false)}>Load the newest</button>
           <button type="button" className="cv-btn" disabled={busy} onClick={() => settleConflict(true)}>Keep mine</button>
+        </div>
+      )}
+      {file && file.rev !== file.known_rev && !old && save.status !== "conflict" && (
+        <div className="cv-banner" role="alert">
+          <span>The file {file.filename} was replaced somewhere else. Nothing was overwritten. Loading it keeps your text here as an older version.</span>
+          <button type="button" className="cv-btn strong" disabled={!ready || busy || working} onClick={loadFile}>Load the newer file</button>
+          <button type="button" className="cv-btn" disabled={!ready || busy || working} onClick={() => updateFile({ file_id: file.id, file_rev: file.rev })}>Replace it with yours</button>
         </div>
       )}
       {notice && (
@@ -524,6 +583,14 @@ export default function CanvasPanel({ ref, canvasId, onClose, onChanged, onDelet
       </div>
       {askHost && asked && mayAsk && !working && !aiBusy && createPortal(askBox(null), askHost)}
       {full && (mayAsk || working) && askBox(doc.title)}
+      {saveTo && (
+        <SaveToWorkforce
+          name={workforceNameFor(doc.title, doc.lang)}
+          boxId={boxId || file?.box_id}
+          onSave={saveToFile}
+          onClose={() => setSaveTo(false)}
+        />
+      )}
     </section>
   );
 }

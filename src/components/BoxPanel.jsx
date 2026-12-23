@@ -56,7 +56,7 @@ function Card({ title, sub, open, onToggle, children }) {
   );
 }
 
-export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat, onBoxDeleted, openTo, onBackToChat, spotlight = null, onClearSpotlight }) {
+export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat, onOpenFile, onBoxDeleted, openTo, onBackToChat, spotlight = null, onClearSpotlight }) {
   const [boxes, setBoxes] = useState([]);
   const [plan, setPlan] = useState(null); // IM-5b: { plan, caps, used }; null until loaded (the server checks the cap anyway)
   const [loading, setLoading] = useState(false);
@@ -529,7 +529,7 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                   open={!!cards.files}
                   onToggle={() => toggleCard("files")}
                 >
-                  <BoxFiles boxId={detail.box.id} onError={setError} onChanged={() => setFilesVersion((v) => v + 1)} />
+                  <BoxFiles boxId={detail.box.id} onError={setError} onOpenFile={onOpenFile} onChanged={() => setFilesVersion((v) => v + 1)} />
                 </Card>
 
                 <Card

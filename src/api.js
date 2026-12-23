@@ -399,9 +399,10 @@ export async function runWebSearch(query, conversationId = null) {
 // ---------------------------------------------------------------
 // Boxes (instructions + notes) — all require login
 // ---------------------------------------------------------------
-async function boxRequest(method, path, body, errLabel) {
+async function boxRequest(method, path, body, errLabel, signal) {
   const res = await fetch(`${BACKEND_URL}${path}`, {
     method,
+    signal,
     headers: await authHeaders(body ? { "Content-Type": "application/json" } : {}),
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -414,7 +415,7 @@ async function boxRequest(method, path, body, errLabel) {
   return res.json();
 }
 
-export const listModels = () => boxRequest("GET", "/models", null, "Could not load models");
+export const listModels = (signal) => boxRequest("GET", "/models", null, "Could not load models", signal);
 export const listBoxes = () => boxRequest("GET", "/boxes", null, "Could not load workforces");
 export const createBox = (title, instructions = "") =>
   boxRequest("POST", "/boxes", { title, instructions }, "Could not create workforce");
@@ -527,6 +528,12 @@ export const restoreCanvas = (id, rev, version) =>
   boxRequest("POST", `/canvases/${id}/restore`, { rev, version }, "Could not go back to this version");
 export const renameCanvas = (id, title) => boxRequest("PATCH", `/canvases/${id}`, { title }, "Could not rename this canvas");
 export const deleteCanvas = (id) => boxRequest("DELETE", `/canvases/${id}`, null, "Could not delete this canvas");
+// Canvas C4: workforce files in the canvas. Opening gives { id, conversation_id, existing }. Saving gives { status, file }:
+// "conflict" (the file was replaced somewhere else) and "name_taken" change nothing.
+export const openBoxFileInCanvas = (boxId, fileId) =>
+  boxRequest("POST", `/boxes/${boxId}/files/${fileId}/canvas`, null, "Could not open this file");
+export const saveCanvasToFile = (id, body) => boxRequest("POST", `/canvases/${id}/to-file`, body, "Not saved to the workforce");
+export const loadCanvasFromFile = (id, rev) => boxRequest("POST", `/canvases/${id}/from-file`, { rev }, "Could not load the file");
 // Canvas C3: how many canvas requests were used today.
 export const getCanvasUse = () => boxRequest("GET", "/canvas-ai", null, "Could not load your canvas requests");
 /**
