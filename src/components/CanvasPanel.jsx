@@ -23,6 +23,7 @@ import { applyCanvasSuggestion, deleteCanvas, getCanvas, getCanvasVersion, loadC
 import { canPreview, canRunPython, fileNameFor, kindLabel, sourceLabel, timeLabel, workforceNameFor } from "../canvasKinds";
 import { appliesAtOnce, setAppliesAtOnce, suggestsText } from "../canvasAsk";
 import { checkCode } from "../codeCheck";
+import { findSecret } from "../secretCheck";
 import { forgetSaver, leaveSaver, saverFor } from "../canvasSaver";
 import { useIsMobile } from "../useIsMobile";
 
@@ -82,6 +83,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [wrap, setWrap] = useState(full);
+  const [secretSeen, setSecretSeen] = useState(null); // the key whose line was closed with OK
   const [warn, setWarn] = useState(null); // { lead, found }: what codeCheck.js found
   const [atOnce, setAtOnce] = useState(appliesAtOnce);
   const [saveTo, setSaveTo] = useState(false); // the "Save to a workforce" window
@@ -237,6 +239,9 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
 
   const suggested = old?.suggested || null;
   const risky = useMemo(() => (suggested ? checkCode(old.content, doc.lang, old.before) : []), [suggested, old, doc]);
+
+  // A key or password in the newest text, looked for whenever the typing pauses.
+  const secret = useMemo(() => (opened && save ? findSecret(opened.text) : null), [opened, save]);
 
   function warnAbout(lead, text, lang, before) {
     const found = checkCode(text, lang, before);
@@ -645,6 +650,13 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
 
       {suggested && !full && <div className="cv-banner">{decide}</div>}
       {suggested && risky.length > 0 && <CodeWarnings found={risky} onGoToLine={goToLine} onFix={aiBusy ? null : fixFinding} />}
+      {!old && !working && !warn && secret && secret.value !== secretSeen && (
+        <CodeWarnings
+          found={[{ id: "secret", line: secret.line, title: `this looks like ${secret.label}.`, why: "Take it out before you ask the AI or share this. The app asks you before it is sent." }]}
+          onGoToLine={goToLine}
+          onClose={() => setSecretSeen(secret.value)}
+        />
+      )}
       {!old && !working && warn && (
         <CodeWarnings
           found={warn.found}

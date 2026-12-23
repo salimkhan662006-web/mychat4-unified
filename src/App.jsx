@@ -46,7 +46,7 @@ import { spotlightFrom } from "./answerTrace";
 import CanvasPanel from "./components/CanvasPanel";
 import CanvasStrip from "./components/CanvasStrip";
 import PlanGate from "./components/PlanGate";
-import { allowSecret, findSecret } from "./secretCheck";
+import { findSecret } from "./secretCheck";
 import { confirmDialog } from "./confirm";
 import { CanvasCards, OpenInCanvas } from "./canvasContext";
 import { appliesAtOnce, canvasKindFor, MAX_REQUEST, placesText, replyFor } from "./canvasAsk";
@@ -363,11 +363,13 @@ export default function App() {
   }
 
   // SEC-2 part 4: asks before a key or password goes to the AI. `text` = what the person wrote (or a document),
-  // `panel` = the open canvas, whose text goes too. Answers true when it may be sent.
+  // `panel` = the open canvas, whose text goes too. Answers true when it may be sent. "Send anyway" holds for this one
+  // request only: the next one asks again.
   async function maySend(text, panel, where = "your message") {
+    const allowed = new Set();
     for (;;) {
-      const inText = findSecret(text);
-      const found = inText || (panel ? findSecret(panel.text()) : null);
+      const inText = findSecret(text, allowed);
+      const found = inText || (panel ? findSecret(panel.text(), allowed) : null);
       if (!found) return true;
       const answer = await confirmDialog({
         title: `This looks like it contains ${found.label}`,
@@ -379,7 +381,7 @@ export default function App() {
       });
       if (answer === "extra") panel.goToLine(found.line);
       if (answer !== true) return false;
-      allowSecret(found); // there may be another one
+      allowed.add(found.value); // there may be another one
     }
   }
 
@@ -912,7 +914,9 @@ export default function App() {
       return;
     }
 
-    if (!(await maySend(text))) return;
+    // a canvas request is asked about in askCanvasAi, together with the canvas
+    const toCanvas = canvasTarget && typeof overrideText !== "string" && !searchMode;
+    if (!toCanvas && !(await maySend(text))) return;
     if (searchMode) {
       return handleSearchSend(text);
     }
