@@ -67,12 +67,20 @@ export function fileNameFor(title, lang) {
   return base.toLowerCase().endsWith(`.${ext}`) ? base : `${base}.${ext}`;
 }
 
+// Canvas C4: a file name a workforce accepts (the endings of boxUpload.js, without PDF). Other kinds are kept as text.
+const WORKFORCE_ENDING = /\.(?:txt|md|py|jsx?|tsx?|json|csv|css|html|sql|ya?ml)$/i;
+export function workforceNameFor(title, lang) {
+  if (WORKFORCE_ENDING.test(title || "")) return title;
+  const name = fileNameFor(title, lang);
+  return WORKFORCE_ENDING.test(name) ? name : `${name}.txt`;
+}
+
 // Half of an emoji (left behind by a cut) can't be stored, and the server would refuse the whole save.
 export const storable = (text) => text.replace(/\p{Surrogate}/gu, "\uFFFD").split("\u0000").join("");
 
 const SOURCES = { open: "opened from the chat", you: "you edited", ai: "AI change" };
 export function sourceLabel(v) {
-  if (v.source === "restore") return (v.note || "went back").replace(/^B/, "b");
+  if (v.source === "restore") return (v.note || "went back").replace(/^[BL]/, (c) => c.toLowerCase());
   if (v.source === "ai" && v.note) return `AI change, ${v.note}`; // "AI change, 2 places changed"
   return SOURCES[v.source] || v.source;
 }

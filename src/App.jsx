@@ -17,6 +17,7 @@ import {
   openCanvas,
   askCanvas,
   getCanvasUse,
+  openBoxFileInCanvas,
 } from "./api";
 import { preparePicture, MAX_PICTURES } from "./pictureEncode";
 import { sortPicks, kindLabel } from "./uploadRoute"; // UP-3: the one Upload button
@@ -115,6 +116,9 @@ export default function App() {
   const [activeBoxId, setActiveBoxId] = useState(null); // box attached to the current chat
   // Model picker (SU-2). "auto" = the normal free chain. frontierInfo = { trial_total, trial_left }.
   const [models, setModels] = useState([]);
+  // "" = the server answers. "waking" / "down" = it has not answered yet; the app keeps trying by itself.
+  const [server, setServer] = useState("");
+  const [serverTry, setServerTry] = useState(0); // "Try now"
   const [frontierInfo, setFrontierInfo] = useState(null);
   const [selectedModel, setSelectedModel] = useState("auto");
   // Thinking level (UP-2a): low | mid | high | max. Kept for this session only, so a costly level is never left on by accident.
@@ -392,7 +396,8 @@ export default function App() {
             persistMessage(chat, "user", text);
             begun();
           }
-          if (step.type === "again") setCanvasJob((j) => j && { ...j, again: true });
+          if (step.type === "again") setCanvasJob((j) => j && { ...j, again: true, chars: 0 });
+          if (step.type === "wait" && step.chars) setCanvasJob((j) => j && { ...j, chars: step.chars });
         }
       );
       asking.catch(() => {}); // it is awaited below
@@ -1314,6 +1319,14 @@ export default function App() {
     loadConversation(chatId, false, boxId);
   }
 
+  // Canvas C4: "Open in canvas" beside a workforce file. The server makes a chat with that workforce, or gives the chat
+  // and the canvas the file already has. An error is shown on the Workforce page.
+  async function openFileInCanvas(boxId, fileId) {
+    const done = await openBoxFileInCanvas(boxId, fileId);
+    loadConversation(done.conversation_id, false, boxId);
+    showCanvas(done.conversation_id, done.id);
+  }
+
   function handleBoxDeleted(boxId) {
     if (activeBoxId === boxId) setActiveBoxId(null);
   }
@@ -1325,11 +1338,21 @@ export default function App() {
     setFrontierInfo(null);
     setSelectedModel("auto");
     setSelectedThinking("low");
+    setServer("");
     if (!user?.id) return;
     let cancelled = false;
-    listModels()
+    let timer = null;
+    let pause = 3000;
+    const started = Date.now();
+    const late = () => !cancelled && setServer(Date.now() - started > 180000 ? "down" : "waking");
+    const slow = setInterval(late, 6000);
+    // The server sleeps when nobody uses it, and waking can take minutes. Until it answers this asks again and again,
+    // so the page is never stuck without its models. Each try gets a time limit, because a request can hang.
+    const load = () => listModels(AbortSignal.timeout(45000))
       .then((d) => {
         if (cancelled) return;
+        clearInterval(slow);
+        setServer("");
         const list = d.models || [];
         setModels(list);
         setFrontierInfo(d.frontier || null);
@@ -1340,11 +1363,25 @@ export default function App() {
           // storage unavailable: stay on Auto
         }
       })
-      .catch((err) => console.warn("Model list unavailable (non-fatal):", err.message));
+      .catch((err) => {
+        console.warn("Model list unavailable (non-fatal):", err.message);
+        if (cancelled) return;
+        if (err.status && err.status < 500) { // the server is awake and says no; asking again would not help
+          clearInterval(slow);
+          setServer("");
+          return;
+        }
+        late();
+        timer = setTimeout(load, pause);
+        pause = Math.min(pause * 1.6, 20000);
+      });
+    load();
     return () => {
       cancelled = true;
+      clearInterval(slow);
+      clearTimeout(timer);
     };
-  }, [user?.id]);
+  }, [user?.id, serverTry]);
 
   // The level must be one the chosen model offers. If not (a different model, or the trial ran out), step DOWN to the
   // nearest one it does offer, the same rule the server uses.
@@ -1438,6 +1475,7 @@ export default function App() {
             activeBoxId={effectiveBoxId}
             onUse={handleUseWorkforce}
             onOpenChat={handleOpenWorkforceChat}
+            onOpenFile={openFileInCanvas}
             openTo={boxPanelTarget}
             spotlight={boxSpotlight}
             onClearSpotlight={() => setBoxSpotlight(null)}
@@ -1474,6 +1512,17 @@ export default function App() {
               activeDoc={activeDoc}
               onClearDoc={clearActiveDoc}
             />
+          )}
+
+          {server && (
+            <div className="server-note" role="status">
+              <span>
+                {server === "down"
+                  ? "The server still doesn't answer. This page keeps trying by itself. Your chats and files are safe."
+                  : "The server is waking up, which can take a few minutes. This page continues by itself as soon as it answers."}
+              </span>
+              <button type="button" className="cv-btn" onClick={() => setServerTry((n) => n + 1)}>Try now</button>
+            </div>
           )}
 
           <CanvasStrip canvases={canvases} openId={canvasId} onOpen={(id) => showCanvas(canvasChat, id)} />
@@ -1560,6 +1609,7 @@ export default function App() {
             key={canvasId}
             ref={canvasPanelRef}
             canvasId={canvasId}
+            boxId={effectiveBoxId}
             onClose={() => setCanvasOpen(null)}
             onChanged={handleCanvasChanged}
             onDeleted={handleCanvasDeleted}
@@ -1631,4 +1681,4 @@ export default function App() {
       <ConfirmHost />
     </div>
   );
-}
+}
