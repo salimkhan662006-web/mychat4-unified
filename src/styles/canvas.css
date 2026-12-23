@@ -219,3 +219,20 @@ button.cv-title:hover { color: #fff; text-decoration: underline; text-decoration
   .cv-term { margin: 8px 12px 10px; padding: 10px 12px; }
   .cv-term-ask input { font-size: 16px; min-height: 42px; }
 }
+
+/* SEC-2 part 3: where the invitation code goes (PlanGate.jsx) */
+.plan-gate {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; flex-shrink: 0; margin: 4px 32px 8px; padding: 12px 14px;
+  font-size: 13px; line-height: 1.5; color: #F7DAD6; background: #1d0a0c; border: 1px solid var(--edge-strong); border-radius: var(--r-md);
+}
+.plan-gate.good { color: #CDEFD5; background: #0b170e; border-color: rgba(143, 214, 160, 0.4); }
+.plan-gate > span { flex: 1 1 260px; }
+.plan-gate-row { display: flex; gap: 8px; flex: 0 1 300px; }
+.plan-gate-row input {
+  flex: 1; min-width: 0; padding: 8px 11px; font-family: var(--mono, ui-monospace, monospace); font-size: 14px; letter-spacing: 0.04em;
+  color: #FFE9E6; background: #0c0506; border: 1px solid rgba(255, 46, 46, 0.45); border-radius: 8px; outline: none; text-transform: uppercase;
+}
+.plan-gate-row input::placeholder { color: #A08781; text-transform: none; }
+.plan-gate-row input:focus-visible { border-color: #FF6B6B; box-shadow: 0 0 0 2px rgba(255, 107, 107, 0.25); }
+.plan-gate-error { flex-basis: 100%; color: #FFA6A2; }
+@media (max-width: 720px) { .plan-gate { margin: 4px 12px 8px; } .plan-gate-row { flex: 1 1 100%; } .plan-gate-row input { font-size: 16px; } }

@@ -45,6 +45,7 @@ import { useIsMobile } from "./useIsMobile";
 import { spotlightFrom } from "./answerTrace";
 import CanvasPanel from "./components/CanvasPanel";
 import CanvasStrip from "./components/CanvasStrip";
+import PlanGate from "./components/PlanGate";
 import { CanvasCards, OpenInCanvas } from "./canvasContext";
 import { canvasKindFor, MAX_REQUEST, replyFor } from "./canvasAsk";
 import { guessLang, titleFor } from "./canvasKinds";
@@ -650,7 +651,7 @@ export default function App() {
     if (isIncognito || !convId) return; // never save incognito messages
     saveMessage(convId, role, content, false, meta).catch((err) => {
       console.warn("Message save failed (non-fatal):", err.message);
-      if (err.full) setErrorMsg(err.full); // SEC-2: this chat, or the account, is full
+      if (err.full) setErrorMsg(err.full); // SEC-2: this chat or the account is full, or there is no plan
     });
   }
 
@@ -1525,6 +1526,8 @@ export default function App() {
               <button type="button" className="cv-btn" onClick={() => setServerTry((n) => n + 1)}>Try now</button>
             </div>
           )}
+
+          {user && <PlanGate key={user.id} userId={user.id} retry={serverTry} />}
 
           <CanvasStrip canvases={canvases} openId={canvasId} onOpen={(id) => showCanvas(canvasChat, id)} />
 

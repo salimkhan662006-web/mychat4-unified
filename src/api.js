@@ -74,7 +74,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
 
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Backend error ${res.status}: ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Backend error ${res.status}: ${errText}`);
   }
 
   return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note, images, images_note, stills, trace }
@@ -94,7 +94,7 @@ export async function uploadPicture(blob) {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Picture upload failed (${res.status}): ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Picture upload failed (${res.status}): ${errText}`);
   }
   return res.json(); // { image_id, bytes, expires_in }
 }
@@ -127,7 +127,7 @@ export async function uploadDocument(file) {
 
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Upload failed (${res.status}): ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Upload failed (${res.status}): ${errText}`);
   }
 
   return res.json(); // { text, truncated, kind: pdf | word | slides | sheet | code | text }
@@ -145,7 +145,7 @@ export async function runAgentTask(docText, task, priorContext = null) {
 
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Agent task failed (${res.status}): ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Agent task failed (${res.status}): ${errText}`);
   }
 
   return res.json(); // { result, provider }
@@ -162,7 +162,7 @@ export async function createConversation(title = "New chat", boxId = null){
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(res.status === 409 ? errText : `Could not create conversation: ${res.status} ${errText}`);
+    throw new Error([403, 409].includes(res.status) ? errText : `Could not create conversation: ${res.status} ${errText}`);
   }
   return res.json();
 }
@@ -173,7 +173,7 @@ export async function listConversations() {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Could not list conversations: ${res.status} ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Could not list conversations: ${res.status} ${errText}`);
   }
   return res.json();
 }
@@ -184,7 +184,7 @@ export async function getConversationMessages(conversationId) {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Could not fetch messages: ${res.status} ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Could not fetch messages: ${res.status} ${errText}`);
   }
   return res.json();
 }
@@ -197,7 +197,7 @@ export async function updateConversation(conversationId, updates) {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Could not update conversation: ${res.status} ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Could not update conversation: ${res.status} ${errText}`);
   }
   return res.json();
 }
@@ -209,7 +209,7 @@ export async function deleteConversation(conversationId) {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Could not delete conversation: ${res.status} ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Could not delete conversation: ${res.status} ${errText}`);
   }
   return res.json();
 }
@@ -229,7 +229,7 @@ export async function saveMessage(conversationId, role, content, isPinnedRef = f
   if (!res.ok) {
     const errText = await readErrorDetail(res);
     const err = new Error(`Could not save message: ${res.status} ${errText}`);
-    if (res.status === 409) err.full = errText; // SEC-2: no room left: the person must see this, in plain words
+    if ([403, 409].includes(res.status)) err.full = errText; // SEC-2: no room left: the person must see this, in plain words
     throw err;
   }
   return res.json();
@@ -242,7 +242,7 @@ export async function togglePinMessage(messageId) {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Could not toggle pin: ${res.status} ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Could not toggle pin: ${res.status} ${errText}`);
   }
   return res.json();
 }
@@ -255,7 +255,7 @@ export async function createBoxedConversation(title, sourceConversationIds) {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Could not create boxed chat: ${res.status} ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Could not create boxed chat: ${res.status} ${errText}`);
   }
   return res.json();
 }
@@ -269,7 +269,7 @@ export async function getUsage() {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Could not fetch usage: ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Could not fetch usage: ${errText}`);
   }
   return res.json();
 }
@@ -280,7 +280,7 @@ export async function getRateLimits() {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Could not fetch rate limits: ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Could not fetch rate limits: ${errText}`);
   }
   return res.json();
 }
@@ -294,7 +294,7 @@ export async function getAccountSummary() {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Could not fetch account summary: ${res.status} ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Could not fetch account summary: ${res.status} ${errText}`);
   }
   return res.json();
 }
@@ -306,7 +306,7 @@ export async function resetAccountData() {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Could not reset account data: ${res.status} ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Could not reset account data: ${res.status} ${errText}`);
   }
   // Tell the app so it can clear the open chat and detach its box.
   window.dispatchEvent(new Event("mychat4:data-reset"));
@@ -320,7 +320,7 @@ export async function requestAccountDeletion() {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Could not request account deletion: ${res.status} ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Could not request account deletion: ${res.status} ${errText}`);
   }
   return res.json();
 }
@@ -333,7 +333,7 @@ export async function confirmAccountDeletion(token) {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Could not confirm account deletion: ${res.status} ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Could not confirm account deletion: ${res.status} ${errText}`);
   }
   return res.json();
 }
@@ -349,7 +349,7 @@ export async function planDocument(request, docType) {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Could not plan document: ${res.status} ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Could not plan document: ${res.status} ${errText}`);
   }
   return res.json(); // { plan, provider }
 }
@@ -367,7 +367,7 @@ export async function downloadGeneratedFile(plan, docType) {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Could not generate file: ${res.status} ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Could not generate file: ${res.status} ${errText}`);
   }
 
   const blob = await res.blob();
@@ -394,7 +394,7 @@ export async function runWebSearch(query, conversationId = null) {
   });
   if (!res.ok) {
     const errText = await readErrorDetail(res);
-    throw new Error(`Search failed: ${res.status} ${errText}`);
+    throw new Error(res.status === 403 ? errText : `Search failed: ${res.status} ${errText}`);
   }
   return res.json(); // { answer, sources, provider }
 }
@@ -471,6 +471,21 @@ export const renameBoxGroup = (boxId, groupId, name) =>
   boxRequest("PATCH", `/boxes/${boxId}/groups/${groupId}`, { name }, "Could not rename group");
 export const promoteBoxGroup = (boxId, groupId) =>
   boxRequest("POST", `/boxes/${boxId}/groups/${groupId}/promote`, null, "Could not make the group yours");
+// SEC-2 part 3: does this person have a running plan ({state: active | ended | none, plan, ends_at}), and using a code.
+export const getMyAccess = () => boxRequest("GET", "/account/access", null, "Could not load your plan");
+export async function redeemCode(code) {
+  const res = await fetch(`${BACKEND_URL}/account/redeem-code`, {
+    method: "POST",
+    headers: await authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ code }),
+  });
+  if (!res.ok) {
+    const err = new Error(await readErrorDetail(res));
+    err.status = res.status;
+    throw err;
+  }
+  return res.json();
+}
 // IM-5b: the person's plan (trial or subscriber), its caps, and how much of the account is used.
 export const getMyPlan = () => boxRequest("GET", "/account/plan", null, "Could not load your plan");
 // scan = false: one of several files; the caller asks for one re-scan after the last one.

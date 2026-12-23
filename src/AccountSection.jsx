@@ -238,8 +238,10 @@ export default function AccountSection() {
                 line or a route. The counts are worked out when you open the page, never stored and never sent
                 to an AI provider. Dismissing a proposal remembers only the references of its two files. Routes
                 and dismissed proposals are removed with their files, the workforce, Reset data and Delete
-                account. Your plan (trial or subscriber) is stored with your account because it sets how many
-                workforces, files, lines and routes you can have.
+                account. Your plan (trial or subscriber) and the day it ends are stored with your account because they set how many
+                workforces, files, lines and routes you can have, and whether you can use AI. If you used an invitation
+                code, we keep which code it was and when. Delete account deletes your plan and removes you from the code.
+                Without a running plan you can still read, download and delete everything you have.
                 The workforce map: when you ask about the workforce itself (its lines, groups, links or how
                 many files it has), or use Ask about this map on the graph page, the AI provider is also sent
                 a short map: the file names, which files are linked and by what kind of line, the line labels,

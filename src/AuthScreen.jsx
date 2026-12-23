@@ -136,10 +136,10 @@ export default function AuthScreen() {
           <input
             className="auth-input"
             type="password"
-            placeholder="Password"
+            placeholder={mode === "signup" ? "Password (at least 10 characters)" : "Password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            minLength={6}
+            minLength={mode === "signup" ? 10 : undefined} // SEC-2: older, shorter passwords still log in
             required
           />
 
