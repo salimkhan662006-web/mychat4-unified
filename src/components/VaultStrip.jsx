@@ -3,6 +3,7 @@
 
 import { ShieldOff, ShieldCheck, Lock, Unlock } from "lucide-react";
 import Icon from "./Icon";
+import PageStyle from "./PageStyle";
 
 export default function VaultStrip({ status, onSetup, onUnlock, onLock, onErase }) {
   if (status === "checking") return null;
@@ -40,7 +41,7 @@ export default function VaultStrip({ status, onSetup, onUnlock, onLock, onErase 
         </>
       )}
 
-      <style>{`
+      <PageStyle css={`
         .vs-strip {
           display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
           margin: 4px 0 8px; padding: 9px 10px; border-radius: 10px;
@@ -57,7 +58,7 @@ export default function VaultStrip({ status, onSetup, onUnlock, onLock, onErase 
           background: linear-gradient(135deg, #FF2E2E, #8B1A1A); color: #0a0202;
           border: none; font-weight: 600;
         }
-      `}</style>
+      `} />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "./AuthContext";
+import PageStyle from "./components/PageStyle";
 
 // Turns Supabase's raw error text into something a person can act on.
 function friendlyAuthError(raw) {
@@ -163,9 +164,7 @@ export default function AuthScreen() {
         </div>
       </div>
 
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap');
-
+      <PageStyle css={`
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         .auth-root {
@@ -273,7 +272,7 @@ export default function AuthScreen() {
         .auth-footer { text-align: center; margin-top: 20px; font-size: 12px; color: #6B5551; }
         .auth-footer span { color: #FF6B6B; cursor: pointer; font-weight: 500; }
         .auth-footer span:hover { text-decoration: underline; }
-      `}</style>
+      `} />
     </div>
   );
 }

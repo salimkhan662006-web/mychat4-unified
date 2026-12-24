@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { confirmAccountDeletion } from "./api";
+import PageStyle from "./components/PageStyle";
 
 export default function ConfirmDelete() {
   const [status, setStatus] = useState("confirming"); // confirming | success | error
@@ -55,8 +56,7 @@ export default function ConfirmDelete() {
         )}
       </div>
 
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500&display=swap');
+      <PageStyle css={`
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         .cd-root {
@@ -94,7 +94,7 @@ export default function ConfirmDelete() {
         }
 
         .cd-desc { font-size: 13px; color: #8A7570; line-height: 1.6; }
-      `}</style>
+      `} />
     </div>
   );
 }

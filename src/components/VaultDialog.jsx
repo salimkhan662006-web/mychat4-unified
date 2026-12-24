@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { ShieldCheck, Unlock, Trash2 } from "lucide-react";
 import Icon from "./Icon";
+import PageStyle from "./PageStyle";
 
 const MIN_LEN = 8;
 
@@ -169,7 +170,7 @@ export default function VaultDialog({ mode, onSetup, onUnlock, onErase, onClose 
         )}
       </div>
 
-      <style>{`
+      <PageStyle css={`
         .vault-overlay {
           position: fixed; inset: 0; z-index: 130;
           background: rgba(0,0,0,0.78); backdrop-filter: blur(4px);
@@ -227,7 +228,7 @@ export default function VaultDialog({ mode, onSetup, onUnlock, onErase, onClose 
           background: rgba(255,46,46,0.15); border-color: rgba(255,46,46,0.45); color: #FFB3B0;
         }
         .vault-link { margin-top: 14px; font-size: 11px; color: #6B5551; text-align: center; line-height: 1.5; }
-      `}</style>
+      `} />
     </div>
   );
 }

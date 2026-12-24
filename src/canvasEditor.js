@@ -7,11 +7,28 @@ import { unifiedMergeView } from "@codemirror/merge";
 import { indentWithTab } from "@codemirror/commands";
 import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
+import { StyleModule } from "style-mod";
 import { html } from "@codemirror/lang-html";
 import { javascript } from "@codemirror/lang-javascript";
 import { css } from "@codemirror/lang-css";
 import { python } from "@codemirror/lang-python";
 import { colouring } from "./canvasKinds";
+
+// SEC-2 part 5: the editor normally writes its look into a <style> tag, which the site's policy (public/_headers,
+// style-src) no longer allows. Here the same rules go into a sheet made by our own script, ahead of the screens' CSS.
+let editorSheet = null;
+let editorLook = [];
+StyleModule.mount = (_root, modules) => {
+  const wanted = [].concat(modules);
+  const next = [...editorLook.filter((m) => !wanted.includes(m)), ...wanted];
+  if (editorSheet && next.length === editorLook.length && next.every((m, i) => m === editorLook[i])) return;
+  if (!editorSheet) {
+    editorSheet = new CSSStyleSheet();
+    document.adoptedStyleSheets = [editorSheet, ...document.adoptedStyleSheets];
+  }
+  editorLook = next;
+  editorSheet.replaceSync(next.map((m) => m.getRules()).join("\n"));
+};
 
 const LANGUAGES = {
   html: () => html(),

@@ -27,7 +27,8 @@
     "pixi.js": "^8.22.0",
     "pyodide": "314.0.8",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "style-mod": "4.1.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

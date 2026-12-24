@@ -9,6 +9,7 @@ import {
 import Icon from "./components/Icon";
 import VaultStrip from "./components/VaultStrip";
 import { confirmDialog } from "./confirm";
+import PageStyle from "./components/PageStyle";
 
 export default function HistorySidebar({
   open,
@@ -218,7 +219,7 @@ export default function HistorySidebar({
         </div>
       </div>
 
-      <style>{`
+      <PageStyle css={`
         .history-sidebar-overlay {
           position: fixed; inset: 0; z-index: 90;
           background: rgba(0,0,0,0.5);
@@ -351,7 +352,7 @@ export default function HistorySidebar({
         .hs-item-checkbox.checked {
           background: #FF2E2E; border-color: #FF2E2E; color: #0a0202;
         }
-      `}</style>
+      `} />
     </div>
   );
 }

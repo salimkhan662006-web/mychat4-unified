@@ -1,5 +1,6 @@
 import { useAppearance } from "./AppearanceContext";
 import { PRESETS, matchPreset } from "./appearancePresets";
+import PageStyle from "./components/PageStyle";
 
 const FONT_SIZES = [
   { id: "small", label: "Small" },
@@ -214,7 +215,7 @@ export default function AppearanceSection() {
         Reset to defaults (Ember)
       </div>
 
-      <style>{`
+      <PageStyle css={`
         .app-section { margin-bottom: 28px; }
 
         .app-section-header {
@@ -302,7 +303,7 @@ export default function AppearanceSection() {
         .sw-focus    { background: linear-gradient(90deg, #0a0506 25%, #1a0c0d 25% 75%, #0a0506 75%); }
         .sw-inferno  { background: radial-gradient(circle at 30% 70%, rgba(255,60,40,0.85), transparent 65%), radial-gradient(circle at 80% 20%, rgba(255,46,46,0.5), transparent 55%), #1a0505; }
         .sw-midnight { background: radial-gradient(circle at 70% 30%, rgba(160,40,50,0.25), transparent 60%), #05030a; }
-      `}</style>
+      `} />
     </div>
   );
 }

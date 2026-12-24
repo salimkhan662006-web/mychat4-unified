@@ -3,6 +3,7 @@ import { MessageSquare, Bot, Activity, Hash, KeyRound, Package, VenetianMask, Im
 import { useAuth } from "./AuthContext";
 import { getAccountSummary, resetAccountData, requestAccountDeletion } from "./api";
 import Icon from "./components/Icon";
+import PageStyle from "./components/PageStyle";
 
 export default function AccountSection() {
   const { user, signOut } = useAuth();
@@ -466,7 +467,7 @@ export default function AccountSection() {
         )}
       </div>
 
-      <style>{`
+      <PageStyle css={`
         .acc-section { margin-bottom: 26px; }
         .acc-section.danger { padding-top: 4px; }
 
@@ -561,7 +562,7 @@ export default function AccountSection() {
           font-size: 12.5px; color: #6BC98A; background: rgba(74,222,128,0.08);
           border: 1px solid rgba(74,222,128,0.3); border-radius: 10px; padding: 12px 14px;
         }
-      `}</style>
+      `} />
     </div>
   );
 }

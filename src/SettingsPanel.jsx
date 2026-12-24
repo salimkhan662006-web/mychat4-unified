@@ -20,6 +20,7 @@ import AppearanceSection from "./AppearanceSection";
 import { getUsage, getRateLimits } from "./api";
 import Icon from "./components/Icon";
 import { BUILD_ID } from "./version";
+import PageStyle from "./components/PageStyle";
 
 // Friendly names for each feature in the "By feature" list.
 const ENDPOINT_LABELS = {
@@ -292,7 +293,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
         </div>
       </div>
 
-      <style>{`
+      <PageStyle css={`
         .settings-overlay {
           position: fixed; inset: 0; z-index: 100;
           background: rgba(0,0,0,0.7);
@@ -477,7 +478,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
           display: flex; justify-content: space-between;
           font-size: 11px; color: #8A7570; font-family: monospace;
         }
-      `}</style>
+      `} />
     </div>
   );
 }
