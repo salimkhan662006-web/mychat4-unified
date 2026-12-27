@@ -7,7 +7,7 @@
 import { supabase } from "./supabaseClient";
 import { stripMarks } from "./answerTrace";
 
-const BACKEND_URL = "https://mychat4-backend.onrender.com";
+const BACKEND_URL = "https://api.isahiriai.in";
 
 /**
  * Returns headers with the current user's auth token attached, if
