@@ -2,6 +2,7 @@
 
 import { Search, TriangleAlert } from "lucide-react";
 import Icon from "./Icon";
+import AnswerCheck from "./AnswerCheck";
 import { dayText, warningText } from "../searchWarning";
 
 // Extracts a display hostname from a URL without ever throwing —
@@ -78,6 +79,7 @@ export default function SearchCard({ message }) {
         <div className="search-card-answer">
           {renderAnswerWithCitations(m.content, m.id)}
         </div>
+        <AnswerCheck message={m} />
         {m.sources?.length > 0 && (
           <div className="search-sources">
             <div className="search-sources-label">Sources</div>
