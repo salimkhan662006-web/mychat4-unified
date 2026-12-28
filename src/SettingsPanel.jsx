@@ -221,7 +221,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
                   <div className="usage-note">
                     These numbers are your own usage across all providers (Groq and
                     OpenRouter). Only token counts and the thinking level are recorded — never the text of your
-                    messages. Free-tier rate limits reset daily per provider.
+                    messages. The app&apos;s daily limits start again at midnight UTC.
                   </div>
                 </>
               )}

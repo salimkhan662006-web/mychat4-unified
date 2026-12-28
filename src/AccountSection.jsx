@@ -158,7 +158,7 @@ export default function AccountSection() {
                 switch that off. So don&apos;t put anything private in a web search. We plan to replace Tavily before the public launch. Pictures you attach for the AI to read go
                 only to Qwen4 35B or Kimi K3.1 Pro through OpenRouter, under the same rule, never to Groq (see
                 "Pictures you attach" below), and so do the stills of a video (see "Videos you attach"). The text
-                of a document you upload goes to the same free providers as chat when you ask about it. Each has its own privacy terms. Google
+                of a document you upload goes to the same providers as chat when you ask about it. Each has its own privacy terms. Google
                 Gemini is not used. Don't share anything you wouldn't want a third-party AI service to
                 process.
               </div>
@@ -317,7 +317,7 @@ export default function AccountSection() {
               <div className="acc-transparency-desc">
                 To keep the app affordable we count how much is used: your AI requests today and your web searches this
                 month (up to 50, and 1,000 for everyone together) and your answer checks this month (up to 20). These are numbers only, never what you asked. Text AI
-                also has one daily budget for the whole app; that total holds nobody&apos;s name. Reset data does not refill
+                also has one daily budget for the whole app. When it is used up, no AI answers until midnight UTC. That total holds nobody&apos;s name. Reset data does not refill
                 a limit: of today&apos;s use it keeps only the bare numbers. Delete account deletes your numbers. An account
                 holds up to 500 chats, 2,000 messages in one chat and 15 MB of saved chats. When something is full, the
                 app says so and nothing already saved is deleted.
@@ -330,7 +330,7 @@ export default function AccountSection() {
               <div className="acc-transparency-label">Images</div>
               <div className="acc-transparency-desc">
                 When you press Build prompt, the two notes you typed (what to show and what to leave out) are sent to an
-                AI provider, the same free providers as chat, to be rewritten into one prompt. When you press Generate,
+                AI provider, the same providers as chat, to be rewritten into one prompt. When you press Generate,
                 only that finished prompt and the picture size are sent to Black Forest Labs (BFL), which makes the
                 image. Never sent: your chat messages, workforces, files, name or email. Notes that look like they hold
                 secrets or personal numbers are blocked before they leave the server. We do not store your notes,
@@ -390,7 +390,7 @@ export default function AccountSection() {
                 the file in its memory and sends only the text back to your browser; it keeps neither the file nor
                 the text, and its log records only the kind of file and its length, never the name or the text.
                 The text stays in your browser for that chat. When you ask about it (a chip such as Summarise, or a
-                question you type), the text, or the AI's last answer about it, is sent to the same free AI
+                question you type), the text, or the AI's last answer about it, is sent to the same AI
                 providers as chat. The chat saves the document's name and length on its card, and your questions
                 and the answers, like other messages. Old .doc, .xls and .ppt files, archives, programs and audio
                 are refused before upload.
