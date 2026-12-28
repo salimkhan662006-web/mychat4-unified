@@ -1029,7 +1029,7 @@ export default function App() {
         ));
         return;
       }
-      if (String(err.message).includes("Backend error 402")) {
+      if (err?.status === 402) {
         // Frontier trial is used up: stop offering it and fall back to the free chain.
         setFrontierInfo((f) => (f ? { ...f, trial_left: 0 } : f));
         setSelectedModel("auto");
@@ -1343,7 +1343,7 @@ export default function App() {
         await updateConversation(conversationId, { box_id: boxId });
       } catch (err) {
         setActiveBoxId(previous);
-        setErrorMsg(`Could not update this chat's box: ${err.message}`);
+        setErrorMsg(`Could not update this chat's workforce: ${err.message}`);
       }
     }
   }

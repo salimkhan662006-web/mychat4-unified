@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { MessageSquare, Bot, Activity, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon, ImagePlus, Palette, FileText, Film, SquareCode } from "lucide-react";
+import { MessageSquare, Bot, Activity, Archive, Server, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon, ImagePlus, Palette, FileText, Film, SquareCode } from "lucide-react";
 import { useAuth } from "./AuthContext";
 import { getAccountSummary, resetAccountData, requestAccountDeletion } from "./api";
 import Icon from "./components/Icon";
@@ -197,6 +197,31 @@ export default function AccountSection() {
             </div>
           </div>
         </div>
+          <div className="acc-transparency-row">
+            <span className="acc-transparency-icon"><Icon icon={Server} size={18} /></span>
+            <div>
+              <div className="acc-transparency-label">Where the app runs</div>
+              <div className="acc-transparency-desc">
+                Our server runs at Render and our database at Supabase. Everything between your browser and our server
+                passes through Cloudflare, which hands it on and protects the app from floods of requests. To do that,
+                Cloudflare technically handles the content of each request, such as your messages, and your IP address.
+                An address that sends far too many requests in a few seconds is blocked for a short time.
+              </div>
+            </div>
+          </div>
+          <div className="acc-transparency-row">
+            <span className="acc-transparency-icon"><Icon icon={Archive} size={18} /></span>
+            <div>
+              <div className="acc-transparency-label">Backups</div>
+              <div className="acc-transparency-desc">
+                About once a week we make a copy of the database, so that your work isn&apos;t lost if something breaks. It
+                holds what is stored for you, such as your email address, chats, canvases and workforces. The copy is locked with a
+                password before it is saved and is kept outside the cloud. A backup is removed after about 8 weeks, but the newest four are
+                always kept, so one can stay longer. What you delete, and a deleted account, is gone from the app at once and stays
+                in older backups until those are removed.
+              </div>
+            </div>
+          </div>
           <div className="acc-transparency-row">
             <span className="acc-transparency-icon"><Icon icon={KeyRound} size={18} /></span>
             <div>
@@ -413,7 +438,8 @@ export default function AccountSection() {
         <div className="acc-danger-desc">
           Permanently deletes all your conversations, messages, canvases, workforces, notes, files, lines, routes and groups, and detaches
           your usage history from your account. Your account and login stay
-          intact — this just wipes the slate clean. Your free Frontier and image trial counters, today's canvas count and your plan are kept, so limits can't be dodged.
+          intact — this just wipes the slate clean. Your free Frontier and image trial counters, today's numbers, this month's web search count and your plan are kept, so limits can't be dodged.
+          Older backups keep a copy until they are removed (see "Backups" above).
         </div>
         {resetDone ? (
           <div className="acc-success">✓ All your data has been reset.</div>
@@ -442,7 +468,7 @@ export default function AccountSection() {
         <div className="acc-danger-desc">
           Permanently deletes your account and all associated data. This cannot be
           undone. We'll email you a confirmation link — nothing is deleted until you
-          click it.
+          click it. Older backups keep a copy until they are removed, usually after about 8 weeks (see "Backups" above).
         </div>
         {deleteRequested ? (
           <div className="acc-success">

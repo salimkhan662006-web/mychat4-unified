@@ -242,8 +242,8 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
               {limits && !limitsLoading && (
                 <>
                   <div className="usage-note" style={{ marginTop: 0, marginBottom: 20 }}>
-                    {limits.reset_note}. These are daily free-tier caps per provider —
-                    when one fills up, your app automatically falls back to the next.
+                    {limits.reset_note}. These are the app&apos;s daily limits for each AI model,
+                    shared by everyone. When one is full, normal chat moves on to the next one.
                   </div>
 
                   <div className="limits-list">

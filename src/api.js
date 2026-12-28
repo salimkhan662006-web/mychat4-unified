@@ -24,6 +24,20 @@ async function authHeaders(extra = {}) {
   return headers;
 }
 
+// SEC-2: what a person reads when the server can't be reached, or answers with something that isn't ours (an error page).
+const NO_CONNECTION = "The app can't reach the server. Check your connection and try again in a moment.";
+const NO_PROPER_ANSWER = "The server didn't answer properly. Please try again in a moment.";
+
+/** fetch, but a lost connection gives a sentence instead of the browser's "Failed to fetch". It has no err.status. */
+async function send(url, options) {
+  try {
+    return await fetch(url, options);
+  } catch (err) {
+    if (err?.name === "AbortError") throw err; // the Stop button
+    throw new Error(NO_CONNECTION, { cause: err });
+  }
+}
+
 /**
  * Reads a failed response and returns just the human-readable message.
  * The backend sends errors as {"detail": "..."}; we show the text, not the JSON.
@@ -35,9 +49,14 @@ async function readErrorDetail(res) {
     if (typeof parsed.detail === "string") return parsed.detail;
     if (Array.isArray(parsed.detail)) return "Your request was not valid. Please check it and try again.";
   } catch {
-    // not JSON — fall through to the raw text
+    // not JSON: an error page or a bare "Internal Server Error"
   }
-  return raw;
+  return NO_PROPER_ANSWER;
+}
+
+/** SEC-2: the error for a failed response: the server's own sentence, with the status in err.status, never in the text. */
+async function failed(res) {
+  return Object.assign(new Error(await readErrorDetail(res)), { status: res.status });
 }
 
 /**
@@ -54,7 +73,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
       content: stripMarks(m.content), // IM-5a: citation markers are for the screen only
     }));
 
-  const res = await fetch(`${BACKEND_URL}/chat`, {
+  const res = await send(`${BACKEND_URL}/chat`, {
     method: "POST",
     ...(signal ? { signal } : {}), // UP-1a: the Stop button aborts the wait (the server still finishes)
     headers: await authHeaders({ "Content-Type": "application/json" }),
@@ -73,8 +92,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
   });
 
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Backend error ${res.status}: ${errText}`);
+    throw await failed(res);
   }
 
   return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note, images, images_note, stills, trace }
@@ -87,14 +105,13 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
 export async function uploadPicture(blob) {
   const formData = new FormData();
   formData.append("file", blob, "picture.jpg");
-  const res = await fetch(`${BACKEND_URL}/vision/upload`, {
+  const res = await send(`${BACKEND_URL}/vision/upload`, {
     method: "POST",
     headers: await authHeaders(),
     body: formData,
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Picture upload failed (${res.status}): ${errText}`);
+    throw await failed(res);
   }
   return res.json(); // { image_id, bytes, expires_in }
 }
@@ -102,7 +119,7 @@ export async function uploadPicture(blob) {
 /** UP-2b: drops a picture the person removed before sending. Never throws. */
 export async function dropPicture(imageId) {
   try {
-    await fetch(`${BACKEND_URL}/vision/${encodeURIComponent(imageId)}`, {
+    await send(`${BACKEND_URL}/vision/${encodeURIComponent(imageId)}`, {
       method: "DELETE",
       headers: await authHeaders(),
     });
@@ -119,15 +136,14 @@ export async function uploadDocument(file) {
   const formData = new FormData();
   formData.append("file", file);
 
-  const res = await fetch(`${BACKEND_URL}/upload`, {
+  const res = await send(`${BACKEND_URL}/upload`, {
     method: "POST",
     headers: await authHeaders(),
     body: formData,
   });
 
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Upload failed (${res.status}): ${errText}`);
+    throw await failed(res);
   }
 
   return res.json(); // { text, truncated, kind: pdf | word | slides | sheet | code | text }
@@ -137,15 +153,14 @@ export async function uploadDocument(file) {
  * Runs a specific task against previously uploaded document text.
  */
 export async function runAgentTask(docText, task, priorContext = null) {
-  const res = await fetch(`${BACKEND_URL}/agent`, {
+  const res = await send(`${BACKEND_URL}/agent`, {
     method: "POST",
     headers: await authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ doc_text: docText, task, prior_context: priorContext }),
   });
 
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Agent task failed (${res.status}): ${errText}`);
+    throw await failed(res);
   }
 
   return res.json(); // { result, provider }
@@ -155,67 +170,62 @@ export async function runAgentTask(docText, task, priorContext = null) {
 // Conversation history — all require login
 // ---------------------------------------------------------------
 export async function createConversation(title = "New chat", boxId = null){
-  const res = await fetch(`${BACKEND_URL}/conversations`, {
+  const res = await send(`${BACKEND_URL}/conversations`, {
     method: "POST",
     headers: await authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ title, ...(boxId ? { box_id: boxId } : {}) }),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error([403, 409].includes(res.status) ? errText : `Could not create conversation: ${res.status} ${errText}`);
+    throw await failed(res);
   }
   return res.json();
 }
 
 export async function listConversations() {
-  const res = await fetch(`${BACKEND_URL}/conversations`, {
+  const res = await send(`${BACKEND_URL}/conversations`, {
     headers: await authHeaders(),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Could not list conversations: ${res.status} ${errText}`);
+    throw await failed(res);
   }
   return res.json();
 }
 
 export async function getConversationMessages(conversationId) {
-  const res = await fetch(`${BACKEND_URL}/conversations/${conversationId}/messages`, {
+  const res = await send(`${BACKEND_URL}/conversations/${conversationId}/messages`, {
     headers: await authHeaders(),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Could not fetch messages: ${res.status} ${errText}`);
+    throw await failed(res);
   }
   return res.json();
 }
 
 export async function updateConversation(conversationId, updates) {
-  const res = await fetch(`${BACKEND_URL}/conversations/${conversationId}`, {
+  const res = await send(`${BACKEND_URL}/conversations/${conversationId}`, {
     method: "PATCH",
     headers: await authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(updates),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Could not update conversation: ${res.status} ${errText}`);
+    throw await failed(res);
   }
   return res.json();
 }
 
 export async function deleteConversation(conversationId) {
-  const res = await fetch(`${BACKEND_URL}/conversations/${conversationId}`, {
+  const res = await send(`${BACKEND_URL}/conversations/${conversationId}`, {
     method: "DELETE",
     headers: await authHeaders(),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Could not delete conversation: ${res.status} ${errText}`);
+    throw await failed(res);
   }
   return res.json();
 }
 
 export async function saveMessage(conversationId, role, content, isPinnedRef = false, meta = null) {
-  const res = await fetch(`${BACKEND_URL}/messages`, {
+  const res = await send(`${BACKEND_URL}/messages`, {
     method: "POST",
     headers: await authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({
@@ -227,35 +237,32 @@ export async function saveMessage(conversationId, role, content, isPinnedRef = f
     }),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    const err = new Error(`Could not save message: ${res.status} ${errText}`);
-    if ([403, 409].includes(res.status)) err.full = errText; // SEC-2: no room left: the person must see this, in plain words
+    const err = await failed(res);
+    if ([403, 409].includes(res.status)) err.full = err.message; // SEC-2: no room left: the person must see this, in plain words
     throw err;
   }
   return res.json();
 }
 
 export async function togglePinMessage(messageId) {
-  const res = await fetch(`${BACKEND_URL}/messages/${messageId}/pin`, {
+  const res = await send(`${BACKEND_URL}/messages/${messageId}/pin`, {
     method: "PATCH",
     headers: await authHeaders(),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Could not toggle pin: ${res.status} ${errText}`);
+    throw await failed(res);
   }
   return res.json();
 }
 
 export async function createBoxedConversation(title, sourceConversationIds) {
-  const res = await fetch(`${BACKEND_URL}/conversations/box`, {
+  const res = await send(`${BACKEND_URL}/conversations/box`, {
     method: "POST",
     headers: await authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ title, source_conversation_ids: sourceConversationIds }),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Could not create boxed chat: ${res.status} ${errText}`);
+    throw await failed(res);
   }
   return res.json();
 }
@@ -264,23 +271,21 @@ export async function createBoxedConversation(title, sourceConversationIds) {
 // Usage + rate limits — both require login now
 // ---------------------------------------------------------------
 export async function getUsage() {
-  const res = await fetch(`${BACKEND_URL}/usage`, {
+  const res = await send(`${BACKEND_URL}/usage`, {
     headers: await authHeaders(),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Could not fetch usage: ${errText}`);
+    throw await failed(res);
   }
   return res.json();
 }
 
 export async function getRateLimits() {
-  const res = await fetch(`${BACKEND_URL}/rate-limits`, {
+  const res = await send(`${BACKEND_URL}/rate-limits`, {
     headers: await authHeaders(),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Could not fetch rate limits: ${errText}`);
+    throw await failed(res);
   }
   return res.json();
 }
@@ -289,24 +294,22 @@ export async function getRateLimits() {
 // Account management
 // ---------------------------------------------------------------
 export async function getAccountSummary() {
-  const res = await fetch(`${BACKEND_URL}/account/summary`, {
+  const res = await send(`${BACKEND_URL}/account/summary`, {
     headers: await authHeaders(),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Could not fetch account summary: ${res.status} ${errText}`);
+    throw await failed(res);
   }
   return res.json();
 }
 
 export async function resetAccountData() {
-  const res = await fetch(`${BACKEND_URL}/account/reset-data`, {
+  const res = await send(`${BACKEND_URL}/account/reset-data`, {
     method: "POST",
     headers: await authHeaders(),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Could not reset account data: ${res.status} ${errText}`);
+    throw await failed(res);
   }
   // Tell the app so it can clear the open chat and detach its box.
   window.dispatchEvent(new Event("mychat4:data-reset"));
@@ -314,26 +317,24 @@ export async function resetAccountData() {
 }
 
 export async function requestAccountDeletion() {
-  const res = await fetch(`${BACKEND_URL}/account/request-deletion`, {
+  const res = await send(`${BACKEND_URL}/account/request-deletion`, {
     method: "POST",
     headers: await authHeaders(),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Could not request account deletion: ${res.status} ${errText}`);
+    throw await failed(res);
   }
   return res.json();
 }
 
 export async function confirmAccountDeletion(token) {
-  const res = await fetch(`${BACKEND_URL}/account/confirm-deletion`, {
+  const res = await send(`${BACKEND_URL}/account/confirm-deletion`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token }),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Could not confirm account deletion: ${res.status} ${errText}`);
+    throw await failed(res);
   }
   return res.json();
 }
@@ -342,14 +343,13 @@ export async function confirmAccountDeletion(token) {
 // Document generation — Excel & PowerPoint
 // ---------------------------------------------------------------
 export async function planDocument(request, docType) {
-  const res = await fetch(`${BACKEND_URL}/generate/plan`, {
+  const res = await send(`${BACKEND_URL}/generate/plan`, {
     method: "POST",
     headers: await authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ request, doc_type: docType }),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Could not plan document: ${res.status} ${errText}`);
+    throw await failed(res);
   }
   return res.json(); // { plan, provider }
 }
@@ -360,14 +360,13 @@ export async function planDocument(request, docType) {
  * user can open in PowerPoint or Excel.
  */
 export async function downloadGeneratedFile(plan, docType) {
-  const res = await fetch(`${BACKEND_URL}/generate/file`, {
+  const res = await send(`${BACKEND_URL}/generate/file`, {
     method: "POST",
     headers: await authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ plan, doc_type: docType }),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Could not generate file: ${res.status} ${errText}`);
+    throw await failed(res);
   }
 
   const blob = await res.blob();
@@ -387,14 +386,13 @@ export async function downloadGeneratedFile(plan, docType) {
 // Web search / research
 // ---------------------------------------------------------------
 export async function runWebSearch(query, conversationId = null) {
-  const res = await fetch(`${BACKEND_URL}/search`, {
+  const res = await send(`${BACKEND_URL}/search`, {
     method: "POST",
     headers: await authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ query, conversation_id: conversationId }),
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    throw new Error(res.status === 403 ? errText : `Search failed: ${res.status} ${errText}`);
+    throw await failed(res);
   }
   return res.json(); // { answer, sources, provider }
 }
@@ -402,7 +400,7 @@ export async function runWebSearch(query, conversationId = null) {
 // Boxes (instructions + notes) — all require login
 // ---------------------------------------------------------------
 async function boxRequest(method, path, body, errLabel, signal) {
-  const res = await fetch(`${BACKEND_URL}${path}`, {
+  const res = await send(`${BACKEND_URL}${path}`, {
     method,
     signal,
     headers: await authHeaders(body ? { "Content-Type": "application/json" } : {}),
@@ -477,7 +475,7 @@ export const promoteBoxGroup = (boxId, groupId) =>
 // SEC-2 part 3: does this person have a running plan ({state: active | ended | none, plan, ends_at}), and using a code.
 export const getMyAccess = () => boxRequest("GET", "/account/access", null, "Could not load your plan");
 export async function redeemCode(code) {
-  const res = await fetch(`${BACKEND_URL}/account/redeem-code`, {
+  const res = await send(`${BACKEND_URL}/account/redeem-code`, {
     method: "POST",
     headers: await authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ code }),
@@ -495,7 +493,7 @@ export const getMyPlan = () => boxRequest("GET", "/account/plan", null, "Could n
 export async function uploadBoxFile(boxId, file, scan = true) {
   const formData = new FormData();
   formData.append("file", file);
-  const res = await fetch(`${BACKEND_URL}/boxes/${boxId}/files${scan ? "" : "?scan=false"}`, {
+  const res = await send(`${BACKEND_URL}/boxes/${boxId}/files${scan ? "" : "?scan=false"}`, {
     method: "POST",
     headers: await authHeaders(),
     body: formData,
@@ -566,7 +564,7 @@ export const getCanvasUse = () => boxRequest("GET", "/canvas-ai", null, "Could n
  */
 export async function askCanvas(body, signal, onStep) {
   const told = (message, status) => Object.assign(new Error(message), { fromServer: true, status });
-  const res = await fetch(`${BACKEND_URL}/canvas-ai`, {
+  const res = await send(`${BACKEND_URL}/canvas-ai`, {
     method: "POST",
     signal,
     headers: await authHeaders({ "Content-Type": "application/json" }),
@@ -601,7 +599,7 @@ export const startImage = (positive, negative, prompt, ratio, tier) =>
 export const getImageProgress = (jobId) =>
   boxRequest("GET", `/images/${jobId}`, null, "Could not check the image");
 export async function fetchImageBlob(jobId) {
-  const res = await fetch(`${BACKEND_URL}/images/${jobId}/file`, { headers: await authHeaders() });
+  const res = await send(`${BACKEND_URL}/images/${jobId}/file`, { headers: await authHeaders() });
   if (!res.ok) throw new Error(await readErrorDetail(res));
   return res.blob();
 }
