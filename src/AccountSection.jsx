@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { MessageSquare, Bot, Activity, Archive, Server, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon, ImagePlus, Palette, FileText, Film, SquareCode } from "lucide-react";
+import { MessageSquare, Bot, Activity, Archive, Server, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon, ImagePlus, Palette, FileText, Film, SquareCode, ShieldCheck } from "lucide-react";
 import { useAuth } from "./AuthContext";
 import { getAccountSummary, resetAccountData, requestAccountDeletion } from "./api";
 import Icon from "./components/Icon";
@@ -153,12 +153,27 @@ export default function AccountSection() {
                 usage numbers. Frontier mode sends your
                 message to the Kimi K3.1 Pro model through OpenRouter under the same rule, and a small
                 counter of your free Frontier messages is kept. Image creation goes to Black Forest Labs
-                (see Images below), and web searches go to Tavily (a question about current events is looked up twice, once in the news). Pictures you attach for the AI to read go
+                (see Images below), and web searches go to Tavily (a question about current events is looked up twice, once in the news).
+                Please know: Tavily&apos;s terms allow it to keep what is searched and to use it to train AI models, and we found no way to
+                switch that off. So don&apos;t put anything private in a web search. We plan to replace Tavily before the public launch. Pictures you attach for the AI to read go
                 only to Qwen4 35B or Kimi K3.1 Pro through OpenRouter, under the same rule, never to Groq (see
                 "Pictures you attach" below), and so do the stills of a video (see "Videos you attach"). The text
                 of a document you upload goes to the same free providers as chat when you ask about it. Each has its own privacy terms. Google
                 Gemini is not used. Don't share anything you wouldn't want a third-party AI service to
                 process.
+              </div>
+            </div>
+          </div>
+          <div className="acc-transparency-row">
+            <span className="acc-transparency-icon"><Icon icon={ShieldCheck} size={18} /></span>
+            <div>
+              <div className="acc-transparency-label">Checking an answer</div>
+              <div className="acc-transparency-desc">
+                When you press Check this answer under a web search, only the addresses of the pages it cites (up to 5) go to Tavily,
+                which opens them. Your question and the answer are not sent there with them. Then the sentences that name a source
+                and the matching passages of those public pages go to Qwen4 35B, through hosts that promise to keep nothing. We save the
+                marks, the short quotes and the time with that answer, never the whole page. They are deleted with the chat, by
+                Reset data and by Delete account. Nothing is checked unless you press the button. Incognito answers can&apos;t be checked.
               </div>
             </div>
           </div>
@@ -300,7 +315,7 @@ export default function AccountSection() {
               <div className="acc-transparency-label">Usage limits</div>
               <div className="acc-transparency-desc">
                 To keep the app affordable we count how much is used: your AI requests today and your web searches this
-                month (up to 50, and 1,000 for everyone together). These are numbers only, never what you asked. Text AI
+                month (up to 50, and 1,000 for everyone together) and your answer checks this month (up to 20). These are numbers only, never what you asked. Text AI
                 also has one daily budget for the whole app; that total holds nobody&apos;s name. Reset data does not refill
                 a limit: of today&apos;s use it keeps only the bare numbers. Delete account deletes your numbers. An account
                 holds up to 500 chats, 2,000 messages in one chat and 15 MB of saved chats. When something is full, the
@@ -438,7 +453,7 @@ export default function AccountSection() {
         <div className="acc-danger-desc">
           Permanently deletes all your conversations, messages, canvases, workforces, notes, files, lines, routes and groups, and detaches
           your usage history from your account. Your account and login stay
-          intact — this just wipes the slate clean. Your free Frontier and image trial counters, today's numbers, this month's web search count and your plan are kept, so limits can't be dodged.
+          intact — this just wipes the slate clean. Your free Frontier and image trial counters, today's numbers, this month's web search and answer check counts and your plan are kept, so limits can't be dodged.
           Older backups keep a copy until they are removed (see "Backups" above).
         </div>
         {resetDone ? (

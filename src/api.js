@@ -396,6 +396,18 @@ export async function runWebSearch(query, conversationId = null, model = null, t
   }
   return res.json(); // { answer, sources, provider, thinking, note, warning }
 }
+
+/** Verify mode: opens the pages a saved web-search answer cites and marks its sentences. Can take over a minute. */
+export async function checkAnswer(messageId) {
+  const res = await send(`${BACKEND_URL}/messages/${encodeURIComponent(messageId)}/check`, {
+    method: "POST",
+    headers: await authHeaders(),
+  });
+  if (!res.ok) {
+    throw await failed(res);
+  }
+  return res.json(); // { check, saved, used, max }
+}
 // ---------------------------------------------------------------
 // Boxes (instructions + notes) — all require login
 // ---------------------------------------------------------------

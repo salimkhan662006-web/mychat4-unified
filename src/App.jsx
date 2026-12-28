@@ -705,11 +705,13 @@ export default function App() {
 
   // `meta` carries the rich extras (tree/chart, search sources, generated-file
   // preview) so they are still there when this chat is reopened later.
+  // Returns a promise of the id in the database (null when saving failed), or nothing for a message that is never saved.
   function persistMessage(convId, role, content, meta = null) {
-    if (isIncognito || !convId) return; // never save incognito messages
-    saveMessage(convId, role, content, false, meta).catch((err) => {
+    if (isIncognito || !convId) return undefined; // never save incognito messages
+    return saveMessage(convId, role, content, false, meta).then((row) => row?.id || null).catch((err) => {
       console.warn("Message save failed (non-fatal):", err.message);
       if (err.full) setErrorMsg(err.full); // SEC-2: this chat or the account is full, or there is no plan
+      return null;
     });
   }
 
@@ -1188,6 +1190,12 @@ export default function App() {
 
       const data = await withWakeDetection(runWebSearch(query, convId, selectedModel, selectedThinking));
 
+      const saving = persistMessage(convId, "assistant", data.answer, {
+        type: "search-card",
+        sources: data.sources,
+        warning: data.warning,
+        provider: providerTag(data),
+      });
       pushMessage({
         role: "assistant",
         type: "search-card",
@@ -1195,15 +1203,9 @@ export default function App() {
         sources: data.sources,
         warning: data.warning,
         provider: providerTag(data),
+        saving, // Verify mode: "Check this answer" waits for the id
       });
       if (data.note) pushMessage(systemMessage(data.note, { isStatus: true }));
-
-      persistMessage(convId, "assistant", data.answer, {
-        type: "search-card",
-        sources: data.sources,
-        warning: data.warning,
-        provider: providerTag(data),
-      });
     } catch (err) {
       setErrorMsg(err.message);
     } finally {

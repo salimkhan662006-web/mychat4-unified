@@ -87,3 +87,65 @@
   display: inline-block; margin: 0 8px 0 6px; padding: 0 6px; border-radius: 5px;
   background: rgba(231,194,125,0.16); color: #F3D9A4; font-size: 10px; font-weight: 600;
 }
+
+
+/* "Check this answer": the button, the marks and the quotes */
+.answer-check { margin-bottom: 14px; }
+
+.check-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px;
+  border-radius: 10px; border: 1px solid rgba(255,46,46,0.4); background: rgba(255,46,46,0.12);
+  color: #FFD2CF; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.15s;
+}
+
+.check-btn:hover:not(:disabled) { background: rgba(255,46,46,0.24); }
+.check-btn:disabled { cursor: default; opacity: 0.7; }
+
+.check-btn:focus-visible, .check-mark:focus-visible, .check-link:focus-visible { outline: 2px solid #FFB3B0; outline-offset: 2px; }
+
+.check-hint { font-size: 12px; line-height: 1.55; color: #B9A5A0; margin-top: 6px; overflow-wrap: anywhere; }
+
+.check-error { font-size: 12.5px; line-height: 1.55; color: #FF9E9E; margin-top: 8px; overflow-wrap: anywhere; }
+
+section.answer-check { border-top: 1px solid rgba(255,46,46,0.12); padding-top: 12px; }
+
+.check-head { font-size: 12px; font-weight: 600; color: #E0D0CC; }
+
+.check-claims { list-style: none; margin: 8px 0 0; padding: 0; }
+
+.check-claim { padding: 10px 0; border-bottom: 1px solid rgba(255,46,46,0.1); min-width: 0; }
+
+.check-claim-text { font-size: 13px; line-height: 1.6; color: #EDE2DE; margin-bottom: 7px; overflow-wrap: anywhere; }
+
+.check-mark {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 11px; border-radius: 999px;
+  border: 1px solid; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+
+.check-mark.good { color: #9FE0B4; background: rgba(95,200,130,0.12); border-color: rgba(95,200,130,0.45); }
+.check-mark.care { color: #F3D9A4; background: rgba(231,194,125,0.12); border-color: rgba(231,194,125,0.45); }
+.check-mark.bad { color: #FFB3B0; background: rgba(255,46,46,0.2); border-color: rgba(255,90,90,0.75); }
+.check-mark.none { color: #D3C4C0; background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.22); }
+.check-mark:hover, .check-mark[aria-expanded="true"] { filter: brightness(1.2); }
+
+.check-panel { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(0,0,0,0.28); }
+
+.check-panel-title { font-size: 11px; font-weight: 600; color: #B9A5A0; margin-bottom: 6px; }
+
+.check-panel > .check-hint:first-child { margin-top: 0; }
+
+.check-proof + .check-proof { margin-top: 10px; }
+
+.check-quote { display: flex; align-items: flex-start; gap: 9px; }
+
+.check-quote-text { min-width: 0; font-size: 12.5px; line-height: 1.6; color: #E0D0CC; overflow-wrap: anywhere; }
+
+.check-link {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin-inline-start: 27px;
+  font-size: 12px; color: #FFB3B0;
+}
+
+@media (max-width: 720px) {
+  .check-btn, .check-mark, .check-link { min-height: 44px; }
+  .check-btn { width: 100%; justify-content: center; }
+}

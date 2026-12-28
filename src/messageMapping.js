@@ -3,6 +3,7 @@
 // generated-file preview) that used to disappear when you reloaded a chat.
 
 import { cardFrom } from "./canvasAsk";
+import { checkFrom } from "./answerCheck";
 
 export function messageFromRow(row) {
   const meta = row.meta && typeof row.meta === "object" ? row.meta : null;
@@ -14,6 +15,8 @@ export function messageFromRow(row) {
       type: "search-card",
       sources: Array.isArray(meta.sources) ? meta.sources : [],
       warning: meta.warning || null,
+      savedId: row.id, // "Check this answer" needs the id in the database
+      check: checkFrom(meta.check),
       provider: meta.provider,
     };
   }
