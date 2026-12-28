@@ -68,3 +68,22 @@
 }
 
 .search-source-url { font-size: 10.5px; color: #6B5551; margin-top: 2px; }
+
+/* The warning on an answer whose sources are old, only forecasts, or contradict each other */
+.search-warning {
+  display: flex; gap: 10px; align-items: flex-start; margin-bottom: 14px; padding: 10px 12px;
+  border-radius: 12px; background: rgba(231,194,125,0.08); border: 1px solid rgba(231,194,125,0.3);
+}
+
+.search-warning.strong { background: rgba(231,194,125,0.16); border-color: rgba(231,194,125,0.65); }
+
+.search-warning-icon { color: #E7C27D; flex-shrink: 0; margin-top: 2px; }
+
+.search-warning-title { font-size: 13px; font-weight: 600; color: #F3D9A4; }
+
+.search-warning-text { font-size: 12.5px; line-height: 1.55; color: #E0D0CC; margin-top: 2px; overflow-wrap: anywhere; }
+
+.search-source-tag {
+  display: inline-block; margin: 0 8px 0 6px; padding: 0 6px; border-radius: 5px;
+  background: rgba(231,194,125,0.16); color: #F3D9A4; font-size: 10px; font-weight: 600;
+}

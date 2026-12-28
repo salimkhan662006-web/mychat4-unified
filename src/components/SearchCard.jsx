@@ -1,7 +1,8 @@
 // Web-search answer card: the AI's cited answer plus a clickable list of sources.
 
-import { Search } from "lucide-react";
+import { Search, TriangleAlert } from "lucide-react";
 import Icon from "./Icon";
+import { dayText, warningText } from "../searchWarning";
 
 // Extracts a display hostname from a URL without ever throwing —
 // search results come from the open web, so a malformed URL shouldn't
@@ -56,11 +57,24 @@ function renderAnswerWithCitations(text, messageId) {
 
 export default function SearchCard({ message }) {
   const m = message;
+  const warning = warningText(m.warning);
   return (
     <div className="msg-row ai">
       <div className="msg-avatar"></div>
       <div className="search-card">
         <div className="search-card-label"><Icon icon={Search} size={13} className="ico-inline" />Web search</div>
+        {warning && (
+          <div className={`search-warning ${warning.strong ? "strong" : ""}`} role="note">
+            <Icon icon={TriangleAlert} size={15} className="search-warning-icon" />
+            <div>
+              <div className="search-warning-title">{warning.title}</div>
+              <div className="search-warning-text">
+                {warning.text}
+                {m.warning.note && <> The AI&apos;s note: &ldquo;{m.warning.note}&rdquo;</>}
+              </div>
+            </div>
+          </div>
+        )}
         <div className="search-card-answer">
           {renderAnswerWithCitations(m.content, m.id)}
         </div>
@@ -79,7 +93,12 @@ export default function SearchCard({ message }) {
                 <span className="search-source-num">{i + 1}</span>
                 <div className="search-source-text">
                   <div className="search-source-title">{s.title}</div>
-                  <div className="search-source-url">{safeHostname(s.url)}</div>
+                  <div className="search-source-url">
+                    {safeHostname(s.url)} · {dayText(s.date) || "no date"}
+                    {m.warning?.older?.includes(i + 1) && (
+                      <span className="search-source-tag">{m.warning.kind === "conflict" ? "Older, contradicted" : "Contradicted"}</span>
+                    )}
+                  </div>
                 </div>
               </a>
             ))}

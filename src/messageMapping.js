@@ -13,6 +13,7 @@ export function messageFromRow(row) {
       ...base,
       type: "search-card",
       sources: Array.isArray(meta.sources) ? meta.sources : [],
+      warning: meta.warning || null,
       provider: meta.provider,
     };
   }
