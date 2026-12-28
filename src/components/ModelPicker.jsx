@@ -111,7 +111,7 @@ export default function ModelPicker({ models, frontierInfo, value, onChange, dis
       ? thinking === "max"
         ? "Uses one of your free trial messages, and costs the most."
         : "Uses one of your free trial messages, like any Frontier message."
-      : "Uses more of your daily free quota. A daily limit applies; past it, answers use Low.";
+      : "Thinks longer. A daily limit applies; past it, answers use Low.";
 
   function choose(m) {
     if (m.tier === "frontier" && !frontierReady) return;
