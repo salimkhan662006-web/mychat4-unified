@@ -1186,20 +1186,23 @@ export default function App() {
       const convId = await ensureConversation(query);
       persistMessage(convId, "user", `🔍 ${query}`);
 
-      const data = await withWakeDetection(runWebSearch(query, convId));
+      const data = await withWakeDetection(runWebSearch(query, convId, selectedModel, selectedThinking));
 
       pushMessage({
         role: "assistant",
         type: "search-card",
         content: data.answer,
         sources: data.sources,
-        provider: data.provider,
+        warning: data.warning,
+        provider: providerTag(data),
       });
+      if (data.note) pushMessage(systemMessage(data.note, { isStatus: true }));
 
       persistMessage(convId, "assistant", data.answer, {
         type: "search-card",
         sources: data.sources,
-        provider: data.provider,
+        warning: data.warning,
+        provider: providerTag(data),
       });
     } catch (err) {
       setErrorMsg(err.message);

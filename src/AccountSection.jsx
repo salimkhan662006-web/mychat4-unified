@@ -153,7 +153,7 @@ export default function AccountSection() {
                 usage numbers. Frontier mode sends your
                 message to the Kimi K3.1 Pro model through OpenRouter under the same rule, and a small
                 counter of your free Frontier messages is kept. Image creation goes to Black Forest Labs
-                (see Images below), and web searches go to Tavily. Pictures you attach for the AI to read go
+                (see Images below), and web searches go to Tavily (a question about current events is looked up twice, once in the news). Pictures you attach for the AI to read go
                 only to Qwen4 35B or Kimi K3.1 Pro through OpenRouter, under the same rule, never to Groq (see
                 "Pictures you attach" below), and so do the stills of a video (see "Videos you attach"). The text
                 of a document you upload goes to the same free providers as chat when you ask about it. Each has its own privacy terms. Google

@@ -385,16 +385,16 @@ export async function downloadGeneratedFile(plan, docType) {
 // ---------------------------------------------------------------
 // Web search / research
 // ---------------------------------------------------------------
-export async function runWebSearch(query, conversationId = null) {
+export async function runWebSearch(query, conversationId = null, model = null, thinking = null) {
   const res = await send(`${BACKEND_URL}/search`, {
     method: "POST",
     headers: await authHeaders({ "Content-Type": "application/json" }),
-    body: JSON.stringify({ query, conversation_id: conversationId }),
+    body: JSON.stringify({ query, conversation_id: conversationId, model, thinking }),
   });
   if (!res.ok) {
     throw await failed(res);
   }
-  return res.json(); // { answer, sources, provider }
+  return res.json(); // { answer, sources, provider, thinking, note, warning }
 }
 // ---------------------------------------------------------------
 // Boxes (instructions + notes) — all require login
