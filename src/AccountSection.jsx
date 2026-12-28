@@ -171,8 +171,9 @@ export default function AccountSection() {
               <div className="acc-transparency-desc">
                 When you press Check this answer under a web search, only the addresses of the pages it cites (up to 5) go to Tavily,
                 which opens them. Your question and the answer are not sent there with them. Then the sentences that name a source
-                and the matching passages of those public pages go to Qwen4 35B, through hosts that promise to keep nothing. We save the
-                marks, the short quotes and the time with that answer, never the whole page. They are deleted with the chat, by
+                and the matching passages of those public pages go to Qwen4 35B, through hosts that promise to keep nothing.
+                When Qwen4 can&apos;t answer, they go to GPT-OSS 120B at Groq instead, under the same setting as chat (see above). We save the
+                marks, the parts of each sentence, the short quotes, which AI compared them and the time with that answer, never the whole page. They are deleted with the chat, by
                 Reset data and by Delete account. Nothing is checked unless you press the button. Incognito answers can&apos;t be checked.
               </div>
             </div>

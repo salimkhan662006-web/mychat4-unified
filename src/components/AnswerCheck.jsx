@@ -2,12 +2,12 @@
 // a source. Tapping a mark shows what the page says. The result is saved with the answer, so it is there when the chat
 // is opened again. It is kept here and not in the chat's messages, because a change there scrolls the chat to its end.
 import { useId, useState } from "react";
-import { CircleCheck, CircleDot, CircleHelp, CircleX, ExternalLink, FileX, ShieldCheck } from "lucide-react";
+import { CircleCheck, CircleDashed, CircleDot, CircleHelp, CircleX, ExternalLink, FileX, ShieldCheck } from "lucide-react";
 import Icon from "./Icon";
 import { checkAnswer } from "../api";
-import { checkedLine, checkFrom, markOf, namesASource, notCovered } from "../answerCheck";
+import { checkedLine, checkFrom, comparedBy, markOf, namesASource, notCovered, partsOf, showsParts } from "../answerCheck";
 
-const ICONS = { backed: CircleCheck, one: CircleDot, contradicted: CircleX, unopened: FileX };
+const ICONS = { backed: CircleCheck, one: CircleDot, partly: CircleDashed, contradicted: CircleX, unopened: FileX };
 
 function Proof({ item, source, showSays }) {
   const url = /^https?:\/\//i.test(source?.url || "") ? source.url : null;
@@ -30,12 +30,23 @@ function Proof({ item, source, showSays }) {
   );
 }
 
+function Part({ part, sources, named }) {
+  const mixed = new Set(part.proof.map((p) => p.says)).size > 1;
+  const against = part.proof.some((p) => p.says === "contradicts");
+  return (
+    <div className="check-part">
+      {named && <div className="check-part-text" dir="auto">{part.text}</div>}
+      {part.proof.map((p, i) => <Proof key={i} item={p} source={sources[p.page - 1]} showSays={mixed || (named && against)} />)}
+      {named && part.proof.length === 0 && <div className="check-hint">Not found in the cited pages.</div>}
+    </div>
+  );
+}
+
 function Claim({ claim, sources }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const mark = markOf(claim);
-  const proof = Array.isArray(claim.proof) ? claim.proof : [];
-  const mixed = new Set(proof.map((p) => p.says)).size > 1;
+  const parts = partsOf(claim).filter((p) => showsParts(claim) || p.proof.length > 0);
   return (
     <li className="check-claim">
       <div className="check-claim-text" dir="auto">{claim.text}</div>
@@ -43,8 +54,8 @@ function Claim({ claim, sources }) {
         <Icon icon={ICONS[claim.mark] || CircleHelp} size={13} />{mark.label}
       </button>
       <div id={panelId} className="check-panel" hidden={!open}>
-        {proof.length > 0 && <div className="check-panel-title">What the page says</div>}
-        {proof.map((p, i) => <Proof key={i} item={p} source={sources[p.page - 1]} showSays={mixed} />)}
+        {parts.length > 0 && <div className="check-panel-title">{showsParts(claim) ? "What the pages say, part by part" : "What the page says"}</div>}
+        {parts.map((p, i) => <Part key={i} part={p} sources={sources} named={showsParts(claim)} />)}
         {mark.text && <div className="check-hint">{mark.text}</div>}
       </div>
     </li>
@@ -84,7 +95,7 @@ export default function AnswerCheck({ message }) {
           {check.claims.map((c, i) => <Claim key={i} claim={c} sources={sources} />)}
         </ul>
         {rest && <div className="check-hint">{rest}</div>}
-        <div className="check-hint">&ldquo;Backed&rdquo; means the pages say this. It does not prove that it is true. An AI does the comparing and can make mistakes.</div>
+        <div className="check-hint">&ldquo;Backed&rdquo; means the pages say this. It does not prove that it is true. An AI{comparedBy(check)} does the comparing and can make mistakes.</div>
         {fresh && !fresh.saved && <div className="check-hint">This result couldn&apos;t be saved, so it will be gone when you reopen the chat.</div>}
         {fresh && <div className="check-hint">{Math.max(0, fresh.max - fresh.used)} of {fresh.max} checks left this month.</div>}
       </section>

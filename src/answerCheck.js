@@ -1,14 +1,41 @@
 // The words of "Check this answer". The backend decides WHICH mark a sentence gets (verify_check.py); the sentences
 // live here, so a reopened chat shows today's wording.
 
+const list = (value) => (Array.isArray(value) ? value : []);
+
+/** The facts of a sentence, each with its quotes: [{ text, proof }]. A check saved before the facts came has one part without a text. */
+export function partsOf(claim) {
+  const facts = list(claim?.facts).map((f) => ({ text: String(f?.text || ""), proof: list(f?.proof) }));
+  return facts.length ? facts : [{ text: "", proof: list(claim?.proof) }];
+}
+
+/** Are the facts worth showing one by one? Not for a sentence that is one fact, or when nothing was found at all. */
+export function showsParts(claim) {
+  const parts = partsOf(claim);
+  return parts.some((p) => p.proof.length) && (parts.length > 1 || Boolean(claim?.rest));
+}
+
+const backs = (part) => part.proof.filter((p) => p.says === "supports").length;
+
 /** { label, tone, text } for one checked sentence. */
 export function markOf(claim) {
-  const proof = Array.isArray(claim?.proof) ? claim.proof : [];
-  const backing = proof.filter((p) => p.says === "supports").length;
+  const parts = partsOf(claim);
+  const backing = Math.min(...parts.map(backs));
   switch (claim?.mark) {
     case "backed":
-      return { label: `Backed by ${backing} sites`, tone: "good", text: "" };
+      return parts.length > 1
+        ? { label: "Backed by 2 or more sites", tone: "good", text: "Every part of this sentence is backed by at least 2 sites." }
+        : { label: `Backed by ${backing} sites`, tone: "good", text: "" };
+    case "partly":
+      return {
+        label: "Partly confirmed",
+        tone: "care",
+        text: claim.rest
+          ? "The parts above don't cover the whole sentence. The rest is not confirmed."
+          : "The parts without a quote are not confirmed. That doesn't make them false.",
+      };
     case "one":
+      if (parts.length > 1) return { label: "One source", tone: "care", text: "Every part was found, but at least one of them rests on a single page or report." };
       return {
         label: "One source",
         tone: "care",
@@ -20,7 +47,7 @@ export function markOf(claim) {
       return {
         label: "Contradicted",
         tone: "bad",
-        text: backing ? "The pages don't agree. Read both quotes." : "A cited page says something else.",
+        text: parts.some((p) => backs(p) && backs(p) < p.proof.length) ? "The pages don't agree. Read both quotes." : "A cited page says something else.",
       };
     case "unopened":
       return { label: "Page didn't open", tone: "none", text: "The cited page couldn't be read, so there was nothing to compare. Open it from the sources below." };
@@ -39,6 +66,11 @@ export function checkedLine(check) {
     : `Checked ${at.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}`;
   return `${when} · ${check.opened} of ${count(check.tried, "cited page", "cited pages")} opened`;
 }
+
+const AI_NAMES = { qwen4: "Qwen4 35B", groq: "GPT-OSS 120B" };
+
+/** Who compared: " (Qwen4 35B)", or "" for a check that doesn't say it. */
+export const comparedBy = (check) => (Object.hasOwn(AI_NAMES, check?.by || "") ? ` (${AI_NAMES[check.by]})` : "");
 
 /** What the check did not cover, or "". */
 export function notCovered(check) {
