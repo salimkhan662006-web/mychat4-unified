@@ -6,6 +6,7 @@
   /* Fonts */
   --font-ui: 'Inter', sans-serif;
   --font-display: 'Space Grotesk', sans-serif;
+  --scheme: dark;   /* what the browser's own controls look like in a dialog */
 
   /* Surfaces, from the back to the front */
   --ground: #050304;
@@ -46,4 +47,160 @@
   --warn: #FFC95C;
   --warn-ink: #F0CF8F;
   --warn-rgb: 231 194 125;
+  --bad: #E05050;
+  --bad-rgb: 255 46 46;
+  --good-panel: #0b170e;
+  --warn-panel: #211705;
+  --warn-edge: #6b4a10;
+
+  /* What a text turns into when you point at it */
+  --hover-ink: #FFFFFF;
+
+  /* Code: tags, strings, names, functions. Keywords use --accent-ink, numbers --warn-ink. */
+  --code-tag: #FF9E7A;
+  --code-string: #A9D6A0;
+  --code-name: #8FC7E8;
+  --code-call: #D9B3F0;
+
+  /* Charts. The eight colours are a colour-blind safe set in this order; see visualLayout.js before changing one. */
+  --chart-surface: #140a09;
+  --chart-ink: #EDE2DE;
+  --chart-ink-2: #A8948F;
+  --chart-grid: rgba(255,255,255,0.08);
+  --chart-node: #241312;
+  --chart-node-edge: rgba(255,120,100,0.35);
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #0aac23;
+  --chart-7: #9887ef;
+  --chart-8: #eb6263;
+
+  /* The workforce graph. Pixi reads these, so they must be plain #rrggbb. */
+  --graph-ground: #0a0506;
+  --graph-node: #ff2e2e;
+  --graph-core: #ffb3b0;
+  --graph-lonely: #8a7570;
+  --graph-lonely-core: #c9b8b4;
+  --graph-line: #ff4a4a;
+  --graph-line-on: #ffd9d6;
+  --graph-label: #e0d0cc;
+
+  /* AI lines, strongest evidence first (lineKinds.js), and the eight group colours (groupKinds.js) */
+  --ai-import: #FF6B6B;
+  --ai-mention: #FFA35C;
+  --ai-shared: #A58A9A;
+  --group-1: #6FB1FF;
+  --group-2: #7BE0B0;
+  --group-3: #FFD166;
+  --group-4: #C792EA;
+  --group-5: #FF9F6B;
+  --group-6: #5CE0E0;
+  --group-7: #F78FB3;
+  --group-8: #B8E04C;
+}
+
+/* KashirAX: paper, walnut and saffron under an open sky. A light one, so tints are dark on it. Everything is flat. */
+[data-look="kashirax"] {
+  --scheme: light;
+  --font-ui: 'Nunito Sans', sans-serif;
+  --font-display: 'Philosopher', serif;
+
+  --ground: #f3f8f6;
+  --panel: #fffdfc;
+  --raised: #eef5f2;
+  --raised-2: #e3ecea;
+  --selected: #eadff2;
+  --card-rgb: 255 253 252;
+  --line: #d9e3e2;
+
+  --white: #FFFFFF;
+  --text-strong: #1d3138;
+  --text: #1d3138;
+  --text-soft: #2f464e;
+  --text-muted: #4a626a;
+
+  --accent: #6d2a98;
+  --accent-soft: #6d2a98;
+  --accent-mid: #6d2a98;
+  --accent-deep: #43175f;
+  --on-accent: #FFFFFF;
+  --accent-ink: #6d2a98;
+  --accent-ink-strong: #43175f;
+  --accent-ink-dim: #2f464e;
+  --accent-rgb: 109 42 152;
+  --deep-rgb: 67 23 95;
+
+  --tint-rgb: 18 52 62;
+  --shade-rgb: 18 52 62;
+
+  --good: #1c6248;
+  --good-ink: #1c6248;
+  --good-rgb: 28 98 72;
+  --warn: #8a4300;
+  --warn-ink: #743800;
+  --warn-rgb: 200 120 20;
+  --bad: #a3262b;
+  --bad-rgb: 163 38 43;
+  --good-panel: #e6f0ec;
+  --warn-panel: #fdf3df;
+  --warn-edge: #e6c98d;
+  --hover-ink: #43175f;
+
+  --code-tag: #a3262b;
+  --code-string: #8a4300;
+  --code-name: #1c5a96;
+  --code-call: #1c6248;
+
+  --chart-surface: #fffdfc;
+  --chart-ink: #1d3138;
+  --chart-ink-2: #4a626a;
+  --chart-grid: rgba(18,52,62,0.12);
+  --chart-node: #eef5f2;
+  --chart-node-edge: #7d9296;
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-6: #008a17;
+  --chart-7: #6a4ce2;
+  --chart-8: #ec4647;
+
+  --graph-ground: #fffdfc;
+  --graph-node: #6d2a98;
+  --graph-core: #f0b23c;
+  --graph-lonely: #7d9296;
+  --graph-lonely-core: #ffffff;
+  --graph-line: #6d2a98;
+  --graph-line-on: #1d3138;
+  --graph-label: #1d3138;
+
+  --ai-import: #b3261e;
+  --ai-mention: #8a4300;
+  --ai-shared: #66586b;
+  --group-1: #1c5a96;
+  --group-2: #1c6248;
+  --group-3: #7a5a00;
+  --group-4: #7a3fa8;
+  --group-5: #a8431a;
+  --group-6: #0b6670;
+  --group-7: #a82a62;
+  --group-8: #4f6414;
+
+  /* Only here: the walnut menu and drawers, the gold edge, saffron for the open page, and one flat edge under a sheet */
+  --walnut: #3d2519;
+  --walnut-frame: #2c190f;
+  --walnut-drawer: #553421;
+  --on-walnut: #fbeedd;
+  --on-walnut-soft: #ecd9c4;
+  --gold: #b98a2c;
+  --knob: #e0b04a;
+  --saffron: #f0b23c;
+  --outline: #a9bcbc;
+  --outline-strong: #7d9296;
+  --leaf-panel: #e6f0ec;
+  --flat-edge: 0 2px 0 rgba(18, 52, 62, 0.28);
 }

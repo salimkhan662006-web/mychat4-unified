@@ -13,9 +13,9 @@
   font-family: inherit; font-size: 14.5px; font-weight: 600; color: var(--text-strong); background: none; border: 0; padding: 4px 2px;
 }
 button.cv-title { cursor: text; }
-button.cv-title:hover { color: var(--white); text-decoration: underline; text-decoration-color: rgb(var(--accent-rgb) / 0.6); text-underline-offset: 4px; }
+button.cv-title:hover { color: var(--hover-ink); text-decoration: underline; text-decoration-color: rgb(var(--accent-rgb) / 0.6); text-underline-offset: 4px; }
 .cv-name {
-  flex: 1 1 160px; min-width: 60px; max-width: 360px; font: 600 14.5px inherit; font-family: inherit; color: var(--white);
+  flex: 1 1 160px; min-width: 60px; max-width: 360px; font: 600 14.5px inherit; font-family: inherit; color: var(--text-strong);
   background: var(--ground); border: 1px solid rgb(var(--accent-rgb) / 0.5); border-radius: 6px; padding: 4px 8px;
 }
 .app-root .cv-btn {
@@ -135,7 +135,7 @@ button.cv-title:hover { color: var(--white); text-decoration: underline; text-de
 }
 .cv-target > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cv-target button { display: inline-flex; flex-shrink: 0; cursor: pointer; color: inherit; background: none; border: 0; padding: 4px; margin: -4px -7px -4px -3px; }
-.cv-target button:hover { color: var(--white); }
+.cv-target button:hover { color: var(--hover-ink); }
 .cv-use { font-size: 11px; color: var(--text-muted); }
 .cv-progress { font-variant-numeric: tabular-nums; }
 
@@ -156,7 +156,7 @@ button.cv-title:hover { color: var(--white); text-decoration: underline; text-de
 .cv-ask .cv-btn { min-height: 34px; }
 .cv-ask-float { margin-top: 6px; }
 .cv-ask-float.waiting { visibility: hidden; }
-.cv-ask-float .cv-ask { width: 360px; max-width: calc(100vw - 40px); border: 1px solid rgb(var(--accent-rgb) / 0.45); border-radius: 12px; box-shadow: 0 14px 40px rgb(var(--shade-rgb) / 0.65); font-family: Inter, sans-serif; }
+.cv-ask-float .cv-ask { width: 360px; max-width: calc(100vw - 40px); border: 1px solid rgb(var(--accent-rgb) / 0.45); border-radius: 12px; box-shadow: 0 14px 40px rgb(var(--shade-rgb) / 0.65); font-family: var(--font-ui); }
 @media (max-width: 980px) {
   .cv-ask textarea { font-size: 16px; min-height: 42px; }
   .cv-ask .cv-btn { min-height: 42px; }
@@ -174,14 +174,14 @@ button.cv-title:hover { color: var(--white); text-decoration: underline; text-de
 .cv-dialog {
   width: min(460px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow-y: auto; margin: auto; padding: 20px;
   background: var(--panel); color: var(--text); border: 1px solid var(--edge-strong); border-radius: 14px; box-shadow: 0 24px 60px rgb(var(--shade-rgb) / 0.7);
-  font-family: Inter, sans-serif; font-size: 13px; line-height: 1.5;
+  font-family: var(--font-ui); font-size: 13px; line-height: 1.5;
 }
 .cv-dialog::backdrop { background: rgb(var(--shade-rgb) / 0.7); }
 .cv-dialog h2 { margin: 0 0 14px; font-size: 16px; font-weight: 600; color: var(--text-strong); }
 .cv-dialog label { display: block; margin-bottom: 14px; color: var(--text-muted); font-size: 12px; }
 .cv-dialog select, .cv-dialog input {
   display: block; width: 100%; box-sizing: border-box; margin-top: 6px; font-family: inherit; font-size: 14px; color: var(--text);
-  background: var(--ground); border: 1px solid rgb(var(--accent-rgb) / 0.3); border-radius: 8px; padding: 10px 12px; color-scheme: dark;
+  background: var(--ground); border: 1px solid rgb(var(--accent-rgb) / 0.3); border-radius: 8px; padding: 10px 12px; color-scheme: var(--scheme);
 }
 .cv-dialog p { margin: 0 0 14px; color: var(--text-muted); font-size: 12px; }
 .cv-dialog p.bad { color: var(--accent-ink); font-size: 13px; overflow-wrap: anywhere; }
@@ -212,7 +212,7 @@ button.cv-title:hover { color: var(--white); text-decoration: underline; text-de
 .cv-term-ask { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
 .cv-term-ask input { flex: 1; min-width: 0; font: inherit; color: var(--good); background: var(--raised); border: 1px solid rgb(var(--accent-rgb) / 0.45); border-radius: 8px; padding: 6px 10px; outline: none; }
 .cv-term-ask input:focus { border-color: rgb(var(--accent-rgb) / 0.8); }
-.cv-term-help { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-family: Inter, sans-serif; }
+.cv-term-help { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-family: var(--font-ui); }
 .cv-frame-hidden { position: absolute; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
 @media (max-width: 980px) {
   .cv-run { flex-wrap: wrap; }
@@ -225,7 +225,7 @@ button.cv-title:hover { color: var(--white); text-decoration: underline; text-de
   display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; flex-shrink: 0; margin: 4px 32px 8px; padding: 12px 14px;
   font-size: 13px; line-height: 1.5; color: var(--text); background: var(--raised); border: 1px solid var(--edge-strong); border-radius: var(--r-md);
 }
-.plan-gate.good { color: var(--good-ink); background: #0b170e; border-color: rgb(var(--good-rgb) / 0.4); }
+.plan-gate.good { color: var(--good-ink); background: var(--good-panel); border-color: rgb(var(--good-rgb) / 0.4); }
 .plan-gate > span { flex: 1 1 260px; }
 .plan-gate-row { display: flex; gap: 8px; flex: 0 1 300px; }
 .plan-gate-row input {
@@ -240,7 +240,7 @@ button.cv-title:hover { color: var(--white); text-decoration: underline; text-de
 /* SEC-2 part 4: findings in the code, and an AI change that waits for Apply */
 .cv-warn {
   display: flex; align-items: flex-start; gap: 10px; flex-shrink: 0; max-height: 32vh; overflow-y: auto; padding: 10px 14px;
-  font-size: 12.5px; line-height: 1.5; color: var(--warn-ink); background: #211705; border-bottom: 1px solid #6b4a10;
+  font-size: 12.5px; line-height: 1.5; color: var(--warn-ink); background: var(--warn-panel); border-bottom: 1px solid var(--warn-edge);
 }
 .cv-warn > svg { flex-shrink: 0; margin-top: 2px; color: var(--warn); }
 .cv-warn-list { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }

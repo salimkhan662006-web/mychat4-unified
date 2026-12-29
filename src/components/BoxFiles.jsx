@@ -2,18 +2,19 @@
 // Upload text/code/PDF files into a box, see what is stored, delete files.
 // Only extracted text is kept on the server, never the original file.
 import { useState, useEffect, useRef } from "react";
-import { FileText, TriangleAlert } from "lucide-react";
+import { FileText } from "lucide-react";
 import { listBoxFiles, uploadBoxFile, deleteBoxFile, setBoxFileAiOff, rescanBoxLines, getBoxUse } from "../api";
 import { fileUseText } from "../routeKinds";
 import { planUploads, roomFor, uploadAll } from "../boxUpload";
 import Icon from "./Icon";
+import FlagList from "./FlagList";
+import { baseName, folderOf } from "../repoPick";
 import { confirmDialog } from "../confirm";
 
 // No `accept` filter on the input on purpose: phones hide files whose type they
 // don't know (.py, .jsx...), so the picker looked empty. boxUpload.js checks the type instead.
 const PLAN_NAMES = { trial: "Trial", subscriber: "Subscriber" };
 const SKIPPED_SHOWN = 8;
-const FLAGS_SHOWN = 6;
 
 function formatChars(n) {
   if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M chars`;
@@ -21,7 +22,7 @@ function formatChars(n) {
   return `${n} chars`;
 }
 
-export default function BoxFiles({ boxId, onError, onChanged, onOpenFile }) {
+export default function BoxFiles({ boxId, version = 0, onError, onChanged, onOpenFile }) {
   const [files, setFiles] = useState([]);
   const [limits, setLimits] = useState(null);
   const [use, setUse] = useState({}); // IM-5b: file id -> how often your answers cite it
@@ -32,7 +33,7 @@ export default function BoxFiles({ boxId, onError, onChanged, onOpenFile }) {
   const [progress, setProgress] = useState(null); // { n, total, name } while files are being added
   const [report, setReport] = useState(null); // { added, skipped } after adding files
   const [newOff, setNewOff] = useState(false); // Exodus: add the next files with "Never send to AI" on
-  const [flagged, setFlagged] = useState([]); // Exodus: { file, flags, count, canHide, reason, aiOff }; nothing of them is stored
+  const [flagged, setFlagged] = useState([]); // Exodus: { file, name, flags, count, canHide, reason, aiOff }; nothing of them is stored
   const inputRef = useRef(null);
   const stopRef = useRef(false);
   const shownBoxRef = useRef(boxId); // an upload that outlives this screen must not write into another workforce's list
@@ -80,6 +81,14 @@ export default function BoxFiles({ boxId, onError, onChanged, onOpenFile }) {
     };
   }, [boxId]);
 
+  // Exodus step 2: files came in or went away through the GitHub card.
+  const seenVersion = useRef(version);
+  useEffect(() => {
+    if (seenVersion.current === version) return;
+    seenVersion.current = version;
+    refresh().catch((err) => onError(err.message));
+  }, [version]);
+
   function handleFiles(e) {
     const picked = Array.from(e.target.files || []);
     if (inputRef.current) inputRef.current.value = "";
@@ -119,7 +128,7 @@ export default function BoxFiles({ boxId, onError, onChanged, onOpenFile }) {
       });
       if (shownBoxRef.current === boxId) {
         setReport({ added: result.added, skipped: [...skipped, ...result.skipped] });
-        setFlagged((all) => [...all, ...result.flagged.map((x) => ({ ...x, aiOff: offOf.get(x.file) }))]);
+        setFlagged((all) => [...all, ...result.flagged.map((x) => ({ ...x, name: x.file.name, aiOff: offOf.get(x.file) }))]);
       }
       if (many && result.added) {
         setProgress({ scanning: true });
@@ -188,7 +197,6 @@ export default function BoxFiles({ boxId, onError, onChanged, onOpenFile }) {
     }
   }
 
-  const canHideAll = flagged.filter((x) => x.canHide);
   const full = limits && roomFor(limits) === 0;
   const boxFull = limits && limits.max_box_files !== undefined && limits.used_box_files >= limits.max_box_files;
 
@@ -228,8 +236,9 @@ export default function BoxFiles({ boxId, onError, onChanged, onOpenFile }) {
         <div key={f.id} className="bx-row" style={{ cursor: "default" }}>
           <span className="bx-row-icon"><Icon icon={FileText} size={16} /></span>
           <div className="bx-row-text">
-            <div className="bx-row-title">{f.filename}</div>
+            <div className="bx-row-title" title={f.filename}>{baseName(f.filename)}</div>
             <div className="bx-row-meta">
+              {folderOf(f.filename) && <span className="bx-row-folder">{folderOf(f.filename)}/ · </span>}
               {formatChars(f.char_count)} · {f.chunk_count} part{f.chunk_count === 1 ? "" : "s"}
               {f.hidden_lines > 0 && ` · ${f.hidden_lines} line${f.hidden_lines === 1 ? "" : "s"} hidden`}{fileUseText(use[f.id])}
             </div>
@@ -251,46 +260,7 @@ export default function BoxFiles({ boxId, onError, onChanged, onOpenFile }) {
         </div>
       ))}
 
-      {flagged.length > 0 && (
-        <div className="bx-flags">
-          <div className="bx-flags-title" role="status">
-            <Icon icon={TriangleAlert} size={15} />
-            {flagged.length === 1 ? "1 file is waiting for you" : `${flagged.length} files are waiting for you`}
-          </div>
-          <div className="bx-flags-note">
-            Some lines look like a password, a key or a personal detail. Nothing was saved, and the AI has not seen
-            {flagged.length === 1 ? " it" : " them"}. Hiding a line puts "[line hidden by Exodus]" in its place.
-          </div>
-          {flagged.map((x, i) => (
-            <div key={i} className="bx-flag">
-              <div className="bx-flag-text">
-                <div className="bx-flag-name">{x.file.name}</div>
-                {x.flags.slice(0, FLAGS_SHOWN).map((f) => <div key={f.line} className="bx-flag-line">Line {f.line}: {f.label}</div>)}
-                {x.count > FLAGS_SHOWN && <div className="bx-flag-line">and {x.count - Math.min(FLAGS_SHOWN, x.flags.length)} more</div>}
-                {!x.canHide && x.reason && <div className="bx-flag-line">{x.reason}</div>}
-              </div>
-              <div className="bx-flag-actions">
-                {x.canHide && (
-                  <button type="button" className="bx-btn primary small" disabled={busy} onClick={() => hideAndAdd([x])}>
-                    {x.count === 1 ? "Hide the line" : `Hide the ${x.count} lines`}
-                  </button>
-                )}
-                <button type="button" className="bx-btn ghost small" disabled={busy} onClick={() => leaveOut([x])}>Leave out</button>
-              </div>
-            </div>
-          ))}
-          {flagged.length > 1 && (
-            <div className="bx-flag-actions all">
-              {canHideAll.length > 1 && (
-                <button type="button" className="bx-btn ghost small" disabled={busy} onClick={() => hideAndAdd(canHideAll)}>
-                  Hide the lines in {canHideAll.length === flagged.length ? "all" : "these"} {canHideAll.length} files
-                </button>
-              )}
-              <button type="button" className="bx-btn ghost small" disabled={busy} onClick={() => leaveOut(flagged)}>Leave all out</button>
-            </div>
-          )}
-        </div>
-      )}
+      <FlagList items={flagged} busy={busy} onHide={hideAndAdd} onLeaveOut={leaveOut} />
 
       <label className="bx-ai-off bx-new-off">
         <input type="checkbox" checked={newOff} disabled={busy} onChange={(e) => setNewOff(e.target.checked)} />

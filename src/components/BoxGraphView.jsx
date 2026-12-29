@@ -3,6 +3,7 @@
 // ("Make it mine" turns an AI line into yours) and can re-scan the files for AI lines.
 // IM-5a: opened from "Show in graph", a banner names the files an answer used and the graph lights them up.
 // IM-5b: pinned routes: a Routes menu in the desktop graph, a Routes tab on the phone.
+import { useLook } from "../useLook";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import BoxGraph from "./BoxGraph";
@@ -37,6 +38,7 @@ import {
 import { press } from "../press";
 
 export default function BoxGraphView({ boxId, title, onBack, onError, spotlight = null, onClearSpotlight, onBackToAnswer, onAskMap }) {
+  const look = useLook();
   const isMobile = useIsMobile();
   const [files, setFiles] = useState([]);
   const [lines, setLines] = useState([]);
@@ -420,7 +422,7 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
         {!loading && files.length < 2 && (
           <div className="bx-muted" style={{ padding: 24 }}>Add at least two files to see a graph.</div>
         )}
-        {!loading && files.length >= 2 && !isMobile && <BoxGraph {...shared} routeProps={routeProps} />}
+        {!loading && files.length >= 2 && !isMobile && <BoxGraph key={look} {...shared} routeProps={routeProps} />}
         {!loading && isMobile && routeProps && (
           <div className="bx-tabs" role="tablist">
             <button type="button" role="tab" aria-selected={!showRoutesTab} className={`bx-tab ${showRoutesTab ? "" : "on"}`}

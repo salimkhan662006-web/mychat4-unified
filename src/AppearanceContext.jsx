@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, useEffect } from "react";
-import { ATMOSPHERES, DEFAULT_LOOK, lookOf } from "./looks";
+import { createContext, useContext, useState, useEffect, useLayoutEffect } from "react";
+import { ATMOSPHERES, DEFAULT_LOOK, lookOf, sceneOf, widthKey } from "./looks";
 
 const AppearanceContext = createContext(null);
 
@@ -12,6 +12,8 @@ const DEFAULTS = {
   glowIntensity: 0.5,        // 0 (flat) to 1 (very glowy) — maps to box-shadow strength
   wallOpacity: 0.5,          // UP-1a: armour-plate wall behind the app, 0 (hidden) to 1 (strong)
   panelSolidity: 0.78,       // UP-1a: how solid the AI message panel is, 0.4 (see-through) to 1 (solid)
+  scene: "season",           // KashirAX: "season" | "dal" | "pampore", see looks.js
+  letterWidth: "narrow",     // KashirAX has its own reading width, so the valley beside the letter shows at first
   readingWidth: "wide",      // UP-1a: "wide" (today) | "narrow" (a centred reading column on big screens)
 };
 
@@ -40,10 +42,12 @@ export function AppearanceProvider({ children }) {
 
   // Apply everything as CSS custom properties on the root element so
   // every component's existing CSS can react instantly, no re-render
-  // gymnastics needed.
-  useEffect(() => {
+  // gymnastics needed. Before anything is painted, and before the graph reads its colours.
+  useLayoutEffect(() => {
     const root = document.documentElement;
-    root.dataset.look = lookOf(settings.look);
+    const look = lookOf(settings.look);
+    root.dataset.look = look;
+    root.dataset.scene = sceneOf(settings.scene);
 
     root.style.setProperty("--smoke-intensity", settings.smokeIntensity);
     root.style.setProperty("--glow-intensity", settings.glowIntensity);
@@ -52,7 +56,7 @@ export function AppearanceProvider({ children }) {
     // UX step 1: text always sits on a nearly solid card. The slider (0.4 to 1) now moves between 88% and 100%.
     const solidity = clamp(settings.panelSolidity, 0.4, 1, DEFAULTS.panelSolidity);
     root.style.setProperty("--glass-ai", `rgb(var(--card-rgb) / ${(0.88 + ((solidity - 0.4) / 0.6) * 0.12).toFixed(3)})`);
-    root.dataset.reading = settings.readingWidth === "narrow" ? "narrow" : "wide";
+    root.dataset.reading = settings[widthKey(look)] === "narrow" ? "narrow" : "wide";
 
     const fontSizeMap = { small: "14px", medium: "15px", large: "16.5px" };
     root.style.setProperty("--chat-font-size", fontSizeMap[settings.fontSize]);
