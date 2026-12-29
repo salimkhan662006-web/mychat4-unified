@@ -402,6 +402,7 @@ export default function BoxRepo({ boxId, repo, onRepo, back, onBackDone, onError
       <div className="bx-hint">
         A file under a rule is never downloaded, and a copy that is already here is deleted. Write a folder (notes/), an ending
         (*.csv) or one file (src/plan.md). Files that hold keys, such as .env, are always left out.
+        A file you approve can still mention a left-out file: if your README names it, the AI can read its name and what the README says about it.
       </div>
       {linked.leave_out.length > 0 && (
         <div className="rp-rules">

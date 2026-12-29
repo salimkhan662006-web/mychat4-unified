@@ -274,7 +274,8 @@ export default function AccountSection() {
                 repositories, never change them. The file list shows you names and sizes; a file&apos;s content is only downloaded
                 when you approve it, and no AI sees any of it before that. Approved files are checked and stored like files you upload,
                 with their folder and their version on GitHub. Names and contents of files you leave out are not
-                stored, unless you write a name as a rule. New files wait for your approval.
+                stored, unless you write a name as a rule. A file you approve can still mention them, for example a README that lists
+                other files, and then the AI reads that mention. New files wait for your approval.
                 When a file that waits would help with an answer, a card in the chat asks you; the app compares names for that, and no AI is told them.
                 Disconnect deletes the connection and every file that came from the repository; so do deleting the workforce, Reset data and
                 Delete account. To take away the access at GitHub too, uninstall IsahiriAI Exodus in your GitHub settings.
