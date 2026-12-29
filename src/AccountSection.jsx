@@ -4,6 +4,7 @@ import { useAuth } from "./AuthContext";
 import { getAccountSummary, resetAccountData, requestAccountDeletion } from "./api";
 import Icon from "./components/Icon";
 import PageStyle from "./components/PageStyle";
+import { press } from "./press";
 
 export default function AccountSection() {
   const { user, signOut } = useAuth();
@@ -81,7 +82,7 @@ export default function AccountSection() {
               Account created {new Date(user.created_at).toLocaleDateString()}
             </div>
           </div>
-          <div className="acc-logout-btn" onClick={signOut}>Log out</div>
+          <div className="acc-logout-btn" {...press(signOut)}>Log out</div>
         </div>
       </div>
 
@@ -533,7 +534,7 @@ export default function AccountSection() {
         .acc-section.danger { padding-top: 4px; }
 
         .acc-section-title {
-          font-size: 11px; font-weight: 600; color: #6B5551;
+          font-size: 11px; font-weight: 600; color: #A89590;
           text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px;
         }
 
@@ -552,7 +553,7 @@ export default function AccountSection() {
         }
 
         .acc-email { font-size: 13px; font-weight: 500; color: #F2E0DC; }
-        .acc-meta { font-size: 11px; color: #6B5551; margin-top: 2px; }
+        .acc-meta { font-size: 11px; color: #A89590; margin-top: 2px; }
 
         .acc-logout-btn {
           margin-left: auto; font-size: 11.5px; color: #E0A8A3; cursor: pointer;
@@ -576,9 +577,9 @@ export default function AccountSection() {
         .acc-transparency-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
 
         .acc-transparency-label { font-size: 12.5px; font-weight: 600; color: #E0D0CC; margin-bottom: 3px; }
-        .acc-transparency-desc { font-size: 11.5px; color: #6B5551; line-height: 1.55; }
+        .acc-transparency-desc { font-size: 11.5px; color: #A89590; line-height: 1.55; }
 
-        .acc-loading, .acc-error { font-size: 12px; color: #8A7570; }
+        .acc-loading, .acc-error { font-size: 12px; color: #B09E99; }
         .acc-error { color: #FF9E9E; }
 
         .acc-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -592,9 +593,9 @@ export default function AccountSection() {
           font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; color: #F2E0DC;
         }
 
-        .acc-summary-label { font-size: 10.5px; color: #8A7570; margin-top: 4px; }
+        .acc-summary-label { font-size: 10.5px; color: #B09E99; margin-top: 4px; }
 
-        .acc-danger-desc { font-size: 12px; color: #8A7570; line-height: 1.6; margin-bottom: 12px; }
+        .acc-danger-desc { font-size: 12px; color: #B09E99; line-height: 1.6; margin-bottom: 12px; }
 
         .acc-confirm-row { display: flex; gap: 8px; }
 
@@ -604,7 +605,7 @@ export default function AccountSection() {
           font-family: inherit; outline: none;
         }
 
-        .acc-confirm-input::placeholder { color: #5A4844; }
+        .acc-confirm-input::placeholder { color: #A08D88; }
 
         .acc-danger-btn {
           padding: 10px 18px; border-radius: 10px; border: 1px solid rgba(255,46,46,0.4);

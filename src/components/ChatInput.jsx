@@ -233,13 +233,13 @@ export default function ChatInput({
 
   // UP-1a: while a chat reply is on its way (or still typing out), the send arrow becomes Stop.
   const sendBtn = canStop ? (
-    <div className="send-btn stop-btn" title="Stop waiting for this answer (it still counts as a message)" role="button" aria-label="Stop" onClick={onStop}>
+    <button type="button" className="btn-bare send-btn stop-btn" title="Stop waiting for this answer (it still counts as a message)" aria-label="Stop" key="stop" onClick={onStop}>
       <Icon icon={Square} size={13} stroke={2.5} fill="currentColor" />
-    </div>
+    </button>
   ) : (
-    <div className="send-btn" style={{ opacity: !input.trim() || loading ? 0.4 : 1 }} onClick={onSend}>
+    <button type="button" className="btn-bare send-btn" style={{ opacity: !input.trim() || loading ? 0.4 : 1 }} key="send" aria-label="Send" onClick={onSend}>
       <Icon icon={ArrowUp} stroke={2} />
-    </div>
+    </button>
   );
 
   const targetRow = canvasTarget && <CanvasTarget target={canvasTarget} use={canvasUse} onRemove={onDropCanvasTarget} />;
@@ -292,58 +292,58 @@ export default function ChatInput({
         <div className={`input-shell ${targetRow ? "has-target" : ""}`}>
           {targetRow}
           <div className="tools-wrap" ref={toolsRef}>
-            <div
-              className={`attach-btn ${toolsOpen || searchMode ? "active-mode" : ""}`}
+            <button type="button"
+              className={`btn-bare attach-btn ${toolsOpen || searchMode ? "active-mode" : ""}`}
               title="Tools"
               onClick={() => setToolsOpen((o) => !o)}
             >
               {busyUpload ? "…" : <Icon icon={toolsOpen ? X : Plus} />}
-            </div>
+            </button>
             {toolsOpen && (
               <div className="tools-menu">
-                <div
-                  className="tools-item"
+                <button type="button"
+                  className="btn-bare tools-item"
                   onClick={() => { setToolsOpen(false); pickFiles(); }}
                 >
                   <Icon icon={Paperclip} size={16} />Upload a file
                   {attachedCount > 0 && <span className="tools-count">{attachedCount} attached</span>}
-                </div>
-                <div
-                  className={`tools-item ${canGenerate ? "" : "dim"}`}
+                </button>
+                <button type="button"
+                  className={`btn-bare tools-item ${canGenerate ? "" : "dim"}`}
                   onClick={() => { setToolsOpen(false); onGenerate("pptx"); }}
                 >
                   <Icon icon={Presentation} size={16} />Create a presentation
-                </div>
-                <div
-                  className={`tools-item ${canGenerate ? "" : "dim"}`}
+                </button>
+                <button type="button"
+                  className={`btn-bare tools-item ${canGenerate ? "" : "dim"}`}
                   onClick={() => { setToolsOpen(false); onGenerate("xlsx"); }}
                 >
                   <Icon icon={Table} size={16} />Create a spreadsheet
-                </div>
-                <div
-                  className={`tools-item ${searchMode ? "on" : ""}`}
+                </button>
+                <button type="button"
+                  className={`btn-bare tools-item ${searchMode ? "on" : ""}`}
                   onClick={() => { setToolsOpen(false); onToggleSearch(); }}
                 >
                   <Icon icon={Search} size={16} />Search the web
                   {searchMode && <Icon icon={Check} size={14} className="tools-check" />}
-                </div>
+                </button>
                 {!isIncognito && (
-                  <div
-                    className={`tools-item ${newCanvas ? "on" : ""}`}
+                  <button type="button"
+                    className={`btn-bare tools-item ${newCanvas ? "on" : ""}`}
                     onClick={() => { setToolsOpen(false); onToggleNewCanvas(); }}
                   >
                     <Icon icon={SquareCode} size={16} />New canvas (a web page or Python)
                     {newCanvas && <Icon icon={Check} size={14} className="tools-check" />}
-                  </div>
+                  </button>
                 )}
                 {!isIncognito && (
-                  <div
-                    className={`tools-item ${imageOpen ? "on" : ""}`}
+                  <button type="button"
+                    className={`btn-bare tools-item ${imageOpen ? "on" : ""}`}
                     onClick={() => { setToolsOpen(false); if (onToggleImage) onToggleImage(); }}
                   >
                     <Icon icon={ImageIcon} size={16} />Create an image
                     {imageOpen && <Icon icon={Check} size={14} className="tools-check" />}
-                  </div>
+                  </button>
                 )}
                 <div className="tools-hint">Upload takes documents, PDFs, code, Word, PowerPoint, Excel, up to {MAX_PICTURES} pictures or 1 video. Presentation and spreadsheet use the text you typed.</div>
               </div>
@@ -355,57 +355,57 @@ export default function ChatInput({
       ) : (
         <div className={`input-shell ${targetRow ? "has-target" : ""}`}>
           {targetRow}
-          <div
-            className={`attach-btn ${attachedCount ? "active-mode" : ""}`}
+          <button type="button"
+            className={`btn-bare attach-btn ${attachedCount ? "active-mode" : ""}`}
             title="Upload a file: documents, PDFs, code, Word, PowerPoint, Excel, pictures or a video. You can also drop files here or paste a picture."
-            role="button"
+           
             aria-label="Upload a file"
             onClick={pickFiles}
           >
             {busyUpload ? "…" : <Icon icon={Paperclip} />}
-          </div>
-          <div
-            className="attach-btn"
+          </button>
+          <button type="button"
+            className="btn-bare attach-btn"
             title="Create a PowerPoint from your message"
             onClick={() => onGenerate("pptx")}
             style={{ opacity: !input.trim() || generating ? 0.4 : 1 }}
           >
             <Icon icon={Presentation} />
-          </div>
-          <div
-            className="attach-btn"
+          </button>
+          <button type="button"
+            className="btn-bare attach-btn"
             title="Create an Excel spreadsheet from your message"
             onClick={() => onGenerate("xlsx")}
             style={{ opacity: !input.trim() || generating ? 0.4 : 1 }}
           >
             <Icon icon={Table} />
-          </div>
-          <div
-            className={`attach-btn ${searchMode ? "active-mode" : ""}`}
+          </button>
+          <button type="button"
+            className={`btn-bare attach-btn ${searchMode ? "active-mode" : ""}`}
             title={searchMode ? "Web search mode ON — click to turn off" : "Search the web for current info"}
             onClick={onToggleSearch}
           >
             <Icon icon={Search} />
-          </div>
+          </button>
           {!isIncognito && (
-            <div
-              className={`attach-btn ${newCanvas ? "active-mode" : ""}`}
+            <button type="button"
+              className={`btn-bare attach-btn ${newCanvas ? "active-mode" : ""}`}
               title={newCanvas ? "New canvas ON — click to turn off" : "New canvas: the AI builds a web page or a Python script from your message"}
-              role="button"
+             
               aria-label="New canvas"
               onClick={onToggleNewCanvas}
             >
               <Icon icon={SquareCode} />
-            </div>
+            </button>
           )}
           {!isIncognito && (
-            <div
-              className={`attach-btn ${imageOpen ? "active-mode" : ""}`}
+            <button type="button"
+              className={`btn-bare attach-btn ${imageOpen ? "active-mode" : ""}`}
               title={imageOpen ? "Image mode ON — click to close" : "Create an image"}
               onClick={onToggleImage}
             >
               <Icon icon={ImageIcon} />
-            </div>
+            </button>
           )}
           {textarea}
           {sendBtn}

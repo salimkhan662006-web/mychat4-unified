@@ -22,6 +22,7 @@ import Icon from "./Icon";
 import RoutesPanel from "./RoutesPanel";
 import { routeLight } from "../routeKinds";
 import { layoutHullLabels } from "./hullLabels";
+import { press } from "../press";
 
 // ---- Look and feel: change values here only ----
 const THEME = {
@@ -974,14 +975,14 @@ export default function BoxGraph({
             {menuOpen && (
               <div className="bx-groups-menu">
                 <div className="bx-groups-actions">
-                  <span className="bx-link" onClick={() => setHidden(new Set())}>Show all</span>
-                  <span className="bx-link" onClick={() => setHidden(new Set(groups.map((g) => g.id)))}>Hide all</span>
+                  <span className="bx-link" {...press(() => setHidden(new Set()))}>Show all</span>
+                  <span className="bx-link" {...press(() => setHidden(new Set(groups.map((g) => g.id))))}>Hide all</span>
                 </div>
                 {groups.map((g) => {
                   const on = !hidden.has(g.id);
                   const color = groupColor(g.id);
                   return (
-                    <div key={g.id} className={`bx-groups-item ${on ? "" : "off"}`} onClick={() => toggleGroup(g.id)}>
+                    <div key={g.id} className={`bx-groups-item ${on ? "" : "off"}`} {...press(() => toggleGroup(g.id))}>
                       <span className="bx-groups-swatch" style={{ background: color, opacity: on ? 1 : 0.25 }} />
                       <span className="bx-groups-name">{g.name}</span>
                       {g.created_by === "a" && <span className="bx-badge ai" style={{ "--ai": color }}>AI</span>}

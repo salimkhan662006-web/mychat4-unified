@@ -4,6 +4,7 @@ import { Search, TriangleAlert } from "lucide-react";
 import Icon from "./Icon";
 import AnswerCheck from "./AnswerCheck";
 import { dayText, warningText } from "../searchWarning";
+import { press } from "../press";
 
 // Extracts a display hostname from a URL without ever throwing —
 // search results come from the open web, so a malformed URL shouldn't
@@ -41,7 +42,7 @@ function renderAnswerWithCitations(text, messageId) {
         <span
           key={i}
           className="citation-chip"
-          onClick={() => handleCitationClick(num)}
+          {...press(() => handleCitationClick(num))}
         >
           {num}
         </span>

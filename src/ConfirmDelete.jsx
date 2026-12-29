@@ -93,7 +93,7 @@ export default function ConfirmDelete() {
           font-size: 17px; margin-bottom: 8px; color: #F2E8E5;
         }
 
-        .cd-desc { font-size: 13px; color: #8A7570; line-height: 1.6; }
+        .cd-desc { font-size: 13px; color: #B09E99; line-height: 1.6; }
       `} />
     </div>
   );

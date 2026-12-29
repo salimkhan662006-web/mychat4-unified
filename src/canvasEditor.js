@@ -43,7 +43,7 @@ const look = EditorView.theme(
     ".cm-scroller": { fontFamily: "var(--mono, ui-monospace, monospace)", lineHeight: "1.65", overflow: "auto" },
     ".cm-content": { caretColor: "#FF6B6B", padding: "10px 0 40px" },
     ".cm-cursor, .cm-dropCursor": { borderLeftColor: "#FF6B6B" },
-    ".cm-gutters": { backgroundColor: "#0b0607", color: "#8A7570", border: "none" },
+    ".cm-gutters": { backgroundColor: "#0b0607", color: "#B09E99", border: "none" },
     ".cm-activeLine": { backgroundColor: "rgba(255, 46, 46, 0.06)" },
     ".cm-activeLineGutter": { backgroundColor: "rgba(255, 46, 46, 0.1)", color: "#F2C4BF" },
     "&.cm-focused": { outline: "none" },

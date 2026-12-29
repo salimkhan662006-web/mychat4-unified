@@ -21,6 +21,7 @@ import { getUsage, getRateLimits } from "./api";
 import Icon from "./components/Icon";
 import { BUILD_ID } from "./version";
 import PageStyle from "./components/PageStyle";
+import { press } from "./press";
 
 // Friendly names for each feature in the "By feature" list.
 const ENDPOINT_LABELS = {
@@ -115,7 +116,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
             <div
               key={s.id}
               className={`settings-nav-item ${activeSection === s.id ? "active" : ""}`}
-              onClick={() => setActiveSection(s.id)}
+              {...press(() => setActiveSection(s.id))}
             >
               <Icon icon={s.icon} size={16} />
               <span>{s.label}</span>
@@ -130,15 +131,15 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               {(activeSection === "usage" || activeSection === "limits") && (
-                <div
-                  className="settings-close"
+                <button type="button"
+                  className="btn-bare settings-close"
                   onClick={activeSection === "usage" ? fetchUsage : fetchLimits}
                   title="Refresh"
                 >
                   <Icon icon={RefreshCw} size={14} />
-                </div>
+                </button>
               )}
-              <div className="settings-close" onClick={onClose}><Icon icon={X} size={14} /></div>
+              <button type="button" className="btn-bare settings-close" aria-label="Close" onClick={onClose}><Icon icon={X} size={14} /></button>
             </div>
           </div>
 
@@ -151,7 +152,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
               {usageError && (
                 <div className="usage-error">
                   Couldn't load usage data: {usageError}
-                  <div className="usage-retry" onClick={fetchUsage}>Retry</div>
+                  <div className="usage-retry" {...press(fetchUsage)}>Retry</div>
                 </div>
               )}
 
@@ -235,7 +236,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
               {limitsError && (
                 <div className="usage-error">
                   Couldn't load rate limits: {limitsError}
-                  <div className="usage-retry" onClick={fetchLimits}>Retry</div>
+                  <div className="usage-retry" {...press(fetchLimits)}>Retry</div>
                 </div>
               )}
 
@@ -323,7 +324,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
         .settings-nav-item {
           display: flex; align-items: center; gap: 10px;
           padding: 10px 12px; border-radius: 10px; cursor: pointer;
-          font-size: 13px; color: #8A7570; margin-bottom: 2px;
+          font-size: 13px; color: #B09E99; margin-bottom: 2px;
           transition: all 0.15s;
         }
 
@@ -349,7 +350,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
         .settings-close {
           width: 28px; height: 28px; border-radius: 8px;
           display: flex; align-items: center; justify-content: center;
-          cursor: pointer; color: #8A7570; font-size: 13px;
+          cursor: pointer; color: #B09E99; font-size: 13px;
           border: 1px solid rgba(255,46,46,0.15); transition: all 0.15s;
         }
 
@@ -361,13 +362,13 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
         .settings-body::-webkit-scrollbar-thumb { background: rgba(255,46,46,0.2); border-radius: 4px; }
 
         .settings-placeholder {
-          color: #6B5551; font-size: 13px; line-height: 1.7;
+          color: #A89590; font-size: 13px; line-height: 1.7;
           padding: 20px; background: rgba(255,255,255,0.02);
           border-radius: 12px; border: 1px dashed rgba(255,46,46,0.15);
         }
 
         .usage-loading, .usage-error {
-          color: #8A7570; font-size: 13px; padding: 20px; text-align: center;
+          color: #B09E99; font-size: 13px; padding: 20px; text-align: center;
         }
 
         .usage-error { color: #FF9E9E; }
@@ -393,10 +394,10 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
           color: #F2E0DC; letter-spacing: -0.02em;
         }
 
-        .usage-stat-label { font-size: 11px; color: #8A7570; margin-top: 4px; }
+        .usage-stat-label { font-size: 11px; color: #B09E99; margin-top: 4px; }
 
         .usage-section-label {
-          font-size: 11px; font-weight: 600; color: #6B5551;
+          font-size: 11px; font-weight: 600; color: #A89590;
           text-transform: uppercase; letter-spacing: 0.08em;
           margin: 20px 0 10px;
         }
@@ -429,12 +430,12 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
         }
 
         .usage-provider-stats {
-          font-size: 11px; color: #8A7570; font-family: monospace;
+          font-size: 11px; color: #B09E99; font-family: monospace;
           white-space: nowrap; width: 130px; text-align: right; flex-shrink: 0;
         }
 
         .usage-note {
-          margin-top: 24px; font-size: 11.5px; color: #6B5551;
+          margin-top: 24px; font-size: 11.5px; color: #A89590;
           line-height: 1.6; padding: 14px 16px;
           background: rgba(255,255,255,0.02); border-radius: 10px;
         }
@@ -476,7 +477,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
 
         .limit-card-footer {
           display: flex; justify-content: space-between;
-          font-size: 11px; color: #8A7570; font-family: monospace;
+          font-size: 11px; color: #B09E99; font-family: monospace;
         }
       `} />
     </div>

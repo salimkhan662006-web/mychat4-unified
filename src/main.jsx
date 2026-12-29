@@ -5,11 +5,13 @@ import App from "./App.jsx";
 import { AuthProvider } from "./AuthContext.jsx";
 import { AppearanceProvider } from "./AppearanceContext.jsx";
 import ConfirmDelete from "./ConfirmDelete.jsx";
+import ErrorScreen from "./components/ErrorScreen.jsx";
 
 const isConfirmDeletePage = window.location.pathname === "/confirm-delete";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
+    <ErrorScreen>
     <AppearanceProvider>
       {isConfirmDeletePage ? (
         <ConfirmDelete />
@@ -19,5 +21,6 @@ createRoot(document.getElementById("root")).render(
         </AuthProvider>
       )}
     </AppearanceProvider>
+    </ErrorScreen>
   </StrictMode>
 );

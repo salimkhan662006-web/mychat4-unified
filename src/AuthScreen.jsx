@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "./AuthContext";
 import PageStyle from "./components/PageStyle";
+import { press } from "./press";
 
 // Turns Supabase's raw error text into something a person can act on.
 function friendlyAuthError(raw) {
@@ -106,19 +107,19 @@ export default function AuthScreen() {
         <div className="auth-tabs">
           <div
             className={`auth-tab ${mode === "login" ? "active" : ""}`}
-            onClick={() => { setMode("login"); setError(""); setMessage(""); }}
+            {...press(() => { setMode("login"); setError(""); setMessage(""); })}
           >
             Log in
           </div>
           <div
             className={`auth-tab ${mode === "signup" ? "active" : ""}`}
-            onClick={() => { setMode("signup"); setError(""); setMessage(""); }}
+            {...press(() => { setMode("signup"); setError(""); setMessage(""); })}
           >
             Sign up
           </div>
         </div>
 
-        <div className="google-btn" onClick={handleGoogle}>
+        <div className="google-btn" {...press(handleGoogle)}>
           <span className="google-icon">G</span>
           Continue with Google
         </div>
@@ -146,7 +147,7 @@ export default function AuthScreen() {
 
           {error && <div className="auth-error">{error}</div>}
           {needsConfirm && email && (
-            <div className="auth-resend" onClick={handleResend}>Resend confirmation email</div>
+            <div className="auth-resend" {...press(handleResend)}>Resend confirmation email</div>
           )}
           {message && <div className="auth-message">{message}</div>}
 
@@ -157,9 +158,9 @@ export default function AuthScreen() {
 
         <div className="auth-footer">
           {mode === "login" ? (
-            <>Don't have an account? <span onClick={() => setMode("signup")}>Sign up</span></>
+            <>Don't have an account? <span {...press(() => setMode("signup"))}>Sign up</span></>
           ) : (
-            <>Already have an account? <span onClick={() => setMode("login")}>Log in</span></>
+            <>Already have an account? <span {...press(() => setMode("login"))}>Log in</span></>
           )}
         </div>
       </div>
@@ -222,7 +223,7 @@ export default function AuthScreen() {
           padding: 4px; margin-bottom: 20px;
         }
 
-        .auth-tab { flex: 1; text-align: center; padding: 9px; border-radius: 8px; font-size: 13px; font-weight: 500; color: #8A7570; cursor: pointer; transition: all 0.2s; }
+        .auth-tab { flex: 1; text-align: center; padding: 9px; border-radius: 8px; font-size: 13px; font-weight: 500; color: #B09E99; cursor: pointer; transition: all 0.2s; }
         .auth-tab.active { background: linear-gradient(135deg, rgba(255,46,46,0.18), rgba(139,26,26,0.25)); color: #FFB3B0; box-shadow: inset 0 0 0 1px rgba(255,46,46,0.3); }
 
         .google-btn {
@@ -239,7 +240,7 @@ export default function AuthScreen() {
           display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
         }
 
-        .auth-divider { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; font-size: 11px; color: #5A4844; }
+        .auth-divider { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; font-size: 11px; color: #A08D88; }
         .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: rgba(255,46,46,0.15); }
 
         .auth-form { display: flex; flex-direction: column; gap: 12px; }
@@ -251,7 +252,7 @@ export default function AuthScreen() {
         }
 
         .auth-input:focus { border-color: rgba(255,46,46,0.5); }
-        .auth-input::placeholder { color: #5A4844; }
+        .auth-input::placeholder { color: #A08D88; }
 
         .auth-error { background: rgba(255,46,46,0.1); border: 1px solid rgba(255,46,46,0.3); color: #FF9E9E; font-size: 12px; padding: 10px 14px; border-radius: 8px; }
         .auth-message { background: rgba(74,222,128,0.08); border: 1px solid rgba(74,222,128,0.3); color: #6BC98A; font-size: 12px; padding: 10px 14px; border-radius: 8px; }
@@ -269,7 +270,7 @@ export default function AuthScreen() {
         .auth-resend { text-align: center; font-size: 12.5px; color: #FF6B6B; cursor: pointer; font-weight: 500; }
         .auth-resend:hover { text-decoration: underline; }
 
-        .auth-footer { text-align: center; margin-top: 20px; font-size: 12px; color: #6B5551; }
+        .auth-footer { text-align: center; margin-top: 20px; font-size: 12px; color: #A89590; }
         .auth-footer span { color: #FF6B6B; cursor: pointer; font-weight: 500; }
         .auth-footer span:hover { text-decoration: underline; }
       `} />

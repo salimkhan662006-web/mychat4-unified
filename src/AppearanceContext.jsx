@@ -47,7 +47,9 @@ export function AppearanceProvider({ children }) {
     root.style.setProperty("--glow-intensity", settings.glowIntensity);
     root.style.setProperty("--grain-opacity", settings.grainEnabled ? "0.025" : "0");
     root.style.setProperty("--wall-opacity", clamp(settings.wallOpacity, 0, 1, DEFAULTS.wallOpacity));
-    root.style.setProperty("--glass-ai", `rgba(12, 5, 6, ${clamp(settings.panelSolidity, 0.4, 1, DEFAULTS.panelSolidity)})`);
+    // UX step 1: text always sits on a nearly solid card. The slider (0.4 to 1) now moves between 88% and 100%.
+    const solidity = clamp(settings.panelSolidity, 0.4, 1, DEFAULTS.panelSolidity);
+    root.style.setProperty("--glass-ai", `rgba(12, 5, 6, ${(0.88 + ((solidity - 0.4) / 0.6) * 0.12).toFixed(3)})`);
     root.dataset.reading = settings.readingWidth === "narrow" ? "narrow" : "wide";
 
     const fontSizeMap = { small: "13px", medium: "14px", large: "15.5px" };

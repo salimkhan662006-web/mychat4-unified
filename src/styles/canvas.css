@@ -85,7 +85,7 @@ button.cv-title:hover { color: #fff; text-decoration: underline; text-decoration
 .cv-line span { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cv-line.warn { color: #E7C27D; }
 .cv-line.error { color: #FFA6A2; }
-.cv-line.quiet { color: #8A7570; }
+.cv-line.quiet { color: #B09E99; }
 .cv-line button { flex-shrink: 0; cursor: pointer; font: inherit; color: #F2C4BF; background: none; border: 0; padding: 0 2px; text-decoration: underline; text-underline-offset: 3px; }
 
 .md-block-actions { display: flex; gap: 2px; flex-shrink: 0; }
@@ -208,7 +208,7 @@ button.cv-title:hover { color: #fff; text-decoration: underline; text-decoration
 }
 .cv-term .err { color: #FFA6A2; }
 .cv-term .typed { color: #8FD6A0; }
-.cv-term .quiet { color: #8A7570; }
+.cv-term .quiet { color: #B09E99; }
 .cv-term-ask { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
 .cv-term-ask input { flex: 1; min-width: 0; font: inherit; color: #8FD6A0; background: #120a0a; border: 1px solid rgba(255, 46, 46, 0.45); border-radius: 8px; padding: 6px 10px; outline: none; }
 .cv-term-ask input:focus { border-color: rgba(255, 46, 46, 0.8); }
