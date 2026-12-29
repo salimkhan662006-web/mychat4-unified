@@ -54,15 +54,15 @@ function hidden(label, value) {
   return `${start ? start[0] : ""}••••••••${value.slice(-4)}`;
 }
 
-// The first key or password in the text: { label, shown, line, value }, or null. `shown` never has the whole value.
+// The first key or password in the text: { label, shown, line, lastLine, value }, or null. `shown` never has the whole value.
 // `allowed` = values the person chose to send this one time.
 export function findSecret(text, allowed = new Set()) {
   const all = String(text || "");
   const at = (index) => all.slice(0, index).split("\n").length;
   let first = null;
-  const take = (label, value, index) => {
+  const take = (label, value, index, length) => {
     if (allowed.has(value) || (first && first.index <= index)) return;
-    first = { label, value, index, line: at(index), shown: hidden(label, value) };
+    first = { label, value, index, line: at(index), lastLine: at(index + length), shown: hidden(label, value) };
   };
   for (const [label, pattern] of KINDS) {
     for (const m of all.matchAll(pattern)) {
@@ -70,14 +70,14 @@ export function findSecret(text, allowed = new Set()) {
       if (label === "a password" && (STANDS_IN.test(value) || EXAMPLE.test(value))) continue;
       if (label === "a password" && /^\d+$/.test(value) && !/^(?:pass|pwd)/i.test(m[0])) continue; // a plain number
       if (label === "a login token" && isPublicToken(value)) continue;
-      take(label, value, m.index);
+      take(label, value, m.index, m[0].length);
       if (!allowed.has(value)) break; // later ones of this kind come after it
     }
   }
   for (const m of all.matchAll(/\b(?:\d[ -]?){12,18}\d\b/g)) {
     const digits = m[0].replace(/\D/g, "");
     const next = all[m.index + m[0].length];
-    if (all[m.index - 1] !== "." && next !== "." && /^[3-6]/.test(digits) && isCard(digits)) take("a card number", m[0], m.index);
+    if (all[m.index - 1] !== "." && next !== "." && /^[3-6]/.test(digits) && isCard(digits)) take("a card number", m[0], m.index, m[0].length);
   }
   return first;
 }

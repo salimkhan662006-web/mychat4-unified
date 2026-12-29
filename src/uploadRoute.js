@@ -4,6 +4,7 @@
 //   "document"  POST /upload: the server reads the text (PDF, Word, PowerPoint, Excel, text, code) and keeps nothing
 //   "refused"   nothing is uploaded; `reason` says why in plain words
 // Pure (no DOM), so it can be tested.
+import { isKeyFile, KEY_FILE_REASON } from "./keyFiles";
 
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024; // the server's /upload limit
 export const MAX_VIDEO_BYTES = 500 * 1024 * 1024; // read on this device only, never uploaded
@@ -40,6 +41,10 @@ export function routeFile(file) {
   const end = ending(name);
   const size = Number(file?.size) || 0;
 
+  // Exodus: first of all, so a file that holds keys never leaves this device
+  if (isKeyFile(file?.webkitRelativePath || name)) {
+    return { route: "refused", reason: `${name} was not sent: ${KEY_FILE_REASON}.` };
+  }
   if (end === ".heic" || end === ".heif" || type === "image/heic" || type === "image/heif") {
     return { route: "refused", reason: `${name || "This picture"} is a HEIC picture, which this browser can't redraw. Save it as JPEG and upload it again.` };
   }
@@ -66,6 +71,11 @@ export function routeFile(file) {
   }
   // PDF, Word, PowerPoint, Excel, text, code and anything else: the server reads it or says plainly why not.
   return { route: "document" };
+}
+
+// Is the text of this document readable in the browser, before anything is sent? (PDF and Office files are not.)
+export function isPlainText(name) {
+  return !/\.(?:pdf|docx|pptx|xlsx|xlsm)$/i.test(String(name || "").trim());
 }
 
 // Sorts one pick (or drop, or paste) against what is already attached to the next message.

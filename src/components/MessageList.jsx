@@ -95,6 +95,7 @@ export default function MessageList({
       <div className="messages">
         <HeroMark text={heroText} />
         {pills}
+        {errorMsg && <div className="error-box">{errorMsg}</div>}
         {importError && <div className="error-box">Import failed: {importError}</div>}
       </div>
     );

@@ -20,7 +20,8 @@ import {
   openBoxFileInCanvas,
 } from "./api";
 import { preparePicture, MAX_PICTURES } from "./pictureEncode";
-import { sortPicks, kindLabel } from "./uploadRoute"; // UP-3: the one Upload button
+import { sortPicks, kindLabel, isPlainText } from "./uploadRoute"; // UP-3: the one Upload button
+import { hideSecrets } from "./hideLines"; // Exodus: hide the lines of a document that hold a key
 import { takeStills } from "./videoStills"; // UP-3: a video is read as stills taken in this browser
 import { useStreamingText } from "./useStreamingText";
 import SettingsPanel from "./SettingsPanel";
@@ -1213,13 +1214,49 @@ export default function App() {
     }
   }
 
+  // Exodus: a document with keys or passwords in it. The person chooses: hide those lines, leave the file out, or keep
+  // it as it is (maySend then asks again before the AI gets it). Answers { text, hidden }, or null = left out.
+  async function checkDocument(text, name, stillHere) {
+    const { flags, text: safe, canHide } = hideSecrets(text);
+    const n = flags.length;
+    if (!n) return { text, hidden: 0 };
+    const shown = flags.slice(0, 5).map((f) => `Line ${f.line}: ${f.label}`).join("\n");
+    const answer = await confirmDialog({
+      title: n === 1 ? "One line looks like a key or password" : `${n} lines look like keys or passwords`,
+      message: `${name}\n${shown}${n > 5 ? `\nand ${n - 5} more` : ""}\n\n${stillHere ? "The file has not left this device. " : ""}The AI has not seen it. ${canHide
+        ? "A hidden line is replaced with \"[line hidden by Exodus]\"; the rest stays the same."
+        : "Too much of this file is flagged to hide it line by line, so it is better to leave it out."}`,
+      cancelLabel: "Leave it out",
+      cancelIsBest: !canHide,
+      extraLabel: canHide ? "Keep it as it is" : null,
+      confirmLabel: canHide ? (n === 1 ? "Hide the line" : "Hide the lines") : "Keep it as it is",
+      danger: false,
+    });
+    if (!answer) return null;
+    return canHide && answer === true ? { text: safe, hidden: n } : { text, hidden: 0 };
+  }
+
   // UP-3: a document from the Upload button. The server reads its text (PDF, Word, PowerPoint, Excel, text, code)
   // and keeps nothing; the text lives in this browser for this chat. Errors don't wipe the notes about other files.
   async function handleDocumentFile(file) {
     if (!file) return;
-    setUploading(true);
+    const plain = isPlainText(file.name);
+    let hidden = 0;
     try {
+      if (plain) { // checked before it leaves this device
+        const checked = await checkDocument(await file.text(), file.name, true);
+        if (!checked) return;
+        hidden = checked.hidden;
+        if (hidden) file = new File([checked.text], file.name, { type: file.type });
+      }
+      setUploading(true);
       const data = await withWakeDetection(uploadDocument(file));
+      if (!plain) { // the text of a PDF or an Office file is known only now
+        const checked = await checkDocument(data.text, file.name, false);
+        if (!checked) return;
+        hidden = checked.hidden;
+        data.text = checked.text;
+      }
       setActiveDoc({ text: data.text, fileName: file.name, truncated: data.truncated, kind: data.kind || null });
       setLastDocAnswer(null); // fresh document, no prior context yet
       pushMessage({
@@ -1228,7 +1265,7 @@ export default function App() {
         content: file.name,
         docMeta: `${data.kind ? `${kindLabel(data.kind)} · ` : ""}${data.text.length.toLocaleString()} characters${
           data.truncated ? " · cut to fit" : ""
-        }`,
+        }${hidden ? ` · ${hidden} line${hidden === 1 ? "" : "s"} hidden` : ""}`,
       });
     } catch (err) {
       setErrorMsg(err.message);
