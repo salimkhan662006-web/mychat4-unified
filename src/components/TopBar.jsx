@@ -13,21 +13,21 @@ export default function TopBar({ isIncognito, onEndIncognito, boxAttached, onDet
         {isIncognito && (
           <div className="incognito-badge">
             <Icon icon={VenetianMask} size={14} /> Enhanced Incognito — not saved
-            <span className="incognito-end-btn" onClick={onEndIncognito}>End session</span>
+            <button type="button" className="btn-bare incognito-end-btn" onClick={onEndIncognito}>End session</button>
           </div>
         )}
         {boxAttached && (
           <div className="active-doc-pill" title="This chat uses a workforce">
-            <span className="pill-open" onClick={onOpenBox} title="Open this workforce">
+            <button type="button" className="btn-bare pill-open" onClick={onOpenBox} title="Open this workforce">
               <Icon icon={Package} size={14} /> Workforce attached
-            </span>
-            <span className="pill-clear" onClick={onDetachBox} title="Detach"><Icon icon={X} size={12} /></span>
+            </button>
+            <button type="button" className="btn-bare pill-clear" onClick={onDetachBox} title="Detach"><Icon icon={X} size={12} /></button>
           </div>
         )}
         {activeDoc && (
           <div className="active-doc-pill">
             <Icon icon={FileText} size={14} /> {activeDoc.fileName}
-            <span className="pill-clear" onClick={onClearDoc}><Icon icon={X} size={12} /></span>
+            <button type="button" className="btn-bare pill-clear" aria-label="Remove" onClick={onClearDoc}><Icon icon={X} size={12} /></button>
           </div>
         )}
       </div>

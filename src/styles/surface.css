@@ -1,10 +1,10 @@
-/* IsahiriAI surface pass: palette, scale pattern, tighter shapes.
+/* IsahiriAI surface pass: palette, solid cards, tighter shapes.
    Sits ON TOP of the older CSS files. Delete this file + its @import to undo it. */
 
 :root {
   /* Palette */
   --panel: #0a0506;
-  --glass-ai: rgba(12, 5, 6, 0.78);
+  --glass-ai: rgba(12, 5, 6, 0.956);   /* set by AppearanceContext.jsx */
   --bubble-user: linear-gradient(135deg, #5c0f15 0%, #2b080c 100%);
   --edge: rgba(255, 46, 46, 0.14);
   --edge-strong: rgba(255, 46, 46, 0.34);
@@ -15,8 +15,6 @@
   --r-lg: 12px;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
-  /* Scale tile 28x16. The "0.13" values are the pattern strength: raise for more, lower for less. */
-  --scales: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16' viewBox='0 0 28 16'%3E%3Cg fill='none' stroke='%23FF2E2E' stroke-width='0.6' stroke-linecap='square'%3E%3Cpath d='M0 0L14 8L28 0M0 16L14 8L28 16' stroke-opacity='0.13'/%3E%3Cpath d='M14 8V3M0 16v-5M28 16v-5' stroke-opacity='0.08'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 /* ---------- Scale wall: her angular armour-plate reference, behind the whole UI ---------- */
@@ -39,23 +37,34 @@
 /* keep the empty-chat wordmark readable on top of the busy centre */
 .app-root .hero-mark, .app-root .hero-sub { text-shadow: 0 0 22px #000, 0 0 8px #000; }
 
-/* ---------- Panels: pattern strong at the top, faded out toward the bottom ---------- */
+/* ---------- Panels: plain and solid ---------- */
 .app-root .history-sidebar,
 .app-root .settings-panel,
 .app-root .bx-panel,
 .app-root .preview-modal,
 .app-root .eincm-dialog,
 .app-root .vault-dialog {
-  background-color: var(--panel);
-  background-image: linear-gradient(180deg, rgba(10, 5, 6, 0) 0%, rgba(10, 5, 6, 0.92) 75%), var(--scales);
-  background-size: auto, 28px 16px;
+  background: var(--panel);
   border-color: var(--edge-strong);
 }
-.app-root .history-curve {
-  background: linear-gradient(180deg, rgba(10, 4, 5, 0) 0%, rgba(10, 4, 5, 0.9) 85%), var(--scales),
-              linear-gradient(135deg, rgba(20, 8, 9, 0.95), rgba(10, 4, 5, 0.98));
-  background-size: auto, 28px 16px, auto;
-  background-repeat: no-repeat, repeat, no-repeat;
+
+/* ---------- Everything that carries text over the wall sits on a solid card ---------- */
+.app-root .link-box, .app-root .input-shell, .app-root .starter-pill, .app-root .vz-pill,
+.app-root .msg-action-btn, .app-root .typing-bubble, .app-root .md-think-btn {
+  background: var(--glass-ai);
+}
+.app-root .search-card, .app-root .gen-card, .app-root .doc-inline-card, .app-root .sg-card,
+.app-root .tree-diagram, .app-root .bar-chart, .app-root .error-box, .app-root .attach-indicator,
+.app-root .pic-chip, .app-root .md-chip, .app-root .active-doc-pill, .app-root .incognito-badge {
+  background: linear-gradient(rgba(255, 46, 46, 0.06), rgba(255, 46, 46, 0.06)), var(--glass-ai);
+}
+/* pointed at, or switched on: a stronger tint on the same solid base */
+.app-root .starter-pill:hover, .app-root .vz-pill:hover, .app-root .msg-action-btn:hover,
+.app-root .md-think-btn:hover:not(:disabled), .app-root .md-chip:hover {
+  background: linear-gradient(rgba(255, 46, 46, 0.12), rgba(255, 46, 46, 0.12)), var(--glass-ai);
+}
+.app-root .vz-pill.on, .app-root .md-think-btn.on, .app-root .md-chip.frontier {
+  background: linear-gradient(rgba(255, 46, 46, 0.2), rgba(255, 46, 46, 0.2)), var(--glass-ai);
 }
 
 /* ---------- Message bubbles ---------- */

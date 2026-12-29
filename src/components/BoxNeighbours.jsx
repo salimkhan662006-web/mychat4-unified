@@ -12,6 +12,7 @@ import { groupColor, patternText } from "./groupKinds";
 import ProposalList from "./ProposalList";
 import UseProposals from "./UseProposals";
 import Icon from "./Icon";
+import { press, pressRow } from "../press";
 
 export default function BoxNeighbours({
   files,
@@ -83,7 +84,7 @@ export default function BoxNeighbours({
         key={g.id}
         className={`bx-gchip ${ai ? "ai" : ""} ${g.kind === "f" ? "f" : ""} ${openGroupId === g.id ? "open" : ""}`}
         style={{ "--gc": groupColor(g.id) }}
-        onClick={() => setOpenGroupId(openGroupId === g.id ? null : g.id)}
+        {...press(() => setOpenGroupId(openGroupId === g.id ? null : g.id))}
       >
         <span className="bx-gchip-dot" />
         {g.name}
@@ -142,7 +143,7 @@ export default function BoxNeighbours({
         <>
           <div className="bx-section-label">Used in this answer</div>
           {usedFiles.map((u) => (
-            <div key={u.id} className={`bx-row bx-used`} onClick={() => setFocusId(u.id)}>
+            <div key={u.id} className={`bx-row bx-used`} {...press(() => setFocusId(u.id))}>
               <div className="bx-row-text">
                 <div className="bx-row-title">{u.name}</div>
                 <div className="bx-row-meta">
@@ -201,7 +202,7 @@ export default function BoxNeighbours({
             {patternText(openGroup)} · {(openGroup.files || []).length} file{(openGroup.files || []).length === 1 ? "" : "s"}
           </div>
           {(openGroup.files || []).filter((f) => knownIds.has(f.id)).map((f) => (
-            <div key={f.id} className="bx-row" onClick={() => setFocusId(f.id)}>
+            <div key={f.id} className="bx-row" {...press(() => setFocusId(f.id))}>
               <div className="bx-row-text">
                 <div className="bx-row-title">{f.filename}</div>
               </div>
@@ -237,7 +238,7 @@ export default function BoxNeighbours({
         const color = isAi ? AI_TYPE_COLORS[type] : null;
         const followed = !!spotlight && spotlight.lineIds.has(line.id);
         return (
-          <div key={line.id} className={`bx-row ${followed ? "bx-used" : ""}`} onClick={() => setFocusId(other.id)}>
+          <div key={line.id} className={`bx-row ${followed ? "bx-used" : ""}`} {...pressRow(() => setFocusId(other.id))}>
             <div className="bx-row-text">
               <div className="bx-row-title">
                 {other.filename}
@@ -249,20 +250,20 @@ export default function BoxNeighbours({
             {isAi && onPromoteLine && (
               <span
                 className="bx-link"
-                onClick={(e) => {
+                {...press((e) => {
                   e.stopPropagation();
                   onPromoteLine(line.id);
-                }}
+                })}
               >
                 Mine
               </span>
             )}
             <span
               className="bx-link danger"
-              onClick={(e) => {
+              {...press((e) => {
                 e.stopPropagation();
                 onDeleteLine(line.id);
-              }}
+              })}
             >
               Unlink
             </span>

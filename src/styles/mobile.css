@@ -33,7 +33,7 @@
   background: #0a0505; border: 1px solid rgba(255,46,46,0.28); border-radius: 14px; padding: 6px;
   box-shadow: 0 0 40px rgba(255,46,46,0.14), 0 16px 40px rgba(0,0,0,0.6);
 }
-.mt-menu-email { font-size: 11px; color: #6B5551; padding: 8px 12px 6px; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-menu-email { font-size: 11px; color: #A89590; padding: 8px 12px 6px; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mt-menu-item { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 10px; font-size: 13px; color: #E0D0CC; cursor: pointer; }
 .mt-menu-item:hover { background: rgba(255,46,46,0.1); }
 .mt-menu-item .ui-icon { color: #E0A8A3; }
@@ -49,7 +49,7 @@
 }
 .hero-mark { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: clamp(34px, 11vw, 52px); letter-spacing: -0.03em; color: #F2E8E5; }
 .hero-mark span { color: #FF2E2E; text-shadow: 0 0 calc(var(--glow-intensity, 0.5) * 40px) rgba(255,46,46,0.7); }
-.hero-sub { font-size: 14px; color: #8A7570; line-height: 1.6; max-width: 320px; }
+.hero-sub { font-size: 14px; color: #B09E99; line-height: 1.6; max-width: 320px; }
 @keyframes heroIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* ---- Tools menu in the input bar ---- */
@@ -66,7 +66,7 @@
 .tools-item.dim { opacity: 0.4; }
 .tools-item.on { background: rgba(255,46,46,0.16); }
 .tools-item .tools-check { margin-left: auto; }
-.tools-hint { font-size: 10.5px; color: #6B5551; padding: 6px 12px 4px; line-height: 1.4; }
+.tools-hint { font-size: 10.5px; color: #A89590; padding: 6px 12px 4px; line-height: 1.4; }
 
 /* ---- Phone-only overrides ---- */
 @media (max-width: 720px) {

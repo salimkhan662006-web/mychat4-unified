@@ -35,7 +35,7 @@
 
 .md-item-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .md-item-label { font-size: 12.5px; font-weight: 600; color: #F2E0DC; }
-.md-item-blurb { font-size: 11px; color: #8A7570; margin-top: 3px; line-height: 1.45; }
+.md-item-blurb { font-size: 11px; color: #B09E99; margin-top: 3px; line-height: 1.45; }
 .md-item-note { font-size: 10.5px; color: #FF9E9E; margin-top: 5px; line-height: 1.4; }
 
 .md-tag {
@@ -47,7 +47,7 @@
 /* UP-2a: thinking-level control */
 .md-wrap { flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .md-think { display: inline-flex; align-items: center; gap: 4px; }
-.md-think-label { font-family: var(--mono, monospace); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #6B5551; margin-right: 4px; }
+.md-think-label { font-family: var(--mono, monospace); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #A89590; margin-right: 4px; }
 .md-think-btn {
   font-family: inherit; font-size: 11px; padding: 5px 10px; border-radius: 20px; cursor: pointer; color: #C9B8B4;
   background: rgba(255,255,255,0.03); border: 1px solid rgba(255,46,46,0.2); transition: all 0.15s;
@@ -57,7 +57,7 @@
 .md-think-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .md-think-lock { margin: 0 0 0 4px; vertical-align: -1px; }
 .md-chip-think { color: #FFD9D6; }
-.md-think-hint { flex-basis: 100%; font-size: 11px; line-height: 1.5; color: #8A7570; }
+.md-think-hint { flex-basis: 100%; font-size: 11px; line-height: 1.5; color: #B09E99; }
 .md-menu-think { margin-top: 6px; padding: 10px 12px 6px; border-top: 1px solid rgba(255,46,46,0.15); }
 .md-think.in-menu { flex-wrap: wrap; }
 .md-menu-think .md-think-hint { margin-top: 6px; }
@@ -79,5 +79,5 @@
 .md-cap .ico-inline { margin: 0; }
 .md-cap-vision { border-color: rgba(255,140,120,0.45); color: #FFC7BA; }
 .md-cap-code { border-color: rgba(255,200,160,0.35); color: #F2D3BF; }
-.md-cap-think { color: #8A7570; }
+.md-cap-think { color: #B09E99; }
 .md-item.locked .md-cap { opacity: 0.8; }

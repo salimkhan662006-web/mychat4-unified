@@ -2,6 +2,7 @@
 
 import { FileText } from "lucide-react";
 import Icon from "./Icon";
+import { press } from "../press";
 
 const PRESET_TASKS = [
   { label: "Summarise", task: "Write a clear, concise summary of this document." },
@@ -28,7 +29,7 @@ export default function DocCard({ message, onPresetTask }) {
             <div
               key={p.label}
               className="chip"
-              onClick={() => onPresetTask(p.task, p.label)}
+              {...press(() => onPresetTask(p.task, p.label))}
             >
               {p.label}
             </div>

@@ -21,7 +21,7 @@
 .attach-indicator-text strong { color: #F2C4BF; font-weight: 600; }
 
 .attach-indicator-clear {
-  cursor: pointer; color: #8A7570; font-size: 11px;
+  cursor: pointer; color: #B09E99; font-size: 11px;
   padding: 3px 8px; border-radius: 6px; transition: all 0.15s;
 }
 
@@ -42,7 +42,7 @@
 }
 
 .attach-btn {
-  background: transparent; border: 1px solid rgba(255,46,46,0.2); color: #8A7570;
+  background: transparent; border: 1px solid rgba(255,46,46,0.2); color: #B09E99;
 }
 
 .attach-btn:hover { background: rgba(255,46,46,0.08); color: #E0A8A3; }
@@ -60,7 +60,7 @@
   resize: none; max-height: 160px;
 }
 
-.chat-input::placeholder { color: #5A4844; }
+.chat-input::placeholder { color: #A08D88; }
 /* ---------- UP-1a: the send arrow turns into Stop while a reply is on its way ---------- */
 .app-root .send-btn.stop-btn {
   background: rgba(255, 46, 46, 0.14); border: 1px solid rgba(255, 46, 46, 0.6);
@@ -78,17 +78,17 @@
   background: rgba(255,46,46,0.07); border: 1px solid rgba(255,46,46,0.25);
   border-radius: 12px; padding: 6px 8px 6px 6px; font-size: 12px; color: #E0A8A3;
 }
-.pic-busy { padding: 10px 14px; color: #8A7570; }
+.pic-busy { padding: 10px 14px; color: #B09E99; }
 .pic-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; flex-shrink: 0; background: #1a0d0c; }
 .pic-info { min-width: 0; }
 .pic-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #F2C4BF; font-weight: 600; }
-.pic-meta { font-size: 10.5px; color: #8A7570; margin-top: 2px; font-family: var(--mono, monospace); }
+.pic-meta { font-size: 10.5px; color: #B09E99; margin-top: 2px; font-family: var(--mono, monospace); }
 .pic-remove {
-  border: none; background: transparent; color: #8A7570; cursor: pointer;
+  border: none; background: transparent; color: #B09E99; cursor: pointer;
   width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
 }
 .pic-remove:hover { color: #FF9E9E; background: rgba(255,46,46,0.1); }
-.pic-note { flex-basis: 100%; font-size: 11px; line-height: 1.5; color: #8A7570; }
+.pic-note { flex-basis: 100%; font-size: 11px; line-height: 1.5; color: #B09E99; }
 .pic-note.warn { color: #FFB3B0; }
 .pic-switch {
   margin-left: 6px; font-family: inherit; font-size: 11px; padding: 3px 10px; border-radius: 20px; cursor: pointer;

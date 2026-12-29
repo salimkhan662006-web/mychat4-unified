@@ -1,6 +1,7 @@
 import { useAppearance } from "./AppearanceContext";
 import { PRESETS, matchPreset } from "./appearancePresets";
 import PageStyle from "./components/PageStyle";
+import { press } from "./press";
 
 const FONT_SIZES = [
   { id: "small", label: "Small" },
@@ -125,10 +126,10 @@ export default function AppearanceSection() {
       <div className="app-section">
         <div className="app-section-header">
           <div className="app-section-title">Message panel solidity</div>
-          <div className="app-section-value">{Math.round(settings.panelSolidity * 100)}%</div>
+          <div className="app-section-value">{Math.round(88 + ((settings.panelSolidity - 0.4) / 0.6) * 12)}%</div>
         </div>
         <div className="app-section-desc">
-          How much of the smoke and wall shows through the AI's replies. More solid is easier to read.
+          How much of the smoke and wall shows through replies, cards and the message bar. Text stays readable at every setting.
         </div>
         <input
           type="range"
@@ -141,7 +142,7 @@ export default function AppearanceSection() {
           aria-label="Message panel solidity"
         />
         <div className="app-slider-labels">
-          <span>See-through</span>
+          <span>A hint of the wall</span>
           <span>Solid</span>
         </div>
       </div>
@@ -154,7 +155,8 @@ export default function AppearanceSection() {
             <div
               key={opt.id}
               className={`app-option-btn ${settings.fontSize === opt.id ? "active" : ""}`}
-              onClick={() => updateSetting("fontSize", opt.id)}
+              {...press(() => updateSetting("fontSize", opt.id))}
+              aria-pressed={settings.fontSize === opt.id}
             >
               {opt.label}
             </div>
@@ -170,7 +172,8 @@ export default function AppearanceSection() {
             <div
               key={opt.id}
               className={`app-option-btn ${settings.messageSpacing === opt.id ? "active" : ""}`}
-              onClick={() => updateSetting("messageSpacing", opt.id)}
+              {...press(() => updateSetting("messageSpacing", opt.id))}
+              aria-pressed={settings.messageSpacing === opt.id}
             >
               {opt.label}
             </div>
@@ -186,7 +189,8 @@ export default function AppearanceSection() {
             <div
               key={opt.id}
               className={`app-option-btn ${settings.readingWidth === opt.id ? "active" : ""}`}
-              onClick={() => updateSetting("readingWidth", opt.id)}
+              {...press(() => updateSetting("readingWidth", opt.id))}
+              aria-pressed={settings.readingWidth === opt.id}
             >
               {opt.label}
             </div>
@@ -204,14 +208,17 @@ export default function AppearanceSection() {
           </div>
           <div
             className={`app-toggle ${settings.grainEnabled ? "on" : ""}`}
-            onClick={() => updateSetting("grainEnabled", !settings.grainEnabled)}
+            {...press(() => updateSetting("grainEnabled", !settings.grainEnabled))}
+            role="switch"
+            aria-checked={settings.grainEnabled}
+            aria-label="Background grain texture"
           >
             <div className="app-toggle-knob"></div>
           </div>
         </div>
       </div>
 
-      <div className="app-reset-row" onClick={resetToDefaults}>
+      <div className="app-reset-row" {...press(resetToDefaults)}>
         Reset to defaults (Ember)
       </div>
 
@@ -229,7 +236,7 @@ export default function AppearanceSection() {
           background: rgba(255,46,46,0.1); padding: 2px 8px; border-radius: 6px;
         }
 
-        .app-section-desc { font-size: 11.5px; color: #6B5551; margin: 4px 0 12px; line-height: 1.5; }
+        .app-section-desc { font-size: 11.5px; color: #A89590; margin: 4px 0 12px; line-height: 1.5; }
 
         .app-slider {
           width: 100%; height: 5px; border-radius: 4px; appearance: none;
@@ -245,7 +252,7 @@ export default function AppearanceSection() {
 
         .app-slider-labels {
           display: flex; justify-content: space-between; font-size: 10px;
-          color: #5A4844; margin-top: 6px;
+          color: #A08D88; margin-top: 6px;
         }
 
         .app-option-row { display: flex; gap: 8px; }
@@ -253,7 +260,7 @@ export default function AppearanceSection() {
         .app-option-btn {
           flex: 1; text-align: center; padding: 10px; border-radius: 10px;
           background: rgba(255,255,255,0.02); border: 1px solid rgba(255,46,46,0.15);
-          color: #8A7570; font-size: 12.5px; cursor: pointer; transition: all 0.2s;
+          color: #B09E99; font-size: 12.5px; cursor: pointer; transition: all 0.2s;
         }
 
         .app-option-btn.active {
@@ -279,7 +286,7 @@ export default function AppearanceSection() {
         .app-toggle.on .app-toggle-knob { left: 21px; }
 
         .app-reset-row {
-          text-align: center; font-size: 12px; color: #6B5551; cursor: pointer;
+          text-align: center; font-size: 12px; color: #A89590; cursor: pointer;
           padding: 10px; border-top: 1px solid rgba(255,46,46,0.1); margin-top: 8px;
         }
 
@@ -290,12 +297,12 @@ export default function AppearanceSection() {
         .app-preset {
           display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
           padding: 10px; border-radius: 10px; cursor: pointer; font: inherit; transition: all 0.2s;
-          background: rgba(255,255,255,0.02); border: 1px solid rgba(255,46,46,0.15); color: #8A7570;
+          background: rgba(255,255,255,0.02); border: 1px solid rgba(255,46,46,0.15); color: #B09E99;
         }
         .app-preset:hover { border-color: rgba(255,46,46,0.4); }
         .app-preset.active { background: rgba(255,46,46,0.16); border-color: #FF2E2E; color: #FFB3B0; }
         .app-preset-name { font-size: 12.5px; font-weight: 600; color: #F2E0DC; }
-        .app-preset-desc { font-size: 10.5px; line-height: 1.4; color: #6B5551; }
+        .app-preset-desc { font-size: 10.5px; line-height: 1.4; color: #A89590; }
 
         .app-preset-swatch { width: 100%; height: 26px; border-radius: 6px; border: 1px solid rgba(255,46,46,0.12); }
         .sw-ember    { background: radial-gradient(circle at 30% 70%, rgba(255,46,46,0.45), transparent 60%), #120607; }
