@@ -1,7 +1,7 @@
 // UP-1a: renders an AI reply's markdown as plain React elements.
 // No library and no raw HTML: every piece of text is rendered as text, so a reply
 // can never inject markup or scripts. Links open only for http(s) and mailto.
-// Covers: **bold**, *italic*, ~~strike~~, `code`, [links](https://…), # headings,
+// Covers: **bold**, *italic*, ~~strike~~, `code`, [links](https://…), plain addresses, # headings,
 // - and 1. lists (nested by indent), > quotes, --- rules, simple | tables |,
 // and ``` fenced code blocks with a language badge and a Copy button.
 // IM-5a: ⟦n⟧ citation markers from a workforce answer are drawn as small numbers (see answerTrace.js).
@@ -11,6 +11,8 @@ import { useMemo, useState, useRef, useEffect, createContext, useContext } from 
 import { Copy, Check, SquareCode } from "lucide-react";
 import Icon from "./Icon";
 import { hidePartialMark } from "../answerTrace";
+import { inlineTokens } from "../inlineText";
+import { isDead } from "../linkMarks";
 import { OpenInCanvas } from "../canvasContext";
 
 const FENCE = /^\s*(`{3,}|~{3,})\s*([^\s`]*)\s*$/;
@@ -24,66 +26,39 @@ const SAFE_LANG = /^[\w+#.-]{1,20}$/;
 
 // ---------- Inline ----------
 
-// One pass finds the earliest inline token. Order inside the regex matters:
-// code first (nothing inside code is parsed), then links, bold, strike, italic, escapes.
-const INLINE = new RegExp(
-  [
-    "(`+)([^`]|[^`][\\s\\S]*?[^`])\\1(?!`)", // 1,2 code
-    "\\[([^\\]\\n]+)\\]\\(([^)\\s]+)\\)", // 3,4 link
-    "\\*\\*(?=\\S)([\\s\\S]*?\\S)\\*\\*", // 5 bold **
-    "__(?=\\S)([\\s\\S]*?\\S)__(?!\\w)", // 6 bold __
-    "~~(?=\\S)([\\s\\S]*?\\S)~~", // 7 strike
-    "(^|[^\\w*])\\*(?=[^\\s*])([^*\\n]*?[^\\s*])\\*(?![\\w*])", // 8,9 italic *
-    "(^|[^\\w])_(?=[^\\s_])([^_\\n]*?[^\\s_])_(?!\\w)", // 10,11 italic _
-    "\\\\([\\\\`*_{}\\[\\]()#+\\-.!~|>])", // 12 escaped character
-    "\u27e6(\\d{1,3})\u27e7", // 13 IM-5a citation marker
-  ].join("|")
-);
+// The rule that finds bold, code, links and so on is in inlineText.js, so the links box under an answer sees
+// exactly the links that are drawn here.
 
-function safeHref(url) {
-  return /^(https?:\/\/|mailto:)/i.test(url) ? url : null;
+// What the links box found out: { streaming, results }, results = Map(address -> result of the check).
+const LinkContext = createContext({ streaming: false, results: null });
+
+function Link({ href, written, children }) {
+  const { streaming, results } = useContext(LinkContext);
+  // An address that is still being typed out would lead to the wrong page.
+  if (streaming && written) return <span className="md-link">{children}</span>;
+  const dead = isDead(results?.get(href));
+  return (
+    <a className={`md-link ${dead ? "dead" : ""}`} href={href} target="_blank" rel="noopener noreferrer nofollow">
+      {children}
+      {dead && <span className="sr-only"> (not found)</span>}
+    </a>
+  );
 }
 
-function renderInline(text, key = "i") {
+function renderInline(text, key = "i", inLink = false) {
   const out = [];
-  let rest = text;
-  let n = 0;
-  while (rest) {
-    const m = INLINE.exec(rest);
-    if (!m) {
-      out.push(rest);
-      break;
-    }
-    let start = m.index;
-    // The italic patterns capture the character in front of the "*" / "_"; keep it as text.
-    const lead = m[8] !== undefined && m[9] !== undefined ? m[8] : m[10] !== undefined && m[11] !== undefined ? m[10] : "";
-    if (start > 0 || lead) out.push(rest.slice(0, start) + lead);
-    const k = `${key}-${n++}`;
-    if (m[2] !== undefined) {
-      out.push(<code key={k} className="md-code">{m[2].replace(/^ (.*) $/, "$1")}</code>);
-    } else if (m[3] !== undefined) {
-      const href = safeHref(m[4]);
-      out.push(
-        href ? (
-          <a key={k} className="md-link" href={href} target="_blank" rel="noopener noreferrer nofollow">
-            {renderInline(m[3], k)}
-          </a>
-        ) : (
-          <span key={k}>{renderInline(m[3], k)}</span>
-        )
-      );
-    } else if (m[5] !== undefined || m[6] !== undefined) {
-      out.push(<strong key={k}>{renderInline(m[5] ?? m[6], k)}</strong>);
-    } else if (m[7] !== undefined) {
-      out.push(<del key={k}>{renderInline(m[7], k)}</del>);
-    } else if (m[9] !== undefined || m[11] !== undefined) {
-      out.push(<em key={k}>{renderInline(m[9] ?? m[11], k)}</em>);
-    } else if (m[12] !== undefined) {
-      out.push(m[12]);
-    } else if (m[13] !== undefined) {
-      out.push(<Cite key={k} n={Number(m[13])} />);
-    }
-    rest = rest.slice(start + m[0].length);
+  for (const [n, t] of inlineTokens(text).entries()) {
+    const k = `${key}-${n}`;
+    const inner = () => renderInline(t.text, k, inLink || t.type === "link");
+    if (t.type === "text") out.push(t.text);
+    else if (t.type === "code") out.push(<code key={k} className="md-code">{t.text}</code>);
+    else if (t.type === "link" && t.href && !inLink) out.push(<Link key={k} href={t.href}>{inner()}</Link>);
+    else if (t.type === "link") out.push(<span key={k}>{inner()}</span>);
+    else if (t.type === "address") out.push(inLink ? t.text : <Link key={k} href={t.href} written>{t.text}</Link>);
+    else if (t.type === "bold") out.push(<strong key={k}>{inner()}</strong>);
+    else if (t.type === "strike") out.push(<del key={k}>{inner()}</del>);
+    else if (t.type === "italic") out.push(<em key={k}>{inner()}</em>);
+    else if (t.type === "cite") out.push(<Cite key={k} n={t.n} />);
   }
   return out;
 }
@@ -438,13 +413,15 @@ function Block({ b, k, streaming, last, tail }) {
 
 // `tail` (the typing cursor) is drawn at the end of the last paragraph or heading,
 // or after the last block when that block is a list, table or code.
-export default function Markdown({ text, streaming = false, tail = null, cites = null }) {
+export default function Markdown({ text, streaming = false, tail = null, cites = null, linkResults = null }) {
   const shown = streaming ? hidePartialMark(text || "") : text || "";
   const blocks = useMemo(() => parseBlocks(shown), [shown]);
+  const links = useMemo(() => ({ streaming, results: linkResults }), [streaming, linkResults]);
   const lastType = blocks.length ? blocks[blocks.length - 1].type : null;
   const tailInside = lastType === "para" || lastType === "heading";
   return (
     <CiteContext.Provider value={cites}>
+    <LinkContext.Provider value={links}>
     <div className="md-root">
       {blocks.map((b, idx) => {
         const last = idx === blocks.length - 1;
@@ -454,6 +431,7 @@ export default function Markdown({ text, streaming = false, tail = null, cites =
       })}
       {!tailInside && tail}
     </div>
+    </LinkContext.Provider>
     </CiteContext.Provider>
   );
 }

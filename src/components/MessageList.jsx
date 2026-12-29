@@ -1,6 +1,6 @@
 // The scrolling conversation: picks the right card for each message type,
 // shows the typing indicator, and keeps the view scrolled to the newest message.
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useMemo, useRef } from "react";
 import MessageBubble from "./MessageBubble";
 import SearchCard from "./SearchCard";
 import DocCard from "./DocCard";
@@ -12,6 +12,8 @@ import MessageActions from "./MessageActions";
 import StarterPills from "./StarterPills";
 import CanvasProgress from "./CanvasProgress";
 import { stripMarks } from "../answerTrace";
+import { linksIn } from "../inlineText";
+import { linkKey } from "../linkMarks";
 
 // The newest real AI reply (not a greeting/status line).
 function lastAssistantTextId(messages) {
@@ -73,6 +75,10 @@ export default function MessageList({
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, displayed, busy, streamingMsgId]); // when an answer is complete its card appears under it
 
+  // For the links box: the links the person typed, and whether an answer may quote a file.
+  const givenLinks = useMemo(() => new Set(messages.filter((m) => m.role === "user").flatMap((m) => linksIn(m.content)).map(linkKey)), [messages]);
+  const hasFiles = Boolean(boxId) || messages.some((m) => m.type === "doc-card");
+
   const lastReplyId = lastAssistantTextId(messages);
   // UP-1a: an empty chat (only the greeting) shows the starter pills.
   const emptyChat = !busy && messages.every((m) => m.isGreeting && !m.isStatus);
@@ -128,6 +134,8 @@ export default function MessageList({
               isStreaming={streamingMsgId === m.id}
               displayed={displayed}
               onShowInGraph={onShowInGraph}
+              givenLinks={givenLinks}
+              hasFiles={hasFiles}
             />
             {showActions && (
               <MessageActions

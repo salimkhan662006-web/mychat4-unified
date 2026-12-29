@@ -6,6 +6,7 @@
 // UP-2b: a message you sent with pictures shows their previews for this visit only (they live in this browser's
 // memory). Reopened later, it shows "Picture (not stored)", because pictures are never saved.
 // UP-3: a message you sent with a video shows its stills as a strip for this visit only; reopened, "Video (not stored)".
+// The links of an answer are listed in a box under it, with "Check links" (LinkBox.jsx).
 // IM-5a: a workforce answer shows citation numbers in the text and the "Used N parts" row under it.
 import { useMemo, useState } from "react";
 import { Image as ImageIcon, Film } from "lucide-react";
@@ -17,7 +18,9 @@ import Markdown from "./Markdown";
 import Icon from "./Icon";
 import AnswerTrace from "./AnswerTrace";
 import CanvasCard from "./CanvasCard";
+import LinkBox from "./LinkBox";
 import { citeMap } from "../answerTrace";
+import { linksIn } from "../inlineText";
 
 function VideoStills({ message }) {
   const stills = Array.isArray(message.videoStills) ? message.videoStills : [];
@@ -67,12 +70,17 @@ function Pictures({ message }) {
   );
 }
 
-export default function MessageBubble({ message, isStreaming, displayed, onShowInGraph }) {
+const NOT_CHECKED = new Map();
+
+export default function MessageBubble({ message, isStreaming, displayed, onShowInGraph, givenLinks, hasFiles }) {
   const m = message;
   const shownText = isStreaming ? displayed : m.content;
   const cursor = isStreaming ? <span className="stream-cursor"></span> : null;
   const [view, setView] = useState("A"); // UP-1b: A = the answer only, B = the answer plus the suggested visual
   const cites = useMemo(() => (m.trace ? citeMap(m.trace) : null), [m.trace]);
+
+  const links = useMemo(() => (m.role === "assistant" && !m.isGreeting && !isStreaming ? linksIn(m.content) : []), [m.role, m.isGreeting, m.content, isStreaming]);
+  const [linkResults, setLinkResults] = useState(NOT_CHECKED);
 
   return (
     <div className={`msg-row ${m.role === "user" ? "user" : "ai"}`}>
@@ -80,7 +88,7 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
       <div className="ai-response-stack">
         <div className="msg-bubble">
           {m.role === "assistant" ? (
-            <Markdown text={shownText} streaming={isStreaming} tail={cursor} cites={cites} />
+            <Markdown text={shownText} streaming={isStreaming} tail={cursor} cites={cites} linkResults={linkResults} />
           ) : (
             <>
               <Pictures message={m} />
@@ -106,6 +114,7 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
             Line, pie, table and flow are app-drawn cards; the old tree and bar chart are unchanged.
             The pills only appear after the typing ends, and the JSON never reaches the screen (the server cuts it off). */}
         {!isStreaming && m.role === "assistant" && m.trace && <AnswerTrace trace={m.trace} onShowInGraph={onShowInGraph} />}
+        {links.length > 0 && <LinkBox links={links} given={givenLinks} hasFiles={hasFiles || Boolean(m.trace)} results={linkResults} onResults={setLinkResults} />}
         {!isStreaming && m.structure && <ViewPills spec={m.structure} view={view} onChange={setView} />}
         {!isStreaming && m.structure && view === "B" && (
           isNewVisual(m.structure) ? <VisualCard spec={m.structure} /> : <StructuredResponse structure={m.structure} />

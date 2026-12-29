@@ -408,6 +408,22 @@ export async function checkAnswer(messageId) {
   }
   return res.json(); // { check, saved, used, max }
 }
+
+/** "Check links": our server opens the addresses and says which pages exist. Only the addresses are sent. */
+export async function checkLinks(links) {
+  const res = await send(`${BACKEND_URL}/links/check`, {
+    method: "POST",
+    headers: await authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ links }),
+  });
+  if (!res.ok) {
+    throw await failed(res);
+  }
+  const { results } = await res.json();
+  if (!Array.isArray(results)) throw new Error(NO_PROPER_ANSWER);
+  return results; // [{ url, mark, why?, title?, to?, front?, file? }]
+}
+
 // ---------------------------------------------------------------
 // Boxes (instructions + notes) — all require login
 // ---------------------------------------------------------------

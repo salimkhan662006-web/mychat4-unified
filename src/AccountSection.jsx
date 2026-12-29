@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { MessageSquare, Bot, Activity, Archive, Server, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon, ImagePlus, Palette, FileText, Film, SquareCode, ShieldCheck } from "lucide-react";
+import { MessageSquare, Bot, Activity, Archive, Server, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon, ImagePlus, Palette, FileText, Film, SquareCode, ShieldCheck, Link2 } from "lucide-react";
 import { useAuth } from "./AuthContext";
 import { getAccountSummary, resetAccountData, requestAccountDeletion } from "./api";
 import Icon from "./components/Icon";
@@ -175,6 +175,19 @@ export default function AccountSection() {
                 When Qwen4 can&apos;t answer, they go to GPT-OSS 120B at Groq instead, under the same setting as chat (see above). We save the
                 marks, the parts of each sentence, the short quotes, which AI compared them and the time with that answer, never the whole page. They are deleted with the chat, by
                 Reset data and by Delete account. Nothing is checked unless you press the button. Incognito answers can&apos;t be checked.
+              </div>
+            </div>
+          </div>
+          <div className="acc-transparency-row">
+            <span className="acc-transparency-icon"><Icon icon={Link2} size={18} /></span>
+            <div>
+              <div className="acc-transparency-label">Checking links</div>
+              <div className="acc-transparency-desc">
+                When you press Check links under an answer, your browser sends only the addresses of its links to our server, which
+                opens each page and reads the beginning of it to find its title. It also asks the same site for an address that we
+                make up, to see whether the site says &ldquo;found&rdquo; to everything. The sites see a visit from our server, not who you are.
+                No AI and no search service gets the links. An address that seems to hold an email address or a key is not opened. We save
+                nothing about a check, so the marks are gone when you open the chat again. Nothing is opened unless you press the button.
               </div>
             </div>
           </div>
