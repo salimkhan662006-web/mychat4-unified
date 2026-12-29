@@ -35,6 +35,7 @@ export function messageFromRow(row) {
     ...base,
     type: "text",
     provider: meta?.provider,
+    ...(meta?.regenerated === true ? { regenerated: true } : {}),
     structure: meta?.structure || null,
     // IM-5a: which file parts the AI was given and which the answer cited (never their text).
     ...(meta?.trace && Array.isArray(meta.trace.parts) ? { trace: meta.trace } : {}),

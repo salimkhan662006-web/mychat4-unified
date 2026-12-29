@@ -7,26 +7,6 @@
 
 .input-zone { padding: 16px 32px 26px; }
 
-.attach-indicator {
-  display: flex; align-items: center; gap: 8px;
-  background: rgba(255,46,46,0.07); border: 1px solid rgba(255,46,46,0.25);
-  border-radius: 12px; padding: 8px 14px; margin-bottom: 10px;
-  font-size: 12px; color: #E0A8A3;
-}
-
-.attach-indicator-icon { font-size: 13px; }
-
-.attach-indicator-text { flex: 1; }
-
-.attach-indicator-text strong { color: #F2C4BF; font-weight: 600; }
-
-.attach-indicator-clear {
-  cursor: pointer; color: #B09E99; font-size: 11px;
-  padding: 3px 8px; border-radius: 6px; transition: all 0.15s;
-}
-
-.attach-indicator-clear:hover { color: #FF9E9E; background: rgba(255,46,46,0.1); }
-
 .input-shell {
   display: flex; align-items: flex-end; gap: 10px;
   background: rgba(255,255,255,0.03); border: 1px solid rgba(255,46,46,0.2);
@@ -57,7 +37,8 @@
 .chat-input {
   flex: 1; background: transparent; border: none; outline: none;
   color: #EDE2DE; font-size: 14px; font-family: inherit; padding: 8px 0;
-  resize: none; max-height: 160px;
+  resize: none; max-height: 160px; min-width: 0;
+  field-sizing: content; /* grows with the text, up to max-height */
 }
 
 .chat-input::placeholder { color: #A08D88; }

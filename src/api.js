@@ -255,18 +255,6 @@ export async function togglePinMessage(messageId) {
   return res.json();
 }
 
-export async function createBoxedConversation(title, sourceConversationIds) {
-  const res = await send(`${BACKEND_URL}/conversations/box`, {
-    method: "POST",
-    headers: await authHeaders({ "Content-Type": "application/json" }),
-    body: JSON.stringify({ title, source_conversation_ids: sourceConversationIds }),
-  });
-  if (!res.ok) {
-    throw await failed(res);
-  }
-  return res.json();
-}
-
 // ---------------------------------------------------------------
 // Usage + rate limits — both require login now
 // ---------------------------------------------------------------
