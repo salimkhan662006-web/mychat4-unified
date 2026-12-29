@@ -4,7 +4,8 @@ import { Search, TriangleAlert } from "lucide-react";
 import Icon from "./Icon";
 import AnswerCheck from "./AnswerCheck";
 import WroteIt from "./WroteIt";
-import { AnswerRecord, useRecord } from "./AnswerRecord";
+import AnswerRecord from "./AnswerRecord";
+import { useRecord } from "../recordContext";
 import { dayText, warningText } from "../searchWarning";
 import { press } from "../press";
 

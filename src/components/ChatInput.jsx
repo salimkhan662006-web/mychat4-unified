@@ -118,6 +118,16 @@ function UploadTray({ pictures, video, doc, preparing, uploadingDoc, onRemovePic
   );
 }
 
+// NeoXA: what "/" lists. `saves` = not offered in an incognito chat.
+const SLASH = [
+  { id: "search", icon: Search, does: "Search the web" },
+  { id: "upload", icon: Paperclip, does: "Upload a file" },
+  { id: "canvas", icon: SquareCode, does: "Build a web page or a Python script", saves: true },
+  { id: "image", icon: ImageIcon, does: "Create an image", saves: true },
+  { id: "sheet", icon: Table, does: "Make a spreadsheet (Excel)", makes: "xlsx" },
+  { id: "slides", icon: Presentation, does: "Make a presentation (PowerPoint)", makes: "pptx" },
+];
+
 export default function ChatInput({
   input, onInputChange, onKeyDown, onSend, onGenerate, onToggleSearch, searchMode,
   loading, generating, searching, uploading, onUploadFiles,
@@ -216,23 +226,17 @@ export default function ChatInput({
   const canGenerate = !!input.trim() && !generating;
   // NeoXA: "/" at the start of a message lists the tools. Nothing is sent until a normal message is.
   const typed = neo && !slashOff && /^\/([a-z]*)$/i.exec(input);
-  const slash = !typed ? [] : [
-    { id: "search", icon: Search, does: "Search the web", run: () => !searchMode && onToggleSearch() },
-    { id: "upload", icon: Paperclip, does: "Upload a file", run: pickFiles },
-    ...(isIncognito ? [] : [
-      { id: "canvas", icon: SquareCode, does: "Build a web page or a Python script", run: () => canvasTarget?.kind !== "new" && onToggleNewCanvas() },
-      { id: "image", icon: ImageIcon, does: "Create an image", run: () => !imageOpen && onToggleImage?.() },
-    ]),
-    { id: "sheet", icon: Table, does: "Make a spreadsheet (Excel)", run: () => setMaking("xlsx") },
-    { id: "slides", icon: Presentation, does: "Make a presentation (PowerPoint)", run: () => setMaking("pptx") },
-  ].filter((c) => c.id.startsWith(typed[1].toLowerCase()));
+  const slash = typed ? SLASH.filter((c) => c.id.startsWith(typed[1].toLowerCase()) && !(c.saves && isIncognito)) : [];
   const slashOn = slash[Math.min(slashAt, slash.length - 1)];
   const makeNow = neo && making;
   function pickSlash(c) {
     onInputChange("");
     setSlashAt(0);
-    setMaking(null);
-    c.run();
+    setMaking(c.makes || null);
+    if (c.id === "search" && !searchMode) onToggleSearch();
+    if (c.id === "upload") pickFiles();
+    if (c.id === "canvas" && canvasTarget?.kind !== "new") onToggleNewCanvas();
+    if (c.id === "image" && !imageOpen) onToggleImage?.();
   }
   function send() {
     if (!makeNow) return onSend();

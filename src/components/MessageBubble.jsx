@@ -20,7 +20,8 @@ import AnswerTrace from "./AnswerTrace";
 import CanvasCard from "./CanvasCard";
 import LinkBox from "./LinkBox";
 import WroteIt from "./WroteIt";
-import { AnswerRecord, useRecord } from "./AnswerRecord";
+import AnswerRecord from "./AnswerRecord";
+import { useRecord } from "../recordContext";
 import { citeMap } from "../answerTrace";
 import { linksIn } from "../inlineText";
 

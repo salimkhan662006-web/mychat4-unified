@@ -6,8 +6,8 @@ import {
 } from "lucide-react";
 import Icon from "./Icon";
 import { listBoxes } from "../api";
+import { MAC } from "../useNeoKeys";
 
-const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 const keyName = (letter) => (MAC ? `⌘ ${letter}` : `Ctrl ${letter}`);
 
 export function NeoHead({ onSearch, onLook, page }) {
@@ -74,27 +74,6 @@ export function NeoTabs({ tabs, onOpen, onClose }) {
       ))}
     </div>
   );
-}
-
-// Ctrl K (Mac: Command K) and Ctrl J anywhere in the app.
-export function useNeoKeys(on, { onSearch, onNew }) {
-  const calls = useRef({ onSearch, onNew });
-  useEffect(() => { calls.current = { onSearch, onNew }; });
-  useEffect(() => {
-    if (!on) return;
-    function onKey(e) {
-      if (!(MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) || e.shiftKey || e.altKey) return;
-      const key = e.key.toLowerCase();
-      if (key !== "k" && key !== "j") return;
-      if (document.querySelector("dialog[open]:not(.nx-command), .cf-overlay, .vault-overlay, .eincm-overlay")) return; // a question waits for its answer
-      e.preventDefault();
-      e.stopPropagation();
-      if (key === "k") calls.current.onSearch();
-      else calls.current.onNew();
-    }
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [on]);
 }
 
 const PER_GROUP = 5;

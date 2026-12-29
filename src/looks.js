@@ -12,7 +12,10 @@ export const isLightLook = () => !!LOOKS.find((l) => l.id === document.documentE
 // The value of a colour name from tokens.css, for what CSS can't reach: Pixi (the graph) and downloaded pictures.
 export const colorValue = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 // "var(--graph-node)" or "--graph-node" as 0xRRGGBB
-export const colorNumber = (name) => parseInt(colorValue(name.replace(/^var\(|\)$/g, "")).slice(1), 16);
+export const colorNumber = (name) => {
+  const hex = colorValue(name.replace(/^var\(|\)$/g, "")).slice(1);
+  return parseInt(hex.length === 3 ? hex.replace(/./g, "$&$&") : hex, 16); // the build writes #ffffff as #fff
+};
 
 // KashirAX: what you see outside. By the season = Pampore while the saffron is in flower, Dal Lake the rest of the year.
 export const SCENES = [

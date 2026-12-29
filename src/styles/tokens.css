@@ -204,3 +204,97 @@
   --leaf-panel: #e6f0ec;
   --flat-edge: 0 2px 0 rgba(18, 52, 62, 0.28);
 }
+
+/* NeoXA: dawn over tomorrow's city. Flat solid blue panels with two cut corners, light blue for what is on, peach for care. */
+[data-look="neoxa"] {
+  --scheme: dark;
+  --font-ui: 'Saira', sans-serif;
+  --font-display: 'Saira', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --ground: #060d26;
+  --panel: #0f2050;
+  --raised: #1a3170;
+  --raised-2: #1a3170;
+  --selected: #1f3a7d;
+  --card-rgb: 15 32 80;
+  --line: #34509a;
+
+  --white: #FFFFFF;
+  --text-strong: #FFFFFF;
+  --text: #EEF3FF;
+  --text-soft: #D4DFF8;
+  --text-muted: #A9B8DA;
+
+  --accent: #9DBEFF;
+  --accent-soft: #9DBEFF;
+  --accent-mid: #9DBEFF;
+  --accent-deep: #34509a;
+  --on-accent: #04081a;
+  --accent-ink: #9DBEFF;
+  --accent-ink-strong: #D6E3FF;
+  --accent-ink-dim: #A9B8DA;
+  --accent-rgb: 157 190 255;
+  --deep-rgb: 52 80 154;
+
+  --tint-rgb: 157 190 255;
+  --shade-rgb: 4 8 26;
+
+  --good: #8EE6B8;
+  --good-ink: #8EE6B8;
+  --good-rgb: 142 230 184;
+  --warn: #FFB987;
+  --warn-ink: #FFB987;
+  --warn-rgb: 255 185 135;
+  --bad: #ff9aa0;
+  --bad-rgb: 255 154 160;
+  --good-panel: #12382f;
+  --warn-panel: #33283f;
+  --warn-edge: #8a6a5c;
+  --hover-ink: #FFFFFF;
+
+  --code-tag: #FFB987;
+  --code-string: #FFB987;
+  --code-name: #B9D2FF;
+  --code-call: #8EE6B8;
+
+  --chart-surface: #0f2050;
+  --chart-ink: #EEF3FF;
+  --chart-ink-2: #A9B8DA;
+  --chart-grid: rgba(157,190,255,0.16);
+  --chart-node: #1a3170;
+  --chart-node-edge: #6a86cc;
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #0aac23;
+  --chart-7: #9887ef;
+  --chart-8: #eb6263;
+
+  --graph-ground: #060d26;
+  --graph-node: #9dbeff;
+  --graph-core: #ffffff;
+  --graph-lonely: #6a86cc;
+  --graph-lonely-core: #a9b8da;
+  --graph-line: #6a86cc;
+  --graph-line-on: #ffb987;
+  --graph-label: #d4dff8;
+
+  --ai-import: #ff9aa0;
+  --ai-mention: #FFB987;
+  --ai-shared: #b9a8c9;
+  --group-1: #6FB1FF;
+  --group-2: #7BE0B0;
+  --group-3: #FFD166;
+  --group-4: #D2A5F0;
+  --group-5: #FF9F6B;
+  --group-6: #5CE0E0;
+  --group-7: #F78FB3;
+  --group-8: #B8E04C;
+
+  /* Only here: the cut corners */
+  --cut: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  --cut-small: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}

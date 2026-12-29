@@ -36,7 +36,8 @@ import { useAppearance } from "./AppearanceContext";
 import { useLook } from "./useLook";
 import { useNeoChats } from "./neoChats";
 import { RecordColumn } from "./recordContext";
-import { NeoCommand, NeoHead, NeoNav, NeoTabs, useNeoKeys } from "./components/NeoFrame";
+import { NeoCommand, NeoHead, NeoNav, NeoTabs } from "./components/NeoFrame";
+import { useNeoKeys } from "./useNeoKeys";
 import HistoryRail from "./components/HistoryRail";
 import MobileTopBar from "./components/MobileTopBar";
 import TopBar from "./components/TopBar";
@@ -1671,7 +1672,7 @@ export default function App() {
             recent={neoChats.list.filter((c) => !neoChats.tabs.includes(c.id)).slice(0, 5)}
             onOpenChat={openChat}
             onNew={kashirNav.onNew}
-            onHistory={kashirNav.onHistory}
+            onHistory={goTo(() => { setBoxPanelOpen(false); setHistoryOpen(true); })} // closing the list shows the chat again
             onWorkforces={kashirNav.onWorkforces}
             onIncognito={kashirNav.onIncognito}
             onUsage={goTo(() => openSettings("usage"))}
