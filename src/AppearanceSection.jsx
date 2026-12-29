@@ -23,6 +23,7 @@ export default function AppearanceSection() {
   const { settings, updateSetting, resetToDefaults, applyAtmosphere } = useAppearance();
   const look = lookOf(settings.look);
   const kashir = look === "kashirax";
+  const neo = look === "neoxa";
   const width = widthKey(look);
   const active = matchAtmosphere(settings);
 
@@ -71,7 +72,7 @@ export default function AppearanceSection() {
       )}
 
       {!kashir && (
-      <div className="app-section">
+      <div className={`app-section ${neo ? "app-choice" : ""}`}>
         <div className="app-section-header">
           <div className="app-section-title">Atmosphere</div>
           {!active && <div className="app-section-value">Your own mix</div>}
@@ -140,7 +141,26 @@ export default function AppearanceSection() {
         </div>
       </div>
 
-      {!kashir && (
+      {neo && (
+        <div className="app-section app-choice app-wide-only">
+          <div className="app-section-title">Answer record</div>
+          <div className="app-section-desc">The column on the right of a chat: model, source and links.</div>
+          <div className="app-option-row">
+            {["shown", "hidden"].map((v) => (
+              <div
+                key={v}
+                className={`app-option-btn ${settings.answerRecord === v ? "active" : ""}`}
+                {...press(() => updateSetting("answerRecord", v))}
+                aria-pressed={settings.answerRecord === v}
+              >
+                {v === "shown" ? "Shown" : "Hidden"}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!kashir && !neo && (
       <details className="fine-tune">
         <summary>Fine-tune the background</summary>
       <div className="app-section">
@@ -352,7 +372,7 @@ export default function AppearanceSection() {
         /* small pictures of the four; their colours are their own, whichever one is on */
         .look-redrosex { background: url("/scale-wall.svg") center / 32px 48px, radial-gradient(circle at 80% 20%, #7a1515, #0a0304 70%); }
         .look-kashirax { background: url("/kashirax/dal.svg") 80% 70% / cover; }
-        .look-neoxa { background: linear-gradient(#1b2a4a, #e08a5b 62%, #0e1524 62%); }
+        .look-neoxa { background: url("/neoxa/city.svg") 55% 72% / 210%; }
         .look-acentxe { background: linear-gradient(#c9d2dc 1px, transparent 1px) 0 0 / 100% 12px, linear-gradient(90deg, #c9d2dc 1px, transparent 1px) 0 0 / 12px 100%, #f6f8fa; }
 
         .scene-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }

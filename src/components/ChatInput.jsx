@@ -129,9 +129,14 @@ export default function ChatInput({
   canvasTarget = null, canvasUse = null, onDropCanvasTarget, onToggleNewCanvas,
 }) {
   const isMobile = useIsMobile();
-  const kashir = useLook() === "kashirax";
+  const look = useLook();
+  const kashir = look === "kashirax";
+  const neo = look === "neoxa";
   const oneRow = isMobile || kashir; // [Add] [text] [send], with every tool under Add
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [making, setMaking] = useState(null); // NeoXA, after /sheet or /slides: "xlsx" | "pptx", what the next message becomes
+  const [slashAt, setSlashAt] = useState(0);
+  const [slashOff, setSlashOff] = useState(false); // Escape closed the list
   const [dropping, setDropping] = useState(false);
   const dragDepth = useRef(0);
   const toolsRef = useRef(null);
@@ -209,7 +214,55 @@ export default function ChatInput({
   }, [toolsOpen]);
 
   const canGenerate = !!input.trim() && !generating;
-  const placeholder = searching
+  // NeoXA: "/" at the start of a message lists the tools. Nothing is sent until a normal message is.
+  const typed = neo && !slashOff && /^\/([a-z]*)$/i.exec(input);
+  const slash = !typed ? [] : [
+    { id: "search", icon: Search, does: "Search the web", run: () => !searchMode && onToggleSearch() },
+    { id: "upload", icon: Paperclip, does: "Upload a file", run: pickFiles },
+    ...(isIncognito ? [] : [
+      { id: "canvas", icon: SquareCode, does: "Build a web page or a Python script", run: () => canvasTarget?.kind !== "new" && onToggleNewCanvas() },
+      { id: "image", icon: ImageIcon, does: "Create an image", run: () => !imageOpen && onToggleImage?.() },
+    ]),
+    { id: "sheet", icon: Table, does: "Make a spreadsheet (Excel)", run: () => setMaking("xlsx") },
+    { id: "slides", icon: Presentation, does: "Make a presentation (PowerPoint)", run: () => setMaking("pptx") },
+  ].filter((c) => c.id.startsWith(typed[1].toLowerCase()));
+  const slashOn = slash[Math.min(slashAt, slash.length - 1)];
+  const makeNow = neo && making;
+  function pickSlash(c) {
+    onInputChange("");
+    setSlashAt(0);
+    setMaking(null);
+    c.run();
+  }
+  function send() {
+    if (!makeNow) return onSend();
+    if (!input.trim() || generating) return;
+    setMaking(null);
+    onGenerate(makeNow);
+  }
+  function onKey(e) {
+    if (slash.length) {
+      const go = { ArrowDown: 1, ArrowUp: slash.length - 1 }[e.key];
+      if (go) {
+        e.preventDefault();
+        return setSlashAt((Math.min(slashAt, slash.length - 1) + go) % slash.length);
+      }
+      if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") {
+        e.preventDefault();
+        return pickSlash(slashOn);
+      }
+      if (e.key === "Escape") return setSlashOff(true);
+    }
+    if (makeNow && e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      return send();
+    }
+    onKeyDown(e);
+  }
+
+  const placeholder = makeNow && !generating
+    ? makeNow === "xlsx" ? "What should the spreadsheet be about?" : "What should the presentation be about?"
+    : searching
     ? "Searching the web…"
     : searchMode
     ? "Search the web…"
@@ -219,7 +272,7 @@ export default function ChatInput({
     ? canvasTarget.kind === "new" ? canvasTarget.lang === "python" ? "Describe the script to build…" : "Describe the page to build…" : "Ask for a change…"
     : activeDoc && !pictures.length && !video
     ? `Ask about ${activeDoc.fileName}…`
-    : "Message IsahiriAI…";
+    : neo ? "Ask, or type / for a tool" : "Message IsahiriAI…";
 
   const textarea = (
     <textarea
@@ -227,8 +280,8 @@ export default function ChatInput({
       placeholder={placeholder}
       rows={1}
       value={input}
-      onChange={(e) => onInputChange(e.target.value)}
-      onKeyDown={onKeyDown}
+      onChange={(e) => { setSlashOff(false); onInputChange(e.target.value); }}
+      onKeyDown={onKey}
       onPaste={onPaste}
       disabled={loading || generating || searching}
     />
@@ -240,12 +293,20 @@ export default function ChatInput({
       <Icon icon={Square} size={13} stroke={2.5} fill="currentColor" />
     </button>
   ) : (
-    <button type="button" className="btn-bare send-btn" style={{ opacity: !input.trim() || loading ? 0.4 : 1 }} key="send" aria-label="Send" onClick={onSend}>
+    <button type="button" className="btn-bare send-btn" style={{ opacity: !input.trim() || loading ? 0.4 : 1 }} key="send" aria-label="Send" onClick={send}>
       <Icon icon={ArrowUp} stroke={2} />
     </button>
   );
 
-  const targetRow = canvasTarget && <CanvasTarget target={canvasTarget} use={canvasUse} onRemove={onDropCanvasTarget} />;
+  const targetRow = makeNow ? (
+    <div className="cv-target-row">
+      <span className="cv-target">
+        <Icon icon={makeNow === "xlsx" ? Table : Presentation} size={13} />
+        <span>{makeNow === "xlsx" ? "New spreadsheet" : "New presentation"}</span>
+        <button type="button" aria-label="Send as a normal message instead" title="Send as a normal message instead" onClick={() => setMaking(null)}><Icon icon={X} size={13} /></button>
+      </span>
+    </div>
+  ) : canvasTarget && <CanvasTarget target={canvasTarget} use={canvasUse} onRemove={onDropCanvasTarget} />;
   const newCanvas = canvasTarget?.kind === "new";
   const picker = (
     <ModelPicker
@@ -303,6 +364,16 @@ export default function ChatInput({
       />
 
       {isMobile && picker}
+
+      {slash.length > 0 && (
+        <div className="slash-menu" role="listbox" aria-label="Tools">
+          {slash.map((c) => (
+            <div key={c.id} role="option" aria-selected={c === slashOn} className="slash-item" onMouseDown={(e) => e.preventDefault()} onClick={() => pickSlash(c)}>
+              <Icon icon={c.icon} size={16} /><b>/{c.id}</b><span>{c.does}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {uploadInput}
       {oneRow ? (

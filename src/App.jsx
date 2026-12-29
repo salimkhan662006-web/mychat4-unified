@@ -32,7 +32,11 @@ import { buildCompressedSaveFile, downloadSaveFile, parseCompressedSaveFile } fr
 import { messageFromRow } from "./messageMapping";
 import Backdrop from "./components/Backdrop";
 import KashirMenu, { KashirTabs } from "./components/KashirMenu";
+import { useAppearance } from "./AppearanceContext";
 import { useLook } from "./useLook";
+import { useNeoChats } from "./neoChats";
+import { RecordColumn } from "./recordContext";
+import { NeoCommand, NeoHead, NeoNav, NeoTabs, useNeoKeys } from "./components/NeoFrame";
 import HistoryRail from "./components/HistoryRail";
 import MobileTopBar from "./components/MobileTopBar";
 import TopBar from "./components/TopBar";
@@ -89,7 +93,11 @@ export default function App() {
   // Encrypted Incognito Vault (on-device only). Locks itself when the account changes.
   const vault = useVault(user?.id);
   const isMobile = useIsMobile();
-  const kashir = useLook() === "kashirax";
+  const look = useLook();
+  const kashir = look === "kashirax";
+  const neo = look === "neoxa";
+  const wide = useIsMobile("(min-width: 1240px)"); // NeoXA: room for the column on the right
+  const { settings: appearance } = useAppearance();
 
   // messages: { id, role: "user"|"assistant", type: "text"|"doc-card"|"search-card"|"doc-gen-card", content, ... }
   const [messages, setMessages] = useState(() => [
@@ -119,6 +127,10 @@ export default function App() {
   const [imageBusyId, setImageBusyId] = useState(null); // chat message of the picture being made (one at a time)
   const [searching, setSearching] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false); // NeoXA: Ctrl K
+  const [recordHost, setRecordHost] = useState(null); // NeoXA: where an answer draws its record
+  const [accessHost, setAccessHost] = useState(null); // NeoXA: where a workforce draws its access record
+  const [recordPick, setRecordPick] = useState(null); // { id, last }: an older answer whose record was asked for
   const [boxPanelOpen, setBoxPanelOpen] = useState(false);
   const [pendingText, setPendingText] = useState(null); // first message typed on the Workforce page
   const [boxPanelTarget, setBoxPanelTarget] = useState(null); // workforce to open straight away (from the pill)
@@ -1562,6 +1574,9 @@ export default function App() {
     }
   }
 
+  const neoChats = useNeoChats(neo, user?.id, conversationId, historyOpen);
+  useNeoKeys(neo && !!user, { onSearch: () => setCommandOpen((o) => !o), onNew: () => { setCommandOpen(false); setSettingsOpen(false); startNewChat(); setTimeout(() => document.querySelector(".chat-input")?.focus(), 0); } });
+
   // While Supabase checks for an existing session (e.g. on page load),
   // show nothing rather than flashing the login screen unnecessarily.
   if (authLoading) {
@@ -1579,7 +1594,7 @@ export default function App() {
 
   // KashirAX shows one sheet at a time: the chat, My chats, the workforces or the settings.
   const page = settingsOpen
-    ? settingsSection === "account" ? "account" : "look"
+    ? settingsSection === "account" ? "account" : neo && settingsSection === "usage" ? "usage" : "look"
     : historyOpen ? "history" : boxPanelOpen ? "workforces" : isIncognito ? "incognito" : "chat";
   const goTo = (show) => () => {
     setSettingsOpen(false);
@@ -1603,13 +1618,69 @@ export default function App() {
     ? kashir ? ["incognito", "import"] : ["incognito", "workforces", "import", "settings"]
     : kashir ? ["import"] : [];
 
+  // NeoXA: the tabs, the menu's recent chats, and the answer whose record is shown (the newest one, or the one asked for)
+  const openChat = (c) => goTo(() => loadConversation(c.id, false, c.box_id || null))();
+  const tabChats = neoChats.tabs
+    .map((id) => {
+      const saved = neoChats.list.find((c) => c.id === id);
+      const secret = incognitoSessions.find((s) => s.id === id);
+      if (!saved && !secret && id !== conversationId) return null; // deleted, or not known yet
+      return { id, title: saved?.title || secret?.title || "This chat", secret: !!secret, box_id: saved?.box_id, on: id === conversationId };
+    })
+    .filter(Boolean);
+  const openTab = (id) => {
+    const t = tabChats.find((x) => x.id === id);
+    if (t) loadConversation(id, t.secret, t.box_id || null);
+  };
+  function closeTab(id) {
+    const i = tabChats.findIndex((t) => t.id === id);
+    const next = tabChats[i + 1] || tabChats[i - 1];
+    neoChats.close(id);
+    if (id !== conversationId) return;
+    if (next) openTab(next.id);
+    else startNewChat();
+  }
+  const showSide = neo && wide && !canvasId && ["chat", "incognito", "workforces"].includes(page);
+  const showRecord = showSide && page !== "workforces" && appearance.answerRecord !== "hidden";
+  const answers = messages.filter((m) => m.role === "assistant" && !m.isGreeting && m.provider && (m.type === "text" || m.type === "search-card"));
+  const lastAnswer = answers[answers.length - 1]?.id || null;
+  const recordId = recordPick?.last === lastAnswer && answers.some((m) => m.id === recordPick.id) ? recordPick.id : lastAnswer;
+  const recordColumn = { host: showRecord ? recordHost : null, shown: recordId, show: (id) => setRecordPick({ id, last: lastAnswer }) };
+  const goCommand = {
+    chat: openChat,
+    newChat: goTo(startNewChat),
+    newWith: (id) => goTo(() => handleUseWorkforce(id, ""))(),
+    workforce: (id) => goTo(() => openWorkforce(id))(),
+    workforces: goTo(() => openWorkforce(null)),
+    incognito: goTo(startIncognitoChat),
+    incognitoOn: isIncognito,
+    settings: (section) => goTo(() => openSettings(section))(),
+    tool: (tool) => goTo(() => { setBoxPanelOpen(false); startWith(tool); })(),
+  };
+
   return (
     <div className="app-root" data-page={page}>
       <Backdrop />
 
       <div className={`app-shell ${canvasId ? "cv-open" : ""}`}>
+        {!isMobile && neo && <NeoHead page={page} onSearch={() => setCommandOpen(true)} onLook={kashirNav.onLook} />}
+        {!isMobile && neo && (
+          <NeoNav
+            page={page}
+            recent={neoChats.list.filter((c) => !neoChats.tabs.includes(c.id)).slice(0, 5)}
+            onOpenChat={openChat}
+            onNew={kashirNav.onNew}
+            onHistory={kashirNav.onHistory}
+            onWorkforces={kashirNav.onWorkforces}
+            onIncognito={kashirNav.onIncognito}
+            onUsage={goTo(() => openSettings("usage"))}
+            onAccount={kashirNav.onAccount}
+            importFileRef={importFileRef}
+            onImportFile={handleImportFile}
+          />
+        )}
         {!isMobile && kashir && <KashirMenu {...kashirNav} />}
-        {!isMobile && !kashir && (
+        {!isMobile && !kashir && !neo && (
           <HistoryRail
             isIncognito={isIncognito}
             importFileRef={importFileRef}
@@ -1637,6 +1708,7 @@ export default function App() {
             onBoxDeleted={handleBoxDeleted}
             githubBack={githubBack}
             onGithubBackDone={() => setGithubBack(null)}
+            sideHost={showSide && page === "workforces" ? accessHost : null}
           />
           {isMobile ? (
             <MobileTopBar
@@ -1644,6 +1716,7 @@ export default function App() {
               onEndIncognito={() => setEincmDialogOpen(true)}
               onOpenHistory={() => setHistoryOpen(true)}
               onNewChat={startNewChat}
+              onSearch={neo ? () => setCommandOpen(true) : null}
               boxAttached={!!effectiveBoxId}
               onDetachBox={() => handleAttachBox(null)}
               onOpenBox={() => openWorkforce(effectiveBoxId)}
@@ -1675,8 +1748,11 @@ export default function App() {
 
           {user && <PlanGate key={user.id} userId={user.id} retry={serverTry} />}
 
+          {!isMobile && neo && <NeoTabs tabs={conversationId ? tabChats : [...tabChats, { id: "new", title: "New chat", on: true }]} onOpen={openTab} onClose={(id) => (id === "new" ? tabChats.length && openTab(tabChats[tabChats.length - 1].id) : closeTab(id))} />}
+
           <CanvasStrip canvases={canvases} openId={canvasId} onOpen={(id) => showCanvas(canvasChat, id)} />
 
+          <RecordColumn.Provider value={recordColumn}>
           <OpenInCanvas.Provider value={isIncognito ? null : openCodeInCanvas}>
           <CanvasCards.Provider
             value={{
@@ -1710,6 +1786,7 @@ export default function App() {
           />
           </CanvasCards.Provider>
           </OpenInCanvas.Provider>
+          </RecordColumn.Provider>
 
           <ChatInput
             input={input}
@@ -1755,6 +1832,16 @@ export default function App() {
           />
         </div>
 
+        {showRecord && (
+          <aside key="answer" className="nx-side" aria-label="Answer record">
+            <h2>Answer record</h2>
+            {!recordId && <p>After an answer you see here which model wrote it, what it used, and its links.</p>}
+            {recordPick && recordId !== lastAnswer && <button type="button" className="btn-bare nx-show" onClick={() => setRecordPick(null)}>Back to the newest answer</button>}
+            <div className="nx-side-body" ref={setRecordHost} />
+          </aside>
+        )}
+        {showSide && page === "workforces" && <aside key="access" className="nx-side" ref={setAccessHost} aria-label="Access record" />}
+
         {canvasId && (
           <CanvasPanel
             key={canvasId}
@@ -1777,6 +1864,8 @@ export default function App() {
         )}
 
       </div>
+
+      {commandOpen && neo && <NeoCommand chats={neoChats.list} go={goCommand} onClose={() => setCommandOpen(false)} />}
 
       {isMobile && kashir && <KashirTabs {...kashirNav} />}
 

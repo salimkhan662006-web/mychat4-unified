@@ -3,7 +3,7 @@
 export const LOOKS = [
   { id: "redrosex", label: "RedroseX", desc: "The armour wall and red smoke. One column, nothing in the way.", ready: true },
   { id: "kashirax", label: "KashirAX", desc: "Dal Lake, the mountains above it and Pampore\u2019s saffron. A letter on the left, the valley beside it.", ready: true, light: true },
-  { id: "neoxa", label: "NeoXA", desc: "Dawn over tomorrow\u2019s city, for long work days.", ready: false },
+  { id: "neoxa", label: "NeoXA", desc: "Dawn over tomorrow\u2019s city, for long work days. Tabs, a record beside every answer, and Ctrl K to go anywhere.", ready: true },
   { id: "acentxe", label: "AcentXE", desc: "Every answer as numbered tiles, like an infographic.", ready: false },
 ];
 export const DEFAULT_LOOK = "redrosex";

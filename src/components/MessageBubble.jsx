@@ -20,6 +20,7 @@ import AnswerTrace from "./AnswerTrace";
 import CanvasCard from "./CanvasCard";
 import LinkBox from "./LinkBox";
 import WroteIt from "./WroteIt";
+import { AnswerRecord, useRecord } from "./AnswerRecord";
 import { citeMap } from "../answerTrace";
 import { linksIn } from "../inlineText";
 
@@ -84,7 +85,10 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
   const [linkResults, setLinkResults] = useState(NOT_CHECKED);
 
   // KashirAX sets a short question as a heading; a long one stays normal text.
+  const record = useRecord(m.id); // NeoXA: the column beside the chat
   const long = m.role === "user" && (m.content.length > 110 || m.content.includes("\n"));
+
+  const linkBox = <LinkBox links={links} given={givenLinks} hasFiles={hasFiles || Boolean(m.trace)} results={linkResults} onResults={setLinkResults} />;
 
   return (
     <div className={`msg-row ${m.role === "user" ? "user" : "ai"} ${long ? "long" : ""}`}>
@@ -107,7 +111,7 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
             </>
           )}
           {m.canvas && !isStreaming && <CanvasCard card={m.canvas} />}
-          {!isStreaming && (
+          {!isStreaming && !record.inColumn && (
             <WroteIt
               provider={m.provider}
               models={models}
@@ -120,7 +124,21 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
             Line, pie, table and flow are app-drawn cards; the old tree and bar chart are unchanged.
             The pills only appear after the typing ends, and the JSON never reaches the screen (the server cuts it off). */}
         {!isStreaming && m.role === "assistant" && m.trace && <AnswerTrace trace={m.trace} onShowInGraph={onShowInGraph} />}
-        {links.length > 0 && <LinkBox links={links} given={givenLinks} hasFiles={hasFiles || Boolean(m.trace)} results={linkResults} onResults={setLinkResults} />}
+        {links.length > 0 && !record.inColumn && linkBox}
+        {!isStreaming && m.role === "assistant" && (
+          <AnswerRecord
+            record={record}
+            provider={m.provider}
+            models={models}
+            rows={m.canvas ? [["Worked on", "The canvas"]] : m.provider ? [
+              ["Source", m.trace ? "Your workforce" : hasFiles ? "Memory or your files" : "Memory", m.trace ? "good" : "warn"],
+              ["Web search", "Not used"],
+              ["Asked again", m.regenerated ? "Yes" : null],
+            ] : []}
+          >
+            {links.length > 0 && linkBox}
+          </AnswerRecord>
+        )}
         {!isStreaming && m.structure && <ViewPills spec={m.structure} view={view} onChange={setView} />}
         {!isStreaming && m.structure && view === "B" && (
           isNewVisual(m.structure) ? <VisualCard spec={m.structure} /> : <StructuredResponse structure={m.structure} />
