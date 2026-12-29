@@ -1,3 +1,3 @@
 // Shown in Settings > About so you can always tell which build is live.
 // Change this text whenever you ship a new version.
-export const BUILD_ID = "2026-12-28 · links-1";
+export const BUILD_ID = "2026-12-29 · links-2";

@@ -56,9 +56,11 @@ export function inlineTokens(text) {
       plain(rest);
       break;
     }
-    // Some patterns capture the character in front; it stays plain text.
-    plain(rest.slice(0, m.index) + (m[8] ?? m[10] ?? m[14] ?? ""));
     let end = m.index + m[0].length;
+    // <https://a.org> is Markdown for a plain address: the two signs around it are not shown.
+    const wrapped = m[14] === "<" && rest[end] === ">" && /^https?:/.test(m[15]) && trimAddress(m[15]) === m[15];
+    // Some patterns capture the character in front; it stays plain text.
+    plain(rest.slice(0, m.index) + (m[8] ?? m[10] ?? (wrapped ? "" : m[14]) ?? ""));
     if (m[2] !== undefined) out.push({ type: "code", text: m[2].replace(/^ (.*) $/, "$1") });
     else if (m[3] !== undefined) out.push({ type: "link", text: m[3], href: safeHref(m[4]) });
     else if (m[5] !== undefined || m[6] !== undefined) out.push({ type: "bold", text: m[5] ?? m[6] });
@@ -72,7 +74,8 @@ export function inlineTokens(text) {
       const full = /^https?:\/\/[^/]*\w/.test(address);
       if (full || (/^[^/]*\w\.\w/.test(address) && !address.startsWith("http") && !PACKAGE.test(address))) {
         out.push({ type: "address", text: address, href: full ? address : `https://${address}` });
-      } else plain(address);
+        if (wrapped) end++;
+      } else plain(wrapped ? `<${address}` : address);
     }
     rest = rest.slice(end);
   }
@@ -81,13 +84,18 @@ export function inlineTokens(text) {
 
 const FENCE = /^\s*(`{3,}|~{3,})\s*[^\s`]*\s*$/;
 
-/** The web addresses an AI reply links to, each once, in order. Addresses inside code are left out, as on the screen. */
+const sameAs = (href) => href.replace(/^https?:\/\/(?:www\.)?/, "").replace(/\/+$/, "");
+
+/**
+ * The web addresses an AI reply links to, each once, in order. Addresses inside code are left out, as on the screen.
+ * A name such as python.org is left out when the reply also gives its full address, https://www.python.org/.
+ */
 export function linksIn(text) {
-  const found = new Set();
+  const found = new Map(); // address -> true when it is written in full somewhere
   const look = (s) => {
     for (const t of inlineTokens(s)) {
       if (t.type === "link" || t.type === "address") {
-        if (/^https?:/i.test(t.href || "")) found.add(t.href);
+        if (/^https?:/i.test(t.href || "")) found.set(t.href, found.get(t.href) || t.type === "link" || t.text === t.href);
       } else if (t.type === "bold" || t.type === "strike" || t.type === "italic") look(t.text);
     }
   };
@@ -99,5 +107,6 @@ export function linksIn(text) {
     } else if (mark) fence = mark;
     else look(line);
   }
-  return [...found];
+  const full = new Set([...found].filter(([, whole]) => whole).map(([href]) => sameAs(href)));
+  return [...found].filter(([href, whole]) => whole || !full.has(sameAs(href))).map(([href]) => href);
 }

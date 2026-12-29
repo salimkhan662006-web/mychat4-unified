@@ -20,7 +20,7 @@ const titled = (result) => (result.title ? `Page title: \u201c${result.title}\u2
 export function linkMark(result) {
   switch (result?.mark) {
     case "opens":
-      return { label: "Page opens", tone: "good", text: titled(result) || (result.file ? "It is a file, not a web page." : "The page has no title.") };
+      return { label: "Page opens", tone: "good", text: titled(result) || (result.file ? "It is a file, not a web page." : "The page exists, but we got no title from it.") };
     case "moved":
       return result.front
         ? { label: "Goes to the front page", tone: "care", text: "You would land on the front page of the site, so the page itself is probably gone." }
