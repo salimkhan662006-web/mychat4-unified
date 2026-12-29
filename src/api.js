@@ -518,20 +518,27 @@ export async function redeemCode(code) {
 // IM-5b: the person's plan (trial or subscriber), its caps, and how much of the account is used.
 export const getMyPlan = () => boxRequest("GET", "/account/plan", null, "Could not load your plan");
 // scan = false: one of several files; the caller asks for one re-scan after the last one.
-export async function uploadBoxFile(boxId, file, scan = true) {
+// Exodus: aiOff = the file starts with "Never send to AI" on; hide = the person chose to hide the flagged lines.
+// When lines were flagged and nothing was stored, err.flagged says which ones (line and kind, never the text).
+export async function uploadBoxFile(boxId, file, { scan = true, aiOff = false, hide = false } = {}) {
   const formData = new FormData();
   formData.append("file", file);
-  const res = await send(`${BACKEND_URL}/boxes/${boxId}/files${scan ? "" : "?scan=false"}`, {
+  const res = await send(`${BACKEND_URL}/boxes/${boxId}/files?scan=${scan}&ai_off=${aiOff}&hide=${hide}`, {
     method: "POST",
     headers: await authHeaders(),
     body: formData,
   });
   if (!res.ok) {
-    const err = new Error(await readErrorDetail(res));
-    err.status = res.status;
+    const told = await res.clone().json().catch(() => null);
+    const err = await failed(res);
+    if (Array.isArray(told?.flags)) {
+      err.flagged = { flags: told.flags, count: told.flag_count, canHide: told.can_hide === true, reason: told.reason };
+    }
     throw err;
   }
-  return res.json();
+  const row = await res.json();
+  if (aiOff && row.ai_off !== true) await setBoxFileAiOff(boxId, row.id, true); // an older server: switch it off right after
+  return row;
 }
 
 // IM-4: hand-picked groups and AI proposals

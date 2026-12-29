@@ -274,7 +274,10 @@ export default function AccountSection() {
                 The "Suggest note" button sends the latest reply to an AI provider; nothing is saved to
                 a workforce until you approve it. Files you add to a workforce are stored as their
                 full extracted text, once whole (so a canvas can open it) and once cut into parts (so questions can be
-                matched), never as the original file, and are scanned for secrets and personal numbers before saving.
+                matched), never as the original file. Our server first checks the text for secrets and personal details, with plain
+                rules and no AI. If a line looks like one, nothing is saved until you choose: hide the line (we store
+                "[line hidden by Exodus]" in its place and how many lines are hidden, never what they said) or leave the file
+                out. Files that hold keys by their name, such as .env or credentials.json, are never taken in.
                 With "Never send to AI" on a file, the AI gets neither its text nor its name: not in chat, not in the map, not
                 in group suggestions, and not from a canvas that belongs to that file. The AI is only told how many files are
                 switched off. A canvas of such a file that you save as another file switches that file off too. It does not reach back: what
@@ -402,6 +405,9 @@ export default function AccountSection() {
                 PDF, Word, PowerPoint, Excel, text and code files (up to 10 MB). Our server reads the text out of
                 the file in its memory and sends only the text back to your browser; it keeps neither the file nor
                 the text, and its log records only the kind of file and its length, never the name or the text.
+                Files that hold keys by their name, such as .env, never leave your device. Your browser looks for keys and
+                passwords in a text or code file before it is sent, and in a PDF or Office file when its text comes back,
+                and lets you hide those lines or leave the file out.
                 The text stays in your browser for that chat. When you ask about it (a chip such as Summarise, or a
                 question you type), the text, or the AI's last answer about it, is sent to the same AI
                 providers as chat. The chat saves the document's name and length on its card, and your questions

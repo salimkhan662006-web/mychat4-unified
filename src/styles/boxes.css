@@ -437,3 +437,25 @@ button.bx-route-file { width: 100%; padding: 0; border: 0; background: none; tex
 .bx-use-prop { --gc: rgba(255, 180, 90, 0.55); }
 .bx-use-why { margin-top: 8px; font-size: 11px; line-height: 1.45; color: #B79E98; }
 .bx-prop-panel .bx-section-label:first-child { margin-top: 4px; }
+
+/* Exodus: files with flagged lines, waiting for "Hide the line" or "Leave out" */
+.bx-new-off { margin-top: 10px; }
+.bx-flags {
+  margin-top: 12px; padding: 12px; border-radius: var(--r-lg);
+  background: rgba(240, 207, 122, 0.06); border: 1px solid rgba(240, 207, 122, 0.35);
+}
+.bx-flags-title { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: #F0CF7A; }
+.bx-flags-note { margin-top: 4px; font-size: 12px; line-height: 1.5; color: #C9B5AF; }
+.bx-flag {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(240, 207, 122, 0.18);
+}
+.bx-flag-text { min-width: 0; }
+.bx-flag-name { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.bx-flag-line { margin-top: 2px; font-size: 12px; line-height: 1.45; color: #C9B5AF; }
+.bx-flag-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex-shrink: 0; }
+.bx-flag-actions.all { margin-top: 12px; }
+@media (max-width: 720px) {
+  .bx-flag { flex-direction: column; align-items: stretch; }
+  .bx-flag-actions .bx-btn { flex: 1; min-height: 44px; }
+}
