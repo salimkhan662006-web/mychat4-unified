@@ -21,23 +21,23 @@ export default function VaultStrip({ status, onSetup, onUnlock, onLock, onErase 
       {status === "none" && (
         <>
           <span className="vs-text"><Icon icon={ShieldCheck} size={13} className="ico-inline" />Keep incognito chats across sessions, encrypted on this device.</span>
-          <span className="vs-btn primary" onClick={onSetup}>Set up</span>
+          <button type="button" className="btn-bare vs-btn primary" onClick={onSetup}>Set up</button>
         </>
       )}
 
       {status === "locked" && (
         <>
           <span className="vs-text"><Icon icon={Lock} size={13} className="ico-inline" />Vault locked. Incognito chats are memory-only.</span>
-          <span className="vs-btn primary" onClick={onUnlock}>Unlock</span>
-          <span className="vs-btn" onClick={onErase}>Erase</span>
+          <button type="button" className="btn-bare vs-btn primary" onClick={onUnlock}>Unlock</button>
+          <button type="button" className="btn-bare vs-btn" onClick={onErase}>Erase</button>
         </>
       )}
 
       {status === "unlocked" && (
         <>
           <span className="vs-text"><Icon icon={Unlock} size={13} className="ico-inline" />Vault unlocked. Incognito chats auto-save, encrypted.</span>
-          <span className="vs-btn" onClick={onLock}>Lock</span>
-          <span className="vs-btn" onClick={onErase}>Erase</span>
+          <button type="button" className="btn-bare vs-btn" onClick={onLock}>Lock</button>
+          <button type="button" className="btn-bare vs-btn" onClick={onErase}>Erase</button>
         </>
       )}
 

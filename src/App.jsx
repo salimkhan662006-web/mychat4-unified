@@ -1510,7 +1510,7 @@ export default function App() {
   if (authLoading) {
     return (
       <div style={{ background: "#000", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ color: "#8A7570", fontSize: 13, fontFamily: "Inter, sans-serif" }}>Loading…</div>
+        <div style={{ color: "#B09E99", fontSize: 13, fontFamily: "Inter, sans-serif" }}>Loading…</div>
       </div>
     );
   }

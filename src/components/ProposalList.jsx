@@ -5,6 +5,7 @@
 import { useState } from "react";
 import FilePicker from "./FilePicker";
 import { groupColor } from "./groupKinds";
+import { press } from "../press";
 
 export default function ProposalList({ proposals, files, limits, busyId, onApprove, onDismiss, onHover }) {
   const [openId, setOpenId] = useState(null); // proposal whose file names are shown
@@ -40,7 +41,7 @@ export default function ProposalList({ proposals, files, limits, busyId, onAppro
             onMouseEnter={() => onHover && onHover((p.files || []).map((f) => f.id))}
             onMouseLeave={() => onHover && onHover(null)}
           >
-            <div className="bx-prop-head" onClick={() => setOpenId(openId === p.id ? null : p.id)}>
+            <div className="bx-prop-head" {...press(() => setOpenId(openId === p.id ? null : p.id))}>
               <span className="bx-groups-swatch" style={{ background: groupColor(p.id) }} />
               <div className="bx-row-text">
                 <div className="bx-row-title">{p.name}</div>

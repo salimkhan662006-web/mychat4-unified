@@ -32,6 +32,7 @@ import FilePicker from "./FilePicker";
 import ProposalList from "./ProposalList";
 import UseProposals from "./UseProposals";
 import Icon from "./Icon";
+import { press, pressRow } from "../press";
 
 export default function BoxLines({ boxId, version, onError, onOpenGraph, onProposalsChange, followAi = false, onFollowAiChange }) {
   const [files, setFiles] = useState([]);
@@ -456,7 +457,7 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
             <div className="bx-row-meta">{l.label ? l.label : "No label"}</div>
           </div>
           <span className="bx-badge">You</span>
-          <span className="bx-link danger" onClick={() => handleDelete(l)}>
+          <span className="bx-link danger" {...press(() => handleDelete(l))}>
             Delete
           </span>
         </div>
@@ -496,11 +497,11 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
                 <span
                   className={`bx-link ${full ? "disabled" : ""}`}
                   title={full ? "You are at your line limit" : "Turn this into one of your own lines"}
-                  onClick={() => handlePromote(l)}
+                  {...press(() => handlePromote(l))}
                 >
                   Make it mine
                 </span>
-                <span className="bx-link danger" onClick={() => handleDelete(l)}>
+                <span className="bx-link danger" {...press(() => handleDelete(l))}>
                   Delete
                 </span>
               </div>
@@ -617,7 +618,7 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
             const open = expanded === g.id;
             return (
               <div key={g.id}>
-                <div className="bx-row" onClick={() => setExpanded(open ? null : g.id)}>
+                <div className="bx-row" {...pressRow(() => setExpanded(open ? null : g.id))}>
                   <span className="bx-row-icon" style={{ color }}><Icon icon={Layers} size={16} /></span>
                   <div className="bx-row-text">
                     <div className="bx-row-title">{g.name}</div>
@@ -633,10 +634,10 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
                   {isF && (
                     <span
                       className="bx-link"
-                      onClick={(e) => {
+                      {...press((e) => {
                         e.stopPropagation();
                         startEditFiles(g);
-                      }}
+                      })}
                     >
                       Edit files
                     </span>
@@ -645,20 +646,20 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
                     <span
                       className={`bx-link ${groupsFull ? "disabled" : ""}`}
                       title={groupsFull ? "You are at your group limit" : "Turn this into one of your own groups"}
-                      onClick={(e) => {
+                      {...press((e) => {
                         e.stopPropagation();
                         handlePromoteGroup(g);
-                      }}
+                      })}
                     >
                       Make it mine
                     </span>
                   )}
                   <span
                     className="bx-link danger"
-                    onClick={(e) => {
+                    {...press((e) => {
                       e.stopPropagation();
                       handleDeleteGroup(g);
-                    }}
+                    })}
                   >
                     Delete
                   </span>

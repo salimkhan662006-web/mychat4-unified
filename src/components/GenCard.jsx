@@ -2,6 +2,7 @@
 
 import { Presentation, Table, Maximize2, Download } from "lucide-react";
 import Icon from "./Icon";
+import { press } from "../press";
 
 export default function GenCard({ message, onExpand, onDownload }) {
   const m = message;
@@ -21,13 +22,13 @@ export default function GenCard({ message, onExpand, onDownload }) {
                 : `${m.plan.rows?.length || 0} rows · ${m.plan.headers?.length || 0} columns`}
             </div>
           </div>
-          <div
-            className="gen-expand-btn"
+          <button type="button"
+            className="btn-bare gen-expand-btn"
             onClick={() => onExpand({ plan: m.plan, docType: m.docType })}
             title="View full preview"
           >
             <Icon icon={Maximize2} size={14} />
-          </div>
+          </button>
         </div>
 
         {isPptx ? (
@@ -68,7 +69,7 @@ export default function GenCard({ message, onExpand, onDownload }) {
 
         <div
           className="gen-download-btn"
-          onClick={() => onDownload(m.plan, m.docType)}
+          {...press(() => onDownload(m.plan, m.docType))}
         >
           <Icon icon={Download} size={14} className="ico-inline" />Download {isPptx ? ".pptx" : ".xlsx"}
         </div>

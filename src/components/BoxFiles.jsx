@@ -218,9 +218,9 @@ export default function BoxFiles({ boxId, onError, onChanged, onOpenFile }) {
               {opening === f.id ? "Opening…" : "Open in canvas"}
             </button>
           )}
-          <span className="bx-link danger" onClick={() => handleDelete(f)}>
+          <button type="button" className="btn-bare bx-link danger" onClick={() => handleDelete(f)}>
             Remove
-          </span>
+          </button>
         </div>
       ))}
 

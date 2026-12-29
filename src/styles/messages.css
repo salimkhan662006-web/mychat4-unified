@@ -55,7 +55,7 @@
 @keyframes blink { 50% { opacity: 0; } }
 
 .provider-tag {
-  margin-top: 8px; font-size: 10px; color: #8A7570;
+  margin-top: 8px; font-size: 10px; color: #B09E99;
   font-family: monospace; opacity: 0.7;
 }
 
@@ -133,7 +133,7 @@
 }
 .md-codeblock-lang {
   font-family: var(--mono, ui-monospace, monospace); font-size: 10.5px;
-  letter-spacing: 0.06em; color: #8A7570; text-transform: lowercase;
+  letter-spacing: 0.06em; color: #B09E99; text-transform: lowercase;
 }
 .md-pre {
   margin: 0; padding: 12px 14px; overflow-x: auto;
@@ -147,7 +147,7 @@
 .md-copy-btn {
   display: inline-flex; align-items: center; gap: 5px;
   background: transparent; border: 1px solid transparent; border-radius: 6px;
-  color: #8A7570; font-size: 11.5px; font-family: inherit;
+  color: #B09E99; font-size: 11.5px; font-family: inherit;
   padding: 4px 8px; cursor: pointer; transition: color 0.15s, background 0.15s;
 }
 .md-copy-btn:hover { color: #FFB3B0; background: rgba(255, 46, 46, 0.1); }
@@ -218,7 +218,7 @@
 .msg-picture { max-width: 220px; max-height: 180px; border-radius: 10px; object-fit: cover; display: block; border: 1px solid rgba(255,255,255,0.08); }
 .msg-pictures-gone {
   display: inline-flex; align-items: center; gap: 2px; margin-bottom: 6px;
-  font-size: 11px; color: #8A7570; padding: 3px 8px; border-radius: 20px; background: rgba(255,255,255,0.05);
+  font-size: 11px; color: #B09E99; padding: 3px 8px; border-radius: 20px; background: rgba(255,255,255,0.05);
 }
 
 /* UP-3: a video you sent: its stills as a strip (this visit only) */

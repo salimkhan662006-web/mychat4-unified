@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Lightbulb } from "lucide-react";
 import { suggestBoxNotes, addBoxNote } from "../api";
 import Icon from "./Icon";
+import { press } from "../press";
 
 const MAX_NOTE = 500;
 
@@ -65,7 +66,7 @@ export default function SuggestChip({ boxId, userMessage, reply }) {
   return (
     <div className="sg-wrap">
       {status === "idle" && (
-        <span className="chip" onClick={handleSuggest} title="Ask the AI what is worth saving to this workforce">
+        <span className="chip" {...press(handleSuggest)} title="Ask the AI what is worth saving to this workforce">
           <Icon icon={Lightbulb} size={13} className="ico-inline" />Suggest note
         </span>
       )}

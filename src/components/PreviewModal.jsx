@@ -3,6 +3,7 @@
 
 import { X, Download } from "lucide-react";
 import Icon from "./Icon";
+import { press } from "../press";
 
 export default function PreviewModal({ preview, onClose, onDownload }) {
   const { plan, docType } = preview;
@@ -20,7 +21,7 @@ export default function PreviewModal({ preview, onClose, onDownload }) {
                 : `${plan.rows?.length || 0} rows`}
             </div>
           </div>
-          <div className="preview-modal-close" onClick={onClose}><Icon icon={X} size={14} /></div>
+          <button type="button" className="btn-bare preview-modal-close" aria-label="Close" onClick={onClose}><Icon icon={X} size={14} /></button>
         </div>
 
         <div className="preview-modal-body">
@@ -58,7 +59,7 @@ export default function PreviewModal({ preview, onClose, onDownload }) {
         <div
           className="gen-download-btn"
           style={{ margin: "16px 24px" }}
-          onClick={() => onDownload(plan, docType)}
+          {...press(() => onDownload(plan, docType))}
         >
           <Icon icon={Download} size={14} className="ico-inline" />Download {isPptx ? ".pptx" : ".xlsx"}
         </div>

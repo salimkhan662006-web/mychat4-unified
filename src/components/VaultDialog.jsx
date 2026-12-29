@@ -7,6 +7,7 @@ import { useState } from "react";
 import { ShieldCheck, Unlock, Trash2 } from "lucide-react";
 import Icon from "./Icon";
 import PageStyle from "./PageStyle";
+import { press } from "../press";
 
 const MIN_LEN = 8;
 
@@ -133,7 +134,7 @@ export default function VaultDialog({ mode, onSetup, onUnlock, onErase, onClose 
                 {busy ? "Unlocking…" : "Unlock"}
               </button>
             </div>
-            <div className="vault-link" onClick={() => !busy && setPass("") }>
+            <div className="vault-link" {...press(() => !busy && setPass(""))}>
               Forgot it? There is no reset — close this and choose "Erase" to start fresh.
             </div>
           </form>
@@ -186,7 +187,7 @@ export default function VaultDialog({ mode, onSetup, onUnlock, onErase, onClose 
           font-family: 'Space Grotesk', sans-serif; font-weight: 600;
           font-size: 16px; color: #F2E8E5; margin-bottom: 8px;
         }
-        .vault-desc { font-size: 12.5px; color: #8A7570; line-height: 1.55; margin-bottom: 14px; }
+        .vault-desc { font-size: 12.5px; color: #B09E99; line-height: 1.55; margin-bottom: 14px; }
         .vault-warning {
           font-size: 12px; color: #FFB3B0; line-height: 1.5; margin-bottom: 14px;
           background: rgba(255,46,46,0.1); border: 1px solid rgba(255,46,46,0.35);
@@ -199,13 +200,13 @@ export default function VaultDialog({ mode, onSetup, onUnlock, onErase, onClose 
           font-family: inherit; outline: none;
         }
         .vault-input:focus { border-color: rgba(255,46,46,0.55); }
-        .vault-input::placeholder { color: #5A4844; }
+        .vault-input::placeholder { color: #A08D88; }
         .vault-check {
           display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 12px;
           font-size: 12px; color: #C9B8B4; cursor: pointer; line-height: 1.4;
         }
         .vault-check input { margin-top: 2px; accent-color: #FF2E2E; }
-        .vault-limits { font-size: 11px; color: #6B5551; line-height: 1.55; margin-bottom: 14px; }
+        .vault-limits { font-size: 11px; color: #A89590; line-height: 1.55; margin-bottom: 14px; }
         .vault-error {
           font-size: 12px; color: #FF9E9E; margin-bottom: 12px;
           background: rgba(255,46,46,0.08); border: 1px solid rgba(255,46,46,0.3);
@@ -227,7 +228,7 @@ export default function VaultDialog({ mode, onSetup, onUnlock, onErase, onClose 
         .vault-btn.danger {
           background: rgba(255,46,46,0.15); border-color: rgba(255,46,46,0.45); color: #FFB3B0;
         }
-        .vault-link { margin-top: 14px; font-size: 11px; color: #6B5551; text-align: center; line-height: 1.5; }
+        .vault-link { margin-top: 14px; font-size: 11px; color: #A89590; text-align: center; line-height: 1.5; }
       `} />
     </div>
   );

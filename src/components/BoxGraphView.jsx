@@ -34,6 +34,7 @@ import {
   getBoxUse,
   dismissUseProposal,
 } from "../api";
+import { press } from "../press";
 
 export default function BoxGraphView({ boxId, title, onBack, onError, spotlight = null, onClearSpotlight, onBackToAnswer, onAskMap }) {
   const isMobile = useIsMobile();
@@ -380,9 +381,9 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
   return (
     <section className="wf-page wf-graphpage" aria-label="Workforce graph">
       <div className="bx-header">
-        <div className="bx-icon-btn" onClick={onBack} title="Back to workforce">
+        <button type="button" className="btn-bare bx-icon-btn" onClick={onBack} title="Back to workforce">
           <Icon icon={ArrowLeft} size={14} />
-        </div>
+        </button>
         <div className="bx-title">{title} · {isMobile ? "Map" : "Graph"}</div>
       </div>
       {onAskMap && !loading && files.length > 0 && (
@@ -413,7 +414,7 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
       )}
       <div className={`wf-graph-stage ${isMobile ? "scroll" : ""}`}>
         {notice.text && (
-          <div className={`bx-graph-notice ${notice.info ? "info" : ""}`} onClick={() => say("")}>{notice.text}</div>
+          <div className={`bx-graph-notice ${notice.info ? "info" : ""}`} {...press(() => say(""))}>{notice.text}</div>
         )}
         {loading && <div className="bx-muted" style={{ padding: 24 }}>Loading…</div>}
         {!loading && files.length < 2 && (

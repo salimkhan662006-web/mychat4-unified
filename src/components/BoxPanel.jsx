@@ -22,6 +22,7 @@ import {
   listBoxGroups,
   getMyPlan,
 } from "../api";
+import { press } from "../press";
 
 const PLAN_NAMES = { trial: "Trial", subscriber: "Subscriber" };
 const MAX_INSTRUCTIONS = 2000;
@@ -44,7 +45,7 @@ function timeAgo(iso) {
 function Card({ title, sub, open, onToggle, children }) {
   return (
     <div className={`wf-card ${open ? "open" : ""}`}>
-      <div className="wf-card-head" onClick={onToggle}>
+      <div className="wf-card-head" {...press(onToggle)}>
         <div className="wf-card-headtext">
           <div className="wf-card-title">{title}</div>
           {sub && <div className="wf-card-sub">{sub}</div>}
@@ -303,9 +304,9 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
     <section className="wf-page" aria-label="Workforce">
       <div className="bx-header">
         {openBoxId && (
-          <div className="bx-icon-btn" onClick={backToList} title="All workforces">
+          <button type="button" className="btn-bare bx-icon-btn" onClick={backToList} title="All workforces">
             <Icon icon={ArrowLeft} size={14} />
-          </div>
+          </button>
         )}
         <div className="bx-title">{openBoxId ? detail?.box.title || "Workforce" : "Workforces"}</div>
         <button
@@ -356,7 +357,7 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
               )}
 
               {boxes.map((b) => (
-                <div key={b.id} className="bx-row" onClick={() => openBox(b.id)}>
+                <div key={b.id} className="bx-row" {...press(() => openBox(b.id))}>
                   <span className="bx-row-icon"><Icon icon={Package} size={16} /></span>
                   <div className="bx-row-text">
                     <div className="bx-row-title">{b.title}</div>
@@ -394,21 +395,21 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                   />
                   <div className="wf-composer-bar">
                     <span className="wf-composer-hint">Starts a new chat that uses this workforce</span>
-                    <div
-                      className="send-btn"
+                    <button type="button"
+                      className="btn-bare send-btn"
                       style={{ opacity: chatDraft.trim() ? 1 : 0.4 }}
                       onClick={handleStartChat}
                       title="Start chat"
                     >
                       <Icon icon={ArrowUp} stroke={2} />
-                    </div>
+                    </button>
                   </div>
                 </div>
 
                 <div className="bx-section-label">Recent chats in this workforce</div>
                 {recent.length === 0 && <div className="bx-muted">No chats yet. Ask something above.</div>}
                 {recent.map((c) => (
-                  <div key={c.id} className="bx-row" onClick={() => onOpenChat(c.id, detail.box.id)}>
+                  <div key={c.id} className="bx-row" {...press(() => onOpenChat(c.id, detail.box.id))}>
                     <span className="bx-row-icon"><Icon icon={MessageSquare} size={15} /></span>
                     <div className="bx-row-text">
                       <div className="bx-row-title">{c.title}</div>
@@ -490,11 +491,11 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                             {n.source === "ai" && <span className="bx-badge">AI</span>}
                             <span
                               className="bx-link"
-                              onClick={() => { setEditingNoteId(n.id); setEditingText(n.content); }}
+                              {...press(() => { setEditingNoteId(n.id); setEditingText(n.content); })}
                             >
                               Edit
                             </span>
-                            <span className="bx-link danger" onClick={() => handleDeleteNote(n.id)}>
+                            <span className="bx-link danger" {...press(() => handleDeleteNote(n.id))}>
                               Delete
                             </span>
                           </div>

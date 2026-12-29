@@ -10,6 +10,7 @@
 import { useState, useEffect, useRef } from "react";
 import { ChevronDown, Lock, Eye, Code, Brain } from "lucide-react";
 import Icon from "./Icon";
+import { press } from "../press";
 
 const LEVELS = [
   ["low", "Low"],
@@ -132,8 +133,8 @@ export default function ModelPicker({ models, frontierInfo, value, onChange, dis
 
   return (
     <div className="md-wrap" ref={wrapRef}>
-      <div
-        className={`md-chip ${isFrontier ? "frontier" : ""} ${disabled ? "disabled" : ""}`}
+      <button type="button"
+        className={`btn-bare md-chip ${isFrontier ? "frontier" : ""} ${disabled ? "disabled" : ""}`}
         onClick={() => !disabled && setOpen((o) => !o)}
         title="Choose which AI model answers"
       >
@@ -144,7 +145,7 @@ export default function ModelPicker({ models, frontierInfo, value, onChange, dis
           <span className="md-chip-count md-chip-think">{LEVELS.find(([id]) => id === thinking)?.[1]}</span>
         )}
         <span className="md-chip-caret"><Icon icon={ChevronDown} size={12} /></span>
-      </div>
+      </button>
 
       {showThinking && control("inline")}
       {showThinking && hint && <div className="md-think-hint inline">{hint}</div>}
@@ -157,7 +158,7 @@ export default function ModelPicker({ models, frontierInfo, value, onChange, dis
               <div
                 key={m.id}
                 className={`md-item ${m.id === current.id ? "active" : ""} ${locked ? "locked" : ""}`}
-                onClick={() => choose(m)}
+                {...press(() => choose(m))}
               >
                 <div className="md-item-top">
                   <span className="md-item-label">{m.label}</span>

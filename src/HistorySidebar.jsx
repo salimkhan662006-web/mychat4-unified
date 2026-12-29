@@ -10,6 +10,7 @@ import Icon from "./components/Icon";
 import VaultStrip from "./components/VaultStrip";
 import { confirmDialog } from "./confirm";
 import PageStyle from "./components/PageStyle";
+import { press, pressRow } from "./press";
 
 export default function HistorySidebar({
   open,
@@ -118,23 +119,23 @@ export default function HistorySidebar({
       <div className="history-sidebar" onClick={(e) => e.stopPropagation()}>
         <div className="hs-header">
           <div className="hs-title">Chat History</div>
-          <div className="hs-close" onClick={onClose}><Icon icon={X} size={14} /></div>
+          <button type="button" className="btn-bare hs-close" aria-label="Close" onClick={onClose}><Icon icon={X} size={14} /></button>
         </div>
 
         <div className={`hs-actions ${showTools ? "tools4" : ""}`}>
-          <div className="hs-action-btn primary" onClick={onNewChat}>
+          <button type="button" className="btn-bare hs-action-btn primary" onClick={onNewChat}>
             <Icon icon={Plus} size={showTools ? 18 : 14} className={showTools ? "" : "ico-inline"} />
             New chat
-          </div>
-          <div className="hs-action-btn ghost" onClick={onStartIncognito}>
+          </button>
+          <button type="button" className="btn-bare hs-action-btn ghost" onClick={onStartIncognito}>
             <Icon icon={VenetianMask} size={showTools ? 18 : 14} className={showTools ? "" : "ico-inline"} />
             Incognito
-          </div>
+          </button>
           {showTools && (
             <>
-              <div className="hs-action-btn ghost" onClick={onOpenBoxes}>
+              <button type="button" className="btn-bare hs-action-btn ghost" onClick={onOpenBoxes}>
                 <Icon icon={Package} size={18} />Workforces
-              </div>
+              </button>
               <label className="hs-action-btn ghost">
                 <Icon icon={Download} size={18} />Import
                 <input ref={importFileRef} type="file" accept=".mchat,.txt" onChange={onImportFile} style={{ display: "none" }} />
@@ -165,7 +166,7 @@ export default function HistorySidebar({
                 <div
                   key={s.id}
                   className={`hs-item incognito ${activeConversationId === s.id ? "active" : ""}`}
-                  onClick={() => onSelectConversation(s.id, true)}
+                  {...press(() => onSelectConversation(s.id, true))}
                 >
                   <Icon icon={VenetianMask} size={14} className="hs-item-icon" />
                   <span className="hs-item-title">{s.title}</span>
@@ -246,7 +247,7 @@ export default function HistorySidebar({
         .hs-close {
           width: 26px; height: 26px; border-radius: 8px;
           display: flex; align-items: center; justify-content: center;
-          cursor: pointer; color: #8A7570; font-size: 12px;
+          cursor: pointer; color: #B09E99; font-size: 12px;
           border: 1px solid rgba(255,46,46,0.15);
         }
 
@@ -294,13 +295,13 @@ export default function HistorySidebar({
         .hs-list::-webkit-scrollbar-thumb { background: rgba(255,46,46,0.2); border-radius: 4px; }
 
         .hs-section-label {
-          font-size: 10.5px; font-weight: 600; color: #6B5551;
+          font-size: 10.5px; font-weight: 600; color: #A89590;
           text-transform: uppercase; letter-spacing: 0.08em;
           padding: 12px 10px 6px;
         }
 
         .hs-loading, .hs-empty {
-          color: #6B5551; font-size: 12.5px; text-align: center; padding: 30px 20px;
+          color: #A89590; font-size: 12.5px; text-align: center; padding: 30px 20px;
         }
 
         .hs-item {
@@ -331,12 +332,12 @@ export default function HistorySidebar({
           display: flex; gap: 4px; opacity: 0; transition: opacity 0.15s; flex-shrink: 0;
         }
 
-        .hs-item:hover .hs-item-actions { opacity: 1; }
+        .hs-item:hover .hs-item-actions, .hs-item:focus-within .hs-item-actions { opacity: 1; }
 
         .hs-item-action {
           width: 22px; height: 22px; border-radius: 6px;
           display: flex; align-items: center; justify-content: center;
-          font-size: 11px; cursor: pointer; color: #8A7570;
+          font-size: 11px; cursor: pointer; color: #B09E99;
         }
 
         .hs-item-action:hover { background: rgba(255,46,46,0.15); color: #FF9E9E; }
@@ -359,7 +360,7 @@ export default function HistorySidebar({
 
 function ConversationRow({ conv, active, boxMode, selected, onSelect, onTogglePin, onDelete }) {
   return (
-    <div className={`hs-item ${active ? "active" : ""}`} onClick={onSelect}>
+    <div className={`hs-item ${active ? "active" : ""}`} {...pressRow(onSelect)}>
       {boxMode && (
         <div className={`hs-item-checkbox ${selected ? "checked" : ""}`}>
           {selected && <Icon icon={Check} size={11} stroke={2.5} />}
@@ -369,16 +370,16 @@ function ConversationRow({ conv, active, boxMode, selected, onSelect, onTogglePi
       <span className="hs-item-title">{conv.title}</span>
       {!boxMode && (
         <div className="hs-item-actions">
-          <div
-            className={`hs-item-action ${conv.pinned ? "pinned" : ""}`}
+          <button type="button"
+            className={`btn-bare hs-item-action ${conv.pinned ? "pinned" : ""}`}
             onClick={onTogglePin}
             title={conv.pinned ? "Unpin" : "Pin"}
           >
             <Icon icon={Pin} size={13} />
-          </div>
-          <div className="hs-item-action" onClick={onDelete} title="Delete">
+          </button>
+          <button type="button" className="btn-bare hs-item-action" onClick={onDelete} title="Delete">
             <Icon icon={Trash2} size={13} />
-          </div>
+          </button>
         </div>
       )}
     </div>
