@@ -2,6 +2,7 @@
 // The code runs in CanvasFrame.jsx, never on this site. Everything it sends back is untrusted: it is shown as plain
 // text, cut to size, and a page that sends too much is stopped. Stop = the frame is taken away.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown, ChevronRight, RotateCw, Square } from "lucide-react";
 import Icon from "./Icon";
 import CanvasFrame from "./CanvasFrame";
@@ -33,12 +34,13 @@ const WHY = {
 };
 
 // `onFix` (canvas C3) sends one error to the AI, only when the person presses its button. Not there = not possible now.
+// `bar` is the place in the row of Preview and Code where the buttons go.
 // `prepare` saves first and answers true when everything is stored; `getText` gives the text to run.
-export default function CanvasPreview({ prepare, getText, full, onGoToLine, onFix }) {
+export default function CanvasPreview({ prepare, getText, full, bar, onGoToLine, onFix }) {
   const [run, setRun] = useState(null); // { id, first }
   const [phase, setPhase] = useState("starting"); // starting | running | one of WHY
   const [lines, setLines] = useState([]);
-  const [open, setOpen] = useState(!full);
+  const [opened, setOpened] = useState(null); // the person's choice; until then the console opens by itself at an error
   const [narrow, setNarrow] = useState(false);
   const seqRef = useRef(0);
   const listRef = useRef(null);
@@ -79,25 +81,25 @@ export default function CanvasPreview({ prepare, getText, full, onGoToLine, onFi
     onPhase("stopped");
   }
 
+  const errors = lines.filter((l) => l.level === "error").length;
+  const open = opened ?? errors > 0;
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [lines, open]);
 
-  const errors = lines.filter((l) => l.level === "error").length;
   const count = lines.length === 1 ? "1 message" : `${lines.length} messages`;
   return (
     <div className="cv-preview">
-      <div className="cv-run">
+      {bar && createPortal(<>
         {!full && (
           <div className="cv-tabs" role="group" aria-label="Width of the preview">
             <button type="button" className={`cv-btn ${narrow ? "" : "on"}`} aria-pressed={!narrow} onClick={() => setNarrow(false)}>Full</button>
             <button type="button" className={`cv-btn ${narrow ? "on" : ""}`} aria-pressed={narrow} onClick={() => setNarrow(true)}>Phone</button>
           </div>
         )}
-        <span className="cv-space" />
-        <button type="button" className="cv-btn" onClick={() => begin(false)}><Icon icon={RotateCw} size={13} /> {run ? "Reload" : "Run"}</button>
-        <button type="button" className="cv-btn" disabled={!run} onClick={stop}><Icon icon={Square} size={12} /> Stop</button>
-      </div>
+        <button type="button" className="cv-btn" title={run ? "Reload the preview" : "Run the preview"} aria-label={run ? "Reload the preview" : "Run the preview"} onClick={() => begin(false)}><Icon icon={RotateCw} size={13} />{!full && (run ? " Reload" : " Run")}</button>
+        {run && <button type="button" className="cv-btn" aria-label="Stop the preview" title="Stop the preview" onClick={stop}><Icon icon={Square} size={12} /></button>}
+      </>, bar)}
 
       <div className="cv-stage">
         {run ? (
@@ -111,7 +113,7 @@ export default function CanvasPreview({ prepare, getText, full, onGoToLine, onFi
       </div>
 
       <div className="cv-console">
-        <button type="button" className="cv-console-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button type="button" className="cv-console-head" aria-expanded={open} onClick={() => setOpened(!open)}>
           <Icon icon={open ? ChevronDown : ChevronRight} size={13} />
           <span>Console · {count}</span>
           {errors > 0 && <span className="cv-errors">{errors === 1 ? "1 error" : `${errors} errors`}</span>}

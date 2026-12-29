@@ -72,6 +72,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
   // with { before, suggested } while a change of the AI waits for Apply (n is then the version it would change)
   const [old, setOld] = useState(null);
   const [lines, setLines] = useState(null); // { first, last } selected in the code
+  const [bar, setBar] = useState(null); // the place in the second row for the buttons of the preview
   const [askHost] = useState(() => {
     if (full) return null;
     const host = document.createElement("div");
@@ -532,7 +533,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
   const mayAsk = ready && !old && save.status !== "conflict" && !doc.file?.ai_off;
   const asked = previewing ? null : lines;
   const file = doc.file;
-  const fileBar = (file || !full || boxId) && (
+  const fileBar = (file || boxId) && ( // without a file or a workforce, saving to one is under More
     <FileBar
       file={file}
       changed={!!file && (save.status !== "saved" || save.rev !== file.saved_rev)}
@@ -639,12 +640,13 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
         )}
         {working ? <span className="cv-status" role="status"><CanvasProgress job={job} short={full} /></span> : suggested ? <span className="cv-status">Suggestion</span> : old ? <span className="cv-status">Read only</span> : full && canUndo ? null : <Status save={save} onRetry={() => saverRef.current.flush()} />}
         <span className="cv-space" />
+        {previewing && !(full && python) && <span className="cv-bar" ref={setBar} />}
         {canUndo && (
           <button type="button" className="cv-btn" disabled={busy} title={`Goes back to version ${before.n}. The AI's version stays in the list.`} onClick={() => goBack(before.n)}>
             <Icon icon={Undo2} size={13} /> {full ? "Undo" : "Undo last AI change"}
           </button>
         )}
-        {full && <CopyButton text={currentText} className="cv-btn" onCopied={copied} />}
+        {full && !previewing && <CopyButton text={currentText} className="cv-btn" onCopied={copied} />}
         {!full && fileBar}
       </div>
       {full && fileBar && <div className="cv-sub cv-file-row">{fileBar}</div>}
@@ -711,6 +713,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
         <CanvasPython
           key={`py${shown}`}
           visible={previewing}
+          bar={full ? null : bar}
           prepare={() => !old && saverRef.current.flush()}
           getText={currentText}
           onGoToLine={goToLine}
@@ -721,6 +724,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
         <CanvasPreview
           key={shown}
           full={full}
+          bar={bar}
           prepare={async () => (old ? true : saverRef.current.flush())}
           getText={currentText}
           onGoToLine={goToLine}
