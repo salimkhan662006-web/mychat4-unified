@@ -25,6 +25,8 @@ import {
   getBoxRepo,
 } from "../api";
 import { press } from "../press";
+import { useLook } from "../useLook";
+import PapierBox from "./PapierBox";
 
 const PLAN_NAMES = { trial: "Trial", subscriber: "Subscriber" };
 const MAX_INSTRUCTIONS = 2000;
@@ -60,6 +62,7 @@ function Card({ title, sub, open, onToggle, children }) {
 }
 
 export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat, onOpenFile, onBoxDeleted, openTo, onBackToChat, spotlight = null, onClearSpotlight, githubBack = null, onGithubBackDone }) {
+  const kashir = useLook() === "kashirax";
   const [boxes, setBoxes] = useState([]);
   const [plan, setPlan] = useState(null); // IM-5b: { plan, caps, used }; null until loaded (the server checks the cap anyway)
   const [loading, setLoading] = useState(false);
@@ -310,9 +313,29 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
     ? savedInstr.length > 110 ? savedInstr.slice(0, 110) + "…" : savedInstr
     : "No instructions yet";
 
+  const createRow = (
+    <div className="bx-create-row">
+      <input
+        className="bx-input"
+        placeholder="New workforce name"
+        value={newTitle}
+        maxLength={100}
+        onChange={(e) => setNewTitle(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+      />
+      <button
+        className="bx-btn primary"
+        disabled={creating || (plan !== null && boxes.length >= plan.caps.boxes)}
+        onClick={handleCreate}
+      >
+        {creating ? "…" : "+ Create"}
+      </button>
+    </div>
+  );
+
   return (
     <section className="wf-page" aria-label="Workforce">
-      <div className="bx-header">
+      {!kashir && <div className="bx-header">
         {openBoxId && (
           <button type="button" className="btn-bare bx-icon-btn" onClick={backToList} title="All workforces">
             <Icon icon={ArrowLeft} size={14} />
@@ -326,7 +349,7 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
         >
           <Icon icon={openTo ? ArrowLeft : X} size={13} className="ico-inline" />{openTo ? "Back to chat" : "Close"}
         </button>
-      </div>
+      </div>}
 
       {error && <div className="bx-error">{error}</div>}
 
@@ -334,41 +357,31 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
         <div className={`wf-inner ${openBoxId ? "wide" : ""}`}>
           {!openBoxId && (
             <>
+              {kashir && (
+                <div className="kx-head">
+                  <h1>Your workforces</h1>
+                  <span className="kx-soft">{boxes.length}{plan ? ` of ${plan.caps.boxes}` : ""}</span>
+                </div>
+              )}
               <div className="bx-intro">
                 A workforce is a project space: standing instructions, short notes, files and lines. Start a chat
                 with one and the AI uses it. Incognito chats never use a workforce.
               </div>
 
-              <div className="bx-create-row">
-                <input
-                  className="bx-input"
-                  placeholder="New workforce name"
-                  value={newTitle}
-                  maxLength={100}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleCreate()}
-                />
-                <button
-                  className="bx-btn primary"
-                  disabled={creating || (plan !== null && boxes.length >= plan.caps.boxes)}
-                  onClick={handleCreate}
-                >
-                  {creating ? "…" : "+ Create"}
-                </button>
-              </div>
-              <div className="bx-counter">
+              {!kashir && createRow}
+              {!kashir && <div className="bx-counter">
                 {boxes.length}{plan ? ` / ${plan.caps.boxes}` : ""} workforces
                 {plan && PLAN_NAMES[plan.plan] ? ` · ${PLAN_NAMES[plan.plan]}` : ""}
-              </div>
+              </div>}
 
               {loading && <div className="bx-muted">Loading workforces…</div>}
               {!loading && boxes.length === 0 && (
-                <div className="bx-muted">No workforces yet. Create one above.</div>
+                <div className="bx-muted">No workforces yet. Create one {kashir ? "below" : "above"}.</div>
               )}
 
               {boxes.map((b) => (
                 <div key={b.id} className="bx-row" {...press(() => openBox(b.id))}>
-                  <span className="bx-row-icon"><Icon icon={Package} size={16} /></span>
+                  {kashir ? <PapierBox id={b.id} /> : <span className="bx-row-icon"><Icon icon={Package} size={16} /></span>}
                   <div className="bx-row-text">
                     <div className="bx-row-title">{b.title}</div>
                     <div className="bx-row-meta">
@@ -379,6 +392,7 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                   {activeBoxId === b.id && <span className="bx-badge">In use</span>}
                 </div>
               ))}
+              {kashir && createRow}
             </>
           )}
 
@@ -388,12 +402,22 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
             <div className="wf-grid">
               {/* ---------- Left: chat input + recent chats ---------- */}
               <div className="wf-left">
+                {kashir && (
+                  <div className="kx-head">
+                    <PapierBox id={detail.box.id} />
+                    <div className="kx-head-text">
+                      <h1>{detail.box.title}</h1>
+                      <div className="kx-soft">{instrPreview}</div>
+                    </div>
+                    <button type="button" className="bx-btn ghost" onClick={backToList}>All workforces</button>
+                  </div>
+                )}
                 <div className="wf-composer">
                   <textarea
                     className="wf-composer-input"
                     rows={3}
                     maxLength={MAX_MESSAGE}
-                    placeholder="Ask in this workforce…"
+                    placeholder={kashir ? `Ask ${detail.box.title} something` : "Ask in this workforce…"}
                     value={chatDraft}
                     onChange={(e) => setChatDraft(e.target.value)}
                     onKeyDown={(e) => {

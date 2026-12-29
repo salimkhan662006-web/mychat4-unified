@@ -45,7 +45,7 @@
   .rp-folder-row input, .rp-file input { width: 20px; height: 20px; }
   .rp-folder-row .bx-link, .rp-file .bx-link, .rp-branch .bx-link, .rp-end .bx-link { padding: 12px 6px; }
   .rp-folder-name { min-height: 44px; }
-  .rp .bx-btn { min-height: 44px; }
+  .app-root .rp .bx-btn.bx-btn.bx-btn { min-height: 44px; } /* written three times: it must also win over an aesthetic's own small buttons */
   .rp-rule button { padding: 9px; }
   .rp-find, .rp-add .bx-input, .rp-branch .bx-select { font-size: 16px; }
   .rp-gone { flex-direction: column; align-items: stretch; }

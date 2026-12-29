@@ -16,6 +16,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import AccountSection from "./AccountSection";
+import { useLook } from "./useLook";
 import AppearanceSection from "./AppearanceSection";
 import { getUsage, getRateLimits } from "./api";
 import Icon from "./components/Icon";
@@ -56,7 +57,18 @@ const SETTINGS_SECTIONS = [
   { id: "about", label: "About", icon: Info },
 ];
 
-export default function SettingsPanel({ open, onClose, initialSection = "usage" }) {
+// KashirAX: a letter with tabs, Look first
+const KASHIR_SECTIONS = [
+  { ...SETTINGS_SECTIONS[2], label: "Look" },
+  SETTINGS_SECTIONS[0],
+  { ...SETTINGS_SECTIONS[1], label: "Limits" },
+  SETTINGS_SECTIONS[3],
+  SETTINGS_SECTIONS[4],
+];
+
+export default function SettingsPanel({ open, onClose, initialSection = "usage", onSection }) {
+  const kashir = useLook() === "kashirax";
+  const sections = kashir ? KASHIR_SECTIONS : SETTINGS_SECTIONS;
   const [activeSection, setActiveSection] = useState(initialSection);
   const [usage, setUsage] = useState(null);
   const [usageLoading, setUsageLoading] = useState(false);
@@ -112,11 +124,12 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage" 
       <div className="settings-panel" onClick={(e) => e.stopPropagation()}>
         <div className="settings-sidebar">
           <div className="settings-title">Settings</div>
-          {SETTINGS_SECTIONS.map((s) => (
+          {sections.map((s) => (
             <div
               key={s.id}
               className={`settings-nav-item ${activeSection === s.id ? "active" : ""}`}
-              {...press(() => setActiveSection(s.id))}
+              {...press(() => { setActiveSection(s.id); onSection?.(s.id); })}
+              aria-current={activeSection === s.id ? "page" : undefined}
             >
               <Icon icon={s.icon} size={16} />
               <span>{s.label}</span>

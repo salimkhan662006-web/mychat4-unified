@@ -1,13 +1,17 @@
 // UP-1b: Download SVG / PNG / CSV for the app-drawn visuals. Everything happens in this browser: nothing is
-// uploaded. The download is a stand-alone picture on the card's dark background with the title, the legend and
+// uploaded. The download is a stand-alone picture on the card's own background with the title, the legend and
 // the "not checked" footer, so it still says where its numbers came from when it is shared.
 import {
-  INK, INK_2, SURFACE, FONT, PALETTE, DASHES,
+  INK, INK_2, SURFACE, GRID, FONT, PALETTE, DASHES,
   defaultTitle, describe, footerText, fileBase, tableCsv, textWidth, clip,
   isNumberCell, looksNumeric, formatNumber, withUnit, pieLayout,
 } from "./visualLayout";
+import { colorValue } from "./looks";
 
 const PAD = 24;
+
+// The colours are names from tokens.css; a file on its own needs the values.
+const withColours = (svg) => svg.replace(/var\((--[\w-]+)\)/g, (_, name) => colorValue(name).replace(/"/g, "'"));
 
 export function esc(t) {
   return String(t ?? "")
@@ -42,7 +46,7 @@ function frame(spec, width, bodyH, body) {
   const title = clip(defaultTitle(spec), 70);
   const H = PAD + 22 + 18 + 14 + bodyH + 14 + 18 + PAD;
   const footY = H - PAD - 4;
-  return (
+  return withColours(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${H}" viewBox="0 0 ${width} ${H}" font-family="${esc(FONT)}">` +
     `<rect width="100%" height="100%" rx="14" fill="${SURFACE}"/>` +
     `<text x="${PAD}" y="${PAD + 16}" font-size="17" font-weight="650" fill="${INK}">${esc(title)}</text>` +
@@ -112,11 +116,11 @@ export function tableSvg(spec) {
     const tx = right ? xs[ci] + widths[ci] - 12 : xs[ci] + 12;
     return `<text x="${tx}" y="${y}" font-size="${size}" ${right ? 'text-anchor="end" ' : ""}${bold ? 'font-weight="650" ' : ""}fill="${bold ? INK : INK}">${esc(text)}</text>`;
   };
-  let body = `<rect x="${PAD}" y="0" width="${tableW}" height="${rowH}" rx="6" fill="rgba(255,255,255,0.06)"/>`;
+  let body = `<rect x="${PAD}" y="0" width="${tableW}" height="${rowH}" rx="6" fill="${GRID}" fill-opacity="0.75"/>`;
   body += spec.columns.map((c, ci) => cellAt(ci, 20, clip(c, 40), true)).join("");
   spec.rows.forEach((r, ri) => {
     const y = (ri + 1) * rowH;
-    body += `<line x1="${PAD}" x2="${PAD + tableW}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,0.08)"/>`;
+    body += `<line x1="${PAD}" x2="${PAD + tableW}" y1="${y}" y2="${y}" stroke="${GRID}"/>`;
     body += r.map((v, ci) => cellAt(ci, y + 20, cellText(v), ci === 0)).join("");
   });
   return frame(spec, width, (spec.rows.length + 1) * rowH, body);

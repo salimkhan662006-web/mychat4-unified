@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useLook } from "../useLook";
 import { Paperclip, Presentation, Table, Search, ArrowUp, Plus, X, Check, Square, Image as ImageIcon, SquareCode, FileText, FileCode2, Film, Upload } from "lucide-react";
 import ModelPicker from "./ModelPicker";
 import ImagePanel from "./ImagePanel";
@@ -128,6 +129,8 @@ export default function ChatInput({
   canvasTarget = null, canvasUse = null, onDropCanvasTarget, onToggleNewCanvas,
 }) {
   const isMobile = useIsMobile();
+  const kashir = useLook() === "kashirax";
+  const oneRow = isMobile || kashir; // [Add] [text] [send], with every tool under Add
   const [toolsOpen, setToolsOpen] = useState(false);
   const [dropping, setDropping] = useState(false);
   const dragDepth = useRef(0);
@@ -302,7 +305,7 @@ export default function ChatInput({
       {isMobile && picker}
 
       {uploadInput}
-      {isMobile ? (
+      {oneRow ? (
         <div className={`input-shell ${targetRow ? "has-target" : ""}`}>
           {targetRow}
           <div className="tools-wrap" ref={toolsRef}>
@@ -312,6 +315,7 @@ export default function ChatInput({
               onClick={() => setToolsOpen((o) => !o)}
             >
               {busyUpload ? "…" : <Icon icon={toolsOpen ? X : Plus} />}
+              {!isMobile && <span>Add</span>}
             </button>
             {toolsOpen && (
               <div className="tools-menu">
@@ -346,6 +350,7 @@ export default function ChatInput({
             )}
           </div>
           {textarea}
+          {!isMobile && picker}
           {sendBtn}
         </div>
       ) : (

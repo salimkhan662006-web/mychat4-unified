@@ -198,7 +198,7 @@ export function FlowChart({ spec }) {
         ))}
         {F.nodes.map((n, i) => (
           <g key={n.id}>
-            <rect x={n.x} y={n.y} width={NODE_W} height={NODE_H} rx="10" fill="#241312" stroke={i === 0 ? "#e76624" : "rgba(255,120,100,0.35)"} strokeWidth="1.2" />
+            <rect x={n.x} y={n.y} width={NODE_W} height={NODE_H} rx="10" fill="var(--chart-node)" stroke={i === 0 ? "var(--chart-2)" : "var(--chart-node-edge)"} strokeWidth="1.2" />
             {n.lines.map((line, k) => (
               <text
                 key={k}

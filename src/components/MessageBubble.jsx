@@ -83,8 +83,11 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
   const links = useMemo(() => (m.role === "assistant" && !m.isGreeting && !isStreaming ? linksIn(m.content) : []), [m.role, m.isGreeting, m.content, isStreaming]);
   const [linkResults, setLinkResults] = useState(NOT_CHECKED);
 
+  // KashirAX sets a short question as a heading; a long one stays normal text.
+  const long = m.role === "user" && (m.content.length > 110 || m.content.includes("\n"));
+
   return (
-    <div className={`msg-row ${m.role === "user" ? "user" : "ai"}`}>
+    <div className={`msg-row ${m.role === "user" ? "user" : "ai"} ${long ? "long" : ""}`}>
       {m.role === "assistant" && <div className="msg-avatar"></div>}
       <div className="ai-response-stack">
         <div className="msg-bubble">

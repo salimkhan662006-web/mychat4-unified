@@ -47,7 +47,7 @@
   background: rgb(var(--accent-rgb) / 0.14); border: 1px solid rgb(var(--accent-rgb) / 0.6);
   color: var(--accent-ink); opacity: 1;
 }
-.app-root .send-btn.stop-btn:hover { background: rgb(var(--accent-rgb) / 0.24); color: var(--white); }
+.app-root .send-btn.stop-btn:hover { background: rgb(var(--accent-rgb) / 0.24); color: var(--hover-ink); }
 
 /* UP-2b: pictures attached to the next message */
 .attach-btn.dimmed { opacity: 0.4; }

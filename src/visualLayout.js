@@ -1,17 +1,19 @@
 // UP-1b: the maths behind the app-drawn visuals (line, pie, table, flow). Pure functions only: no React, no DOM,
 // so they are tested without a browser. The components in components/VisualCharts.jsx draw what these return.
 //
-// Colours: the validated categorical palette (dataviz reference, dark steps), checked on our card surface #140a09:
+// Colours: the validated categorical palette (dataviz reference, dark and light steps), checked on our card surfaces:
 // every adjacent pair passes the colour-blind separation and contrast checks. Slots are used in this fixed order,
 // never cycled: a pie has at most 8 parts and a line chart at most 4 series, so there is always a slot.
 
-export const SURFACE = "#140a09"; // the card's own background; also the 2px gap between pie parts
-export const INK = "#EDE2DE"; // main text
-export const INK_2 = "#A8948F"; // secondary text: axes, legends, footers
-export const GRID = "rgba(255,255,255,0.08)";
-export const PALETTE = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
+// The values are in styles/tokens.css, one set for each aesthetic. A download has no stylesheet, so visualExport.js
+// writes the real colours into it.
+export const SURFACE = "var(--chart-surface)"; // the card's own background; also the 2px gap between pie parts
+export const INK = "var(--chart-ink)"; // main text
+export const INK_2 = "var(--chart-ink-2)"; // secondary text: axes, legends, footers
+export const GRID = "var(--chart-grid)";
+export const PALETTE = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--chart-${n})`);
 export const DASHES = ["", "6 4", "2 3", "10 4"]; // line series 2-4 also differ by dash, not by colour alone
-export const FONT = "Inter, 'Segoe UI', system-ui, -apple-system, sans-serif";
+export const FONT = "var(--font-ui), 'Segoe UI', system-ui, -apple-system, sans-serif";
 
 export const NEW_FORMATS = new Set(["line", "pie", "table", "flow"]);
 
