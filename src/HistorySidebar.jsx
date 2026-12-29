@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { VenetianMask, MessageSquare, Pin, Trash2, X, Plus, Package, Download, Palette, User, Activity, Timer } from "lucide-react";
+import { VenetianMask, MessageSquare, Pin, Trash2, X, Package, Download, Palette, User, Activity, Timer } from "lucide-react";
 import {
   listConversations,
   updateConversation,
@@ -24,7 +24,7 @@ export default function HistorySidebar({
   onVaultUnlock,
   onVaultLock,
   onVaultErase,
-  showTools,
+  tools, // what the menu of this screen doesn't have already: "incognito", "workforces", "import", "settings"
   onOpenBoxes,
   onOpenSettings,
   importFileRef,
@@ -87,31 +87,30 @@ export default function HistorySidebar({
     <div className="history-sidebar-overlay" onClick={onClose}>
       <div className="history-sidebar" onClick={(e) => e.stopPropagation()}>
         <div className="hs-header">
-          <div className="hs-title">Chat History</div>
+          <div className="hs-title">My chats</div>
           <button type="button" className="btn-bare hs-close" aria-label="Close" onClick={onClose}><Icon icon={X} size={14} /></button>
         </div>
 
-        <div className={`hs-actions ${showTools ? "tools4" : ""}`}>
-          <button type="button" className="btn-bare hs-action-btn primary" onClick={onNewChat}>
-            <Icon icon={Plus} size={showTools ? 18 : 14} className={showTools ? "" : "ico-inline"} />
-            New chat
-          </button>
-          <button type="button" className="btn-bare hs-action-btn ghost" onClick={onStartIncognito}>
-            <Icon icon={VenetianMask} size={showTools ? 18 : 14} className={showTools ? "" : "ico-inline"} />
-            Incognito
-          </button>
-          {showTools && (
-            <>
+        {tools.length > 0 && (
+          <div className="hs-actions">
+            {tools.includes("incognito") && (
+              <button type="button" className="btn-bare hs-action-btn ghost" onClick={onStartIncognito}>
+                <Icon icon={VenetianMask} size={18} />Incognito
+              </button>
+            )}
+            {tools.includes("workforces") && (
               <button type="button" className="btn-bare hs-action-btn ghost" onClick={onOpenBoxes}>
                 <Icon icon={Package} size={18} />Workforces
               </button>
+            )}
+            {tools.includes("import") && (
               <label className="hs-action-btn ghost">
                 <Icon icon={Download} size={18} />Import
-                <input ref={importFileRef} type="file" accept=".mchat,.txt" onChange={onImportFile} style={{ display: "none" }} />
+                <input ref={importFileRef} type="file" accept=".mchat,.txt" onChange={onImportFile} className="sr-only" />
               </label>
-            </>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         {error && <div className="hs-error">{error}</div>}
 
@@ -182,7 +181,7 @@ export default function HistorySidebar({
           )}
         </div>
 
-        {showTools && (
+        {tools.includes("settings") && (
           <div className="hs-foot">
             <button type="button" className="btn-bare" onClick={() => onOpenSettings("appearance")}><Icon icon={Palette} size={18} />Look</button>
             <button type="button" className="btn-bare" onClick={() => onOpenSettings("usage")}><Icon icon={Activity} size={18} />Usage</button>

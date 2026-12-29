@@ -50,3 +50,26 @@
   .rp-find, .rp-add .bx-input, .rp-branch .bx-select { font-size: 16px; }
   .rp-gone { flex-direction: column; align-items: stretch; }
 }
+
+/* Step 2b: the card under an answer that asks for more files */
+.ra-card { max-width: 640px; margin: 10px 0 4px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--edge-strong); border-radius: var(--r-md); }
+.ra-title { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--text); }
+.ra-note { margin-top: 6px; font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; color: var(--text-soft); }
+.ra-quiet { font-size: 12.5px; line-height: 1.5; color: var(--text-soft); }
+.ra-error { color: var(--warn-ink); }
+.ra-list { max-height: 260px; margin: 10px 0 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid var(--edge); border-radius: var(--r-md); }
+.ra-list li + li { border-top: 1px solid var(--edge); }
+.ra-file { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; padding: 9px 12px; font-size: 12.5px; }
+.ra-file:has(input) { cursor: pointer; }
+.ra-file input { flex-shrink: 0; margin: 0; accent-color: var(--accent); }
+.ra-name { font-family: var(--mono); overflow-wrap: anywhere; color: var(--text); }
+.ra-folder { font-family: var(--mono); font-size: 11px; overflow-wrap: anywhere; color: var(--text-muted); }
+.ra-why { margin-left: auto; font-size: 11.5px; color: var(--text-muted); }
+.ra-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.ra-card .bx-flags { margin-top: 0; }
+.ra-card .bx-flags + .ra-title { margin-top: 12px; }
+@media (max-width: 720px) {
+  .ra-file { min-height: 44px; }
+  .ra-file input { width: 20px; height: 20px; }
+  .app-root .ra-card .bx-btn.bx-btn.bx-btn { min-height: 44px; }
+}

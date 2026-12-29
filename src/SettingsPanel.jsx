@@ -300,6 +300,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage",
               <div className="settings-placeholder">
                 IsahiriAI — built by Isahiri Enterprise.<br />
                 Powered by Groq and OpenRouter with automatic fallback.<br />
+                Mountain outlines from SRTM elevation data, courtesy of the U.S. Geological Survey.<br />
                 <span style={{ opacity: 0.7 }}>Build: {BUILD_ID}</span>
               </div>
             </div>

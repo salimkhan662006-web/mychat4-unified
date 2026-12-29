@@ -1029,6 +1029,7 @@ export default function App() {
         provider: providerTag(data),
         structure: data.structure || null,
         ...(data.trace ? { trace: data.trace } : {}), // IM-5a: the answer trace
+        ...(effectiveBoxId ? { askBox: effectiveBoxId } : {}), // Exodus 2b: look for waiting files that would help (fresh answers only)
         ...extra,
       });
       streamIntoMessage(msgId, data.reply);
@@ -1598,6 +1599,11 @@ export default function App() {
     onAccount: goTo(() => openSettings("account")),
   };
 
+  // "My chats" only offers what the menu on the same screen doesn't have already.
+  const historyTools = isMobile
+    ? kashir ? ["incognito", "import"] : ["incognito", "workforces", "import", "settings"]
+    : kashir ? ["import"] : [];
+
   return (
     <div className="app-root" data-page={page}>
       <Backdrop />
@@ -1803,7 +1809,7 @@ export default function App() {
         onVaultUnlock={() => vault.openDialog("unlock")}
         onVaultLock={handleVaultLock}
         onVaultErase={() => vault.openDialog("erase")}
-        showTools={isMobile || kashir}
+        tools={historyTools}
         onOpenSettings={(section) => { setHistoryOpen(false); openSettings(section); }}
         onOpenBoxes={() => { setHistoryOpen(false); openWorkforce(null); }}
         importFileRef={importFileRef}
