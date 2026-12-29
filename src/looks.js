@@ -3,7 +3,7 @@
 export const LOOKS = [
   { id: "redrosex", label: "RedroseX", desc: "The armour wall and red smoke. One column, nothing in the way.", ready: true },
   { id: "kashirax", label: "KashirAX", desc: "Dal Lake, the mountains above it and Pampore\u2019s saffron. A letter on the left, the valley beside it.", ready: true, light: true },
-  { id: "neoxa", label: "NeoXA", desc: "Dawn over tomorrow\u2019s city, for long work days.", ready: false },
+  { id: "neoxa", label: "NeoXA", desc: "Dawn over tomorrow\u2019s city, for long work days. Tabs, a record beside every answer, and Ctrl K to go anywhere.", ready: true },
   { id: "acentxe", label: "AcentXE", desc: "Every answer as numbered tiles, like an infographic.", ready: false },
 ];
 export const DEFAULT_LOOK = "redrosex";
@@ -12,7 +12,10 @@ export const isLightLook = () => !!LOOKS.find((l) => l.id === document.documentE
 // The value of a colour name from tokens.css, for what CSS can't reach: Pixi (the graph) and downloaded pictures.
 export const colorValue = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 // "var(--graph-node)" or "--graph-node" as 0xRRGGBB
-export const colorNumber = (name) => parseInt(colorValue(name.replace(/^var\(|\)$/g, "")).slice(1), 16);
+export const colorNumber = (name) => {
+  const hex = colorValue(name.replace(/^var\(|\)$/g, "")).slice(1);
+  return parseInt(hex.length === 3 ? hex.replace(/./g, "$&$&") : hex, 16); // the build writes #ffffff as #fff
+};
 
 // KashirAX: what you see outside. By the season = Pampore while the saffron is in flower, Dal Lake the rest of the year.
 export const SCENES = [

@@ -22,7 +22,7 @@ function formatChars(n) {
   return `${n} chars`;
 }
 
-export default function BoxFiles({ boxId, version = 0, onError, onChanged, onOpenFile }) {
+export default function BoxFiles({ boxId, version = 0, onError, onChanged, onAiOff, onOpenFile }) {
   const [files, setFiles] = useState([]);
   const [limits, setLimits] = useState(null);
   const [use, setUse] = useState({}); // IM-5b: file id -> how often your answers cite it
@@ -173,6 +173,7 @@ export default function BoxFiles({ boxId, version = 0, onError, onChanged, onOpe
       }))) return;
       const done = await setBoxFileAiOff(boxId, file.id, off);
       if (shownBoxRef.current === boxId) setFiles((all) => all.map((f) => (f.id === file.id ? { ...f, ai_off: done.ai_off } : f)));
+      onAiOff?.();
     } catch (err) {
       onError(err.message);
     } finally {

@@ -57,8 +57,8 @@ const SETTINGS_SECTIONS = [
   { id: "about", label: "About", icon: Info },
 ];
 
-// KashirAX: a letter with tabs, Look first
-const KASHIR_SECTIONS = [
+// KashirAX and NeoXA: a sheet with tabs, Look first
+const TAB_SECTIONS = [
   { ...SETTINGS_SECTIONS[2], label: "Look" },
   SETTINGS_SECTIONS[0],
   { ...SETTINGS_SECTIONS[1], label: "Limits" },
@@ -67,8 +67,8 @@ const KASHIR_SECTIONS = [
 ];
 
 export default function SettingsPanel({ open, onClose, initialSection = "usage", onSection }) {
-  const kashir = useLook() === "kashirax";
-  const sections = kashir ? KASHIR_SECTIONS : SETTINGS_SECTIONS;
+  const look = useLook();
+  const sections = look === "redrosex" ? SETTINGS_SECTIONS : TAB_SECTIONS;
   const [activeSection, setActiveSection] = useState(initialSection);
   const [usage, setUsage] = useState(null);
   const [usageLoading, setUsageLoading] = useState(false);
@@ -307,6 +307,14 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage",
           )}
         </div>
       </div>
+      {look === "neoxa" && activeSection === "appearance" && (
+        <aside className="nx-side nx-preview" onClick={(e) => e.stopPropagation()}>
+          <h2>Preview</h2>
+          <div className="msg-row user"><div className="msg-bubble">How do I start with Python?</div></div>
+          <div className="msg-row ai"><div className="msg-bubble">Install it from python.org, then write your first script.</div></div>
+          <p>Changes show at once and are kept on this device.</p>
+        </aside>
+      )}
 
       <PageStyle css={`
         .settings-overlay {

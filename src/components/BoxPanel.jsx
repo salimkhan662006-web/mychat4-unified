@@ -27,6 +27,7 @@ import {
 import { press } from "../press";
 import { useLook } from "../useLook";
 import PapierBox from "./PapierBox";
+import NeoAccess from "./NeoAccess";
 
 const PLAN_NAMES = { trial: "Trial", subscriber: "Subscriber" };
 const MAX_INSTRUCTIONS = 2000;
@@ -61,8 +62,12 @@ function Card({ title, sub, open, onToggle, children }) {
   );
 }
 
-export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat, onOpenFile, onBoxDeleted, openTo, onBackToChat, spotlight = null, onClearSpotlight, githubBack = null, onGithubBackDone }) {
-  const kashir = useLook() === "kashirax";
+export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat, onOpenFile, onBoxDeleted, openTo, onBackToChat, spotlight = null, onClearSpotlight, githubBack = null, onGithubBackDone, sideHost = null }) {
+  const look = useLook();
+  const kashir = look === "kashirax";
+  const neo = look === "neoxa"; // one part at a time, as tabs, with the access record in the column beside it
+  const sheet = kashir || neo; // these have their own menu, so no bar with Back and Close
+  const mark = (id) => (kashir ? <PapierBox id={id} /> : <span className="nx-mark" aria-hidden="true" />);
   const [boxes, setBoxes] = useState([]);
   const [plan, setPlan] = useState(null); // IM-5b: { plan, caps, used }; null until loaded (the server checks the cap anyway)
   const [loading, setLoading] = useState(false);
@@ -89,6 +94,8 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
   const [repo, setRepo] = useState(null); // Exodus: { ready, connected }; null = not offered by this server
   const [repoVersion, setRepoVersion] = useState(0); // bumps when files come or go through the GitHub card
 
+  const [tab, setTab] = useState("files"); // NeoXA: the part that is shown
+  const [accessVersion, setAccessVersion] = useState(0); // bumps when "Never send to AI" is changed
   const [cards, setCards] = useState({}); // which cards are open: { instructions, notes, files, lines }
   const [chatDraft, setChatDraft] = useState("");
   const [recent, setRecent] = useState([]); // chats that used this workforce
@@ -140,6 +147,7 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
     setWaiting(0);
     setRepo(null);
     setCards(githubBack?.boxId === id ? { github: true } : {});
+    setTab(githubBack?.boxId === id ? "github" : "files");
     setChatDraft("");
     setError("");
     setDetailLoading(true);
@@ -177,6 +185,8 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
     setError("");
     refreshList();
   }
+
+  const isOpen = (key) => (neo ? tab === key : !!cards[key]);
 
   function toggleCard(key) {
     setCards((c) => ({ ...c, [key]: !c[key] }));
@@ -333,9 +343,24 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
     </div>
   );
 
+  const recentChats = detail && (
+    <>
+      {recent.length === 0 && <div className="bx-muted">No chats yet. Ask something above.</div>}
+      {recent.map((c) => (
+        <div key={c.id} className="bx-row" {...press(() => onOpenChat(c.id, detail.box.id))}>
+          <span className="bx-row-icon"><Icon icon={MessageSquare} size={15} /></span>
+          <div className="bx-row-text">
+            <div className="bx-row-title">{c.title}</div>
+          </div>
+          <span className="bx-row-meta">{timeAgo(c.updated_at)}</span>
+        </div>
+      ))}
+    </>
+  );
+
   return (
     <section className="wf-page" aria-label="Workforce">
-      {!kashir && <div className="bx-header">
+      {!sheet && <div className="bx-header">
         {openBoxId && (
           <button type="button" className="btn-bare bx-icon-btn" onClick={backToList} title="All workforces">
             <Icon icon={ArrowLeft} size={14} />
@@ -357,9 +382,9 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
         <div className={`wf-inner ${openBoxId ? "wide" : ""}`}>
           {!openBoxId && (
             <>
-              {kashir && (
+              {sheet && (
                 <div className="kx-head">
-                  <h1>Your workforces</h1>
+                  <h1>{neo ? "Workforces" : "Your workforces"}</h1>
                   <span className="kx-soft">{boxes.length}{plan ? ` of ${plan.caps.boxes}` : ""}</span>
                 </div>
               )}
@@ -368,20 +393,20 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                 with one and the AI uses it. Incognito chats never use a workforce.
               </div>
 
-              {!kashir && createRow}
-              {!kashir && <div className="bx-counter">
+              {!sheet && createRow}
+              {!sheet && <div className="bx-counter">
                 {boxes.length}{plan ? ` / ${plan.caps.boxes}` : ""} workforces
                 {plan && PLAN_NAMES[plan.plan] ? ` · ${PLAN_NAMES[plan.plan]}` : ""}
               </div>}
 
               {loading && <div className="bx-muted">Loading workforces…</div>}
               {!loading && boxes.length === 0 && (
-                <div className="bx-muted">No workforces yet. Create one {kashir ? "below" : "above"}.</div>
+                <div className="bx-muted">No workforces yet. Create one {sheet ? "below" : "above"}.</div>
               )}
 
               {boxes.map((b) => (
                 <div key={b.id} className="bx-row" {...press(() => openBox(b.id))}>
-                  {kashir ? <PapierBox id={b.id} /> : <span className="bx-row-icon"><Icon icon={Package} size={16} /></span>}
+                  {sheet ? mark(b.id) : <span className="bx-row-icon"><Icon icon={Package} size={16} /></span>}
                   <div className="bx-row-text">
                     <div className="bx-row-title">{b.title}</div>
                     <div className="bx-row-meta">
@@ -392,7 +417,7 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                   {activeBoxId === b.id && <span className="bx-badge">In use</span>}
                 </div>
               ))}
-              {kashir && createRow}
+              {sheet && createRow}
             </>
           )}
 
@@ -402,14 +427,15 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
             <div className="wf-grid">
               {/* ---------- Left: chat input + recent chats ---------- */}
               <div className="wf-left">
-                {kashir && (
+                {sheet && (
                   <div className="kx-head">
-                    <PapierBox id={detail.box.id} />
+                    {neo && <button type="button" className="btn-bare bx-icon-btn" onClick={backToList} title="All workforces"><Icon icon={ArrowLeft} size={18} /></button>}
+                    {mark(detail.box.id)}
                     <div className="kx-head-text">
                       <h1>{detail.box.title}</h1>
                       <div className="kx-soft">{instrPreview}</div>
                     </div>
-                    <button type="button" className="bx-btn ghost" onClick={backToList}>All workforces</button>
+                    {kashir && <button type="button" className="bx-btn ghost" onClick={backToList}>All workforces</button>}
                   </div>
                 )}
                 <div className="wf-composer">
@@ -417,7 +443,7 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                     className="wf-composer-input"
                     rows={3}
                     maxLength={MAX_MESSAGE}
-                    placeholder={kashir ? `Ask ${detail.box.title} something` : "Ask in this workforce…"}
+                    placeholder={sheet ? `Ask ${detail.box.title} something` : "Ask in this workforce…"}
                     value={chatDraft}
                     onChange={(e) => setChatDraft(e.target.value)}
                     onKeyDown={(e) => {
@@ -440,25 +466,31 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                   </div>
                 </div>
 
-                <div className="bx-section-label">Recent chats in this workforce</div>
-                {recent.length === 0 && <div className="bx-muted">No chats yet. Ask something above.</div>}
-                {recent.map((c) => (
-                  <div key={c.id} className="bx-row" {...press(() => onOpenChat(c.id, detail.box.id))}>
-                    <span className="bx-row-icon"><Icon icon={MessageSquare} size={15} /></span>
-                    <div className="bx-row-text">
-                      <div className="bx-row-title">{c.title}</div>
-                    </div>
-                    <span className="bx-row-meta">{timeAgo(c.updated_at)}</span>
+                {!neo && <div className="bx-section-label">Recent chats in this workforce</div>}
+                {!neo && recentChats}
+                {neo && (
+                  <div className="nx-parts" role="group" aria-label="Parts of this workforce">
+                    {[
+                      ["files", "Files"],
+                      ["notes", `Notes, ${detail.notes.length}`],
+                      ["lines", waiting > 0 ? `Lines, ${waiting} waiting` : "Lines"],
+                      ["chats", `Chats, ${recent.length}`],
+                      ...(repo && (repo.ready || repo.connected) ? [["github", "GitHub"]] : []),
+                      ["instructions", "Instructions"],
+                    ].map(([id, word]) => (
+                      <button key={id} type="button" className={`btn-bare nx-part ${tab === id ? "on" : ""}`} aria-pressed={tab === id} onClick={() => setTab(id)}>{word}</button>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
 
               {/* ---------- Right: project cards ---------- */}
               <div className="wf-right">
+                {neo && tab === "chats" && <div className="wf-card open"><div className="wf-card-body">{recentChats}</div></div>}
                 <Card
                   title="Instructions"
                   sub={instrPreview}
-                  open={!!cards.instructions}
+                  open={isOpen("instructions")}
                   onToggle={() => toggleCard("instructions")}
                 >
                   <div className="bx-section-label" style={{ marginTop: 0 }}>Name</div>
@@ -491,7 +523,7 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                 <Card
                   title="Notes"
                   sub={`${detail.notes.length} / ${MAX_NOTES} short facts the AI should know`}
-                  open={!!cards.notes}
+                  open={isOpen("notes")}
                   onToggle={() => toggleCard("notes")}
                 >
                   <div className="bx-hint">No passwords, keys, or personal numbers.</div>
@@ -562,7 +594,7 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                   <Card
                     title="GitHub"
                     sub={repo.connected ? `${repo.connected.full_name} · ${repo.connected.branch}` : "Connect a repository. You approve what the AI sees"}
-                    open={!!cards.github}
+                    open={isOpen("github")}
                     onToggle={() => toggleCard("github")}
                   >
                     <BoxRepo
@@ -581,10 +613,10 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                 <Card
                   title="Files"
                   sub="Text, code and PDFs the AI can search"
-                  open={!!cards.files}
+                  open={isOpen("files")}
                   onToggle={() => toggleCard("files")}
                 >
-                  <BoxFiles boxId={detail.box.id} version={repoVersion} onError={setError} onOpenFile={onOpenFile} onChanged={() => setFilesVersion((v) => v + 1)} />
+                  <BoxFiles boxId={detail.box.id} version={repoVersion} onError={setError} onOpenFile={onOpenFile} onChanged={() => setFilesVersion((v) => v + 1)} onAiOff={() => setAccessVersion((v) => v + 1)} />
                 </Card>
 
                 <Card
@@ -594,14 +626,14 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                       ? `${waiting} group proposal${waiting === 1 ? "" : "s"} waiting for your approval`
                       : "Connect files, and group them by name or by hand"
                   }
-                  open={!!cards.lines}
+                  open={isOpen("lines")}
                   onToggle={() => toggleCard("lines")}
                 >
                   <BoxLines
                     boxId={detail.box.id}
                     version={filesVersion}
                     onError={setError}
-                    onOpenGraph={() => setGraphOpen(true)}
+                    onOpenGraph={sideHost ? undefined : () => setGraphOpen(true)}
                     onProposalsChange={setWaiting}
                     followAi={!!detail.box.follow_ai_lines}
                     onFollowAiChange={async (on) => {
@@ -611,10 +643,13 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                   />
                 </Card>
 
-                <div className="bx-danger-zone">
+                {(!neo || tab === "instructions") && <div className="bx-danger-zone">
                   <button className="bx-btn danger" onClick={handleDeleteBox}>Delete this workforce</button>
-                </div>
+                </div>}
               </div>
+              {neo && sideHost && (
+                <NeoAccess host={sideHost} boxId={detail.box.id} version={`${filesVersion}-${accessVersion}`} notes={detail.notes.length} maxNotes={MAX_NOTES} onOpenMap={() => setGraphOpen(true)} />
+              )}
             </div>
           )}
         </div>
