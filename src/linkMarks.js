@@ -49,3 +49,10 @@ export function addressParts(url) {
 export function linkKey(url) {
   return url.replace(/^https?:\/\/(?:www\.)?/i, "").replace(/\/+$/, "").toLowerCase();
 }
+
+/** "2 open, 1 not found": the count in the head of the links box. */
+export function linkCount(results) {
+  const n = { good: 0, care: 0, bad: 0, none: 0 };
+  for (const r of results) n[linkMark(r).tone] += 1;
+  return [n.good && `${n.good} open`, n.bad && `${n.bad} not found`, n.care && `${n.care} moved`, n.none && `${n.none} unclear`].filter(Boolean).join(", ");
+}

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Link2 } from "lucide-react";
 import Icon from "./Icon";
 import { checkLinks } from "../api";
-import { MAX_AT_ONCE, addressParts, isDead, linkKey, linkMark } from "../linkMarks";
+import { MAX_AT_ONCE, addressParts, isDead, linkCount, linkKey, linkMark } from "../linkMarks";
 
 const SHOWN = 4; // more links than this start folded
 
@@ -60,7 +60,8 @@ export default function LinkBox({ links, given, hasFiles, results, onResults }) 
     <section className="link-box" aria-label="Links in this answer">
       <div className="link-head">
         <Icon icon={Link2} size={14} />
-        {links.length === 1 ? "1 link in this answer" : `${links.length} links in this answer`}
+        <span>{links.length === 1 ? "1 link" : `${links.length} links`} {some && !left.length ? "checked" : "in this answer"}</span>
+        {some && <span className="link-count">{linkCount(links.filter((u) => results.has(u)).map((u) => results.get(u)))}</span>}
       </div>
       {fromAI > 0 && (
         <div className="check-hint">

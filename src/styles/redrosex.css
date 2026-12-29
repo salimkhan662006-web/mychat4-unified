@@ -1,0 +1,95 @@
+/* RedroseX: the layout. A curved menu with words, one column of solid cards, and a message box with named tools.
+   Imported LAST. Its colours are in tokens.css. */
+
+/* ---------- The menu ---------- */
+[data-look="redrosex"] .history-rail { width: 104px; padding: 18px 0 14px; overflow-y: auto; overflow-x: clip; scrollbar-width: none; }
+[data-look="redrosex"] .history-curve {
+  position: fixed; left: -180px; width: 284px; height: 100%; background: var(--panel); border-color: var(--line);
+  box-shadow: 20px 0 60px rgb(var(--shade-rgb) / 0.6);
+}
+[data-look="redrosex"] .history-logo { width: 42px; height: 42px; font-size: 16px; flex-shrink: 0; margin-bottom: 14px; background: var(--accent); color: var(--on-accent); box-shadow: none; }
+[data-look="redrosex"] .history-items, [data-look="redrosex"] .history-rail-bottom { gap: 4px; padding: 0; }
+.rail-item {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  width: 92px; min-height: 58px; border-radius: 10px; font-size: 12px; color: var(--text-muted); cursor: pointer;
+}
+.rail-item:hover, .rail-item[aria-current] { color: var(--text); }
+.rail-item:focus-visible, .rail-item:has(:focus-visible) { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
+[data-look="redrosex"] .history-dot { width: 36px; height: 36px; background: var(--raised); border-color: var(--line); color: inherit; }
+[data-look="redrosex"] .rail-item:hover .history-dot { transform: none; box-shadow: none; border-color: rgb(var(--accent-rgb) / 0.6); }
+[data-look="redrosex"] .history-dot.active { background: var(--selected); border-color: var(--accent); box-shadow: none; }
+/* a low window: the words go, the icons (with their hint) stay */
+@media (max-height: 690px) {
+  .rail-item { min-height: 42px; }
+  .rail-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* ---------- One column ---------- */
+[data-look="redrosex"] .main:not(.wf-open) { max-width: 864px; }
+[data-look="redrosex"] .top-bar { padding: 20px 32px 10px; }
+[data-look="redrosex"] .brand-mark span { color: var(--accent); text-shadow: none; }
+[data-look="redrosex"] .messages { padding: 12px 32px; }
+[data-look="redrosex"] .msg-avatar { display: none; }
+[data-look="redrosex"] .msg-row.ai .ai-response-stack, [data-look="redrosex"] .msg-row.ai .search-card,
+[data-look="redrosex"] .msg-row.ai .gen-card, [data-look="redrosex"] .msg-row.ai .doc-inline-card { flex: 1; max-width: 100%; min-width: 0; }
+[data-look="redrosex"] .msg-row.user .ai-response-stack { max-width: 82%; }
+[data-look="redrosex"] .msg-row.ai .msg-bubble, [data-look="redrosex"] .link-box, [data-look="redrosex"] .search-card,
+[data-look="redrosex"] .gen-card, [data-look="redrosex"] .doc-inline-card {
+  background: var(--glass-ai); border: 1px solid var(--line); border-radius: 4px 14px 14px 14px;
+}
+[data-look="redrosex"] .msg-row.user .msg-bubble { background: var(--selected); border-color: #6d1c23; border-radius: 14px 14px 4px 14px; color: var(--text); }
+[data-look="redrosex"] .link-box { padding: 14px 18px; }
+[data-look="redrosex"] .typing-bubble { flex: none; }
+[data-look="redrosex"] .msg-actions, [data-look="redrosex"] .starter-wrap, [data-look="redrosex"] .sg-wrap { margin-left: 0; }
+
+/* which model wrote it: a sentence, not a code */
+.provider-tag { margin-top: 12px; font-size: 13px; line-height: 1.5; opacity: 1; color: var(--text-muted); }
+.app-root .provider-tag { font-family: inherit; letter-spacing: 0; }
+.provider-tag b { font-weight: 600; color: var(--text); }
+.link-head { font-size: 14px; }
+.link-count { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--text-muted); }
+
+/* ---------- The message box ---------- */
+.input-zone { container-type: inline-size; }
+.app-root .input-shell.wide { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 4px; padding: 10px; border-color: var(--line); border-radius: 14px; background: var(--card-solid, var(--glass-ai)); }
+.input-shell.wide .chat-input { order: 0; flex: none; width: 100%; padding: 8px 8px 10px; font-size: 15px; line-height: 1.5; }
+.input-shell.wide .cv-target-row { order: 0; flex: none; padding: 0 6px; }
+.tool-row { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.tool-gap { flex: 1; }
+.tool-btn, .input-shell.wide .md-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 8px;
+  font-size: 13px; color: var(--text); white-space: nowrap; border: 1px solid transparent;
+}
+.app-root .input-shell.wide .md-chip { background: transparent; }
+.tool-btn:hover, .app-root .input-shell.wide .md-chip:hover { background: var(--raised); color: var(--text); }
+.tool-btn.on { background: var(--selected); border-color: rgb(var(--accent-rgb) / 0.6); }
+.input-shell.wide .md-wrap { margin: 0; flex-wrap: nowrap; }
+.input-shell.wide .md-menu { left: auto; right: 0; }
+.tools-menu { width: 270px; }
+.tools-menu .tools-item { width: 100%; text-align: left; }
+[data-look="redrosex"] .send-btn { width: 44px; height: 44px; background: var(--accent); color: var(--on-accent); }
+/* a narrow box (beside an open canvas): icons only, their names stay for screen readers and on hover */
+@container (max-width: 640px) {
+  .tool-btn { padding: 0 13px; }
+  .tool-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* ---------- Panels ---------- */
+[data-look="redrosex"] .history-sidebar, [data-look="redrosex"] .settings-panel, [data-look="redrosex"] .preview-modal,
+[data-look="redrosex"] .eincm-dialog, [data-look="redrosex"] .vault-dialog, [data-look="redrosex"] .auth-card { border-color: var(--line); }
+
+/* ---------- Phone ---------- */
+@media (max-width: 720px) {
+  [data-look="redrosex"] .mobile-top { padding: 0; }
+  [data-look="redrosex"] .mt-row {
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 8px 8px; background: var(--panel);
+    border-bottom: 1px solid var(--line); border-radius: 0 0 28px 28px;
+  }
+  [data-look="redrosex"] .mt-btn { width: 44px; height: 44px; border: 0; background: none; color: var(--text); }
+  .mt-pills { padding: 8px 12px 0; }
+  [data-look="redrosex"] .messages { padding: 14px 12px; }
+  [data-look="redrosex"] .link-box { padding: 12px 14px; }
+  [data-look="redrosex"] .input-shell { border-color: var(--line); border-radius: 14px; padding: 8px; }
+  [data-look="redrosex"] .tools-wrap .attach-btn { width: 44px; height: 44px; border: 0; }
+  .input-zone .chat-input { min-height: 44px; padding: 10px 0; }
+}

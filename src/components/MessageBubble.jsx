@@ -19,6 +19,7 @@ import Icon from "./Icon";
 import AnswerTrace from "./AnswerTrace";
 import CanvasCard from "./CanvasCard";
 import LinkBox from "./LinkBox";
+import WroteIt from "./WroteIt";
 import { citeMap } from "../answerTrace";
 import { linksIn } from "../inlineText";
 
@@ -72,7 +73,7 @@ function Pictures({ message }) {
 
 const NOT_CHECKED = new Map();
 
-export default function MessageBubble({ message, isStreaming, displayed, onShowInGraph, givenLinks, hasFiles }) {
+export default function MessageBubble({ message, isStreaming, displayed, onShowInGraph, givenLinks, hasFiles, models }) {
   const m = message;
   const shownText = isStreaming ? displayed : m.content;
   const cursor = isStreaming ? <span className="stream-cursor"></span> : null;
@@ -103,11 +104,13 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
             </>
           )}
           {m.canvas && !isStreaming && <CanvasCard card={m.canvas} />}
-          {m.provider && !isStreaming && (
-            <div className="provider-tag">
-              {m.provider}
-              {m.regenerated && <span className="msg-regen-tag"> · regenerated</span>}
-            </div>
+          {!isStreaming && (
+            <WroteIt
+              provider={m.provider}
+              models={models}
+              did={m.canvas ? "worked on this canvas." : `answered${m.trace ? " with parts of your workforce" : ""}. The web was not searched.`}
+              regenerated={m.regenerated}
+            />
           )}
         </div>
         {/* UP-1b: when the AI attached a visual, you choose: A (the answer) or B (the answer plus the visual).

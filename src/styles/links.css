@@ -1,19 +1,19 @@
 /* The box under a chat answer that lists its links. The marks, hints and the button are those of "Check this answer" (search.css). */
-.link-box { padding: 12px 16px 14px; border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,46,46,0.14); min-width: 0; }
+.link-box { padding: 12px 16px 14px; border-radius: 14px; background: rgb(var(--tint-rgb) / 0.03); border: 1px solid rgb(var(--accent-rgb) / 0.14); min-width: 0; }
 
-.link-head { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: #EDE2DE; }
+.link-head { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--text); }
 
 .link-rows { list-style: none; margin: 8px 0 12px; padding: 0; }
 
-.link-row { padding: 9px 0; border-top: 1px solid rgba(255,46,46,0.12); min-width: 0; }
+.link-row { padding: 9px 0; border-top: 1px solid rgb(var(--accent-rgb) / 0.12); min-width: 0; }
 
 .link-line { display: flex; align-items: center; justify-content: space-between; gap: 6px 14px; }
 
-.link-address { min-width: 0; font-size: 13px; line-height: 1.5; color: #D9C6C1; text-decoration: none; overflow-wrap: anywhere; }
-.link-address b { color: #FFF3F1; font-weight: 600; }
+.link-address { min-width: 0; font-size: 13px; line-height: 1.5; color: var(--text-soft); text-decoration: none; overflow-wrap: anywhere; }
+.link-address b { color: var(--text-strong); font-weight: 600; }
 .link-address:hover { text-decoration: underline; text-underline-offset: 2px; }
 
-.link-address.dead, .md-link.dead { text-decoration: line-through; color: #C79A95; }
+.link-address.dead, .md-link.dead { text-decoration: line-through; color: var(--accent-ink-dim); }
 .link-address.dead b { color: inherit; }
 
 .link-mark { cursor: default; min-height: 28px; flex-shrink: 0; white-space: nowrap; }
@@ -21,10 +21,10 @@
 
 .link-row .check-hint { margin-top: 3px; }
 
-.link-front, .link-more { display: inline-flex; align-items: center; min-height: 32px; font: inherit; font-size: 12.5px; color: #FFB3B0; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.link-front, .link-more { display: inline-flex; align-items: center; min-height: 32px; font: inherit; font-size: 12.5px; color: var(--accent-ink); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .link-more { display: flex; margin-bottom: 8px; }
 
-.link-address:focus-visible, .link-front:focus-visible, .link-more:focus-visible { outline: 2px solid #FFB3B0; outline-offset: 2px; border-radius: 4px; }
+.link-address:focus-visible, .link-front:focus-visible, .link-more:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; border-radius: 4px; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

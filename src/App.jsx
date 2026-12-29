@@ -1610,23 +1610,15 @@ export default function App() {
           />
           {isMobile ? (
             <MobileTopBar
-              user={user}
               isIncognito={isIncognito}
-              onToggleIncognito={() => (isIncognito ? setEincmDialogOpen(true) : startIncognitoChat())}
+              onEndIncognito={() => setEincmDialogOpen(true)}
               onOpenHistory={() => setHistoryOpen(true)}
-              onOpenSettings={openSettings}
+              onNewChat={startNewChat}
               boxAttached={!!effectiveBoxId}
               onDetachBox={() => handleAttachBox(null)}
               onOpenBox={() => openWorkforce(effectiveBoxId)}
               activeDoc={activeDoc}
               onClearDoc={clearActiveDoc}
-              models={models}
-              frontierInfo={frontierInfo}
-              selectedModel={selectedModel}
-              onSelectModel={handleSelectModel}
-              modelDisabled={loading || searching || generating}
-              selectedThinking={selectedThinking}
-              onSelectThinking={setSelectedThinking}
             />
           ) : (
             <TopBar
@@ -1666,6 +1658,7 @@ export default function App() {
           >
           <MessageList
             hero={isMobile}
+            models={models}
             messages={messages}
             streamingMsgId={streamingMsgId}
             displayed={displayed}
@@ -1783,6 +1776,7 @@ export default function App() {
         onVaultLock={handleVaultLock}
         onVaultErase={() => vault.openDialog("erase")}
         showTools={isMobile}
+        onOpenSettings={(section) => { setHistoryOpen(false); openSettings(section); }}
         onOpenBoxes={() => { setHistoryOpen(false); openWorkforce(null); }}
         importFileRef={importFileRef}
         onImportFile={handleImportFile}

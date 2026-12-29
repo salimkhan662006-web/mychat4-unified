@@ -6,5 +6,5 @@
 .history-dot.active .ui-icon,
 .attach-btn.active-mode .ui-icon,
 .chip:hover .ui-icon {
-  filter: drop-shadow(0 0 calc(var(--glow-intensity, 0.5) * 8px) rgba(255,46,46,0.85));
+  filter: drop-shadow(0 0 calc(var(--glow-intensity, 0.5) * 8px) rgb(var(--accent-rgb) / 0.85));
 }

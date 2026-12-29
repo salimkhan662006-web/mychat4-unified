@@ -10,13 +10,13 @@
 
 /* One focus ring for everything reached with the keyboard. Screens with their own ring keep it. */
 :where(button, a, select, summary, [role="button"], [role="switch"], [tabindex="0"], input[type="range"]):focus-visible {
-  outline: 2px solid #FFB3B0; outline-offset: 2px;
+  outline: 2px solid var(--accent-ink); outline-offset: 2px;
 }
 
 .app-root {
-  background: #000000;
-  font-family: 'Inter', sans-serif;
-  color: #E8E0DC;
+  background: var(--ground);
+  font-family: var(--font-ui);
+  color: var(--text);
   height: 100vh;
   overflow: hidden;
   position: relative;
@@ -30,7 +30,7 @@
   pointer-events: none;
 }
 
-.smoke-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #000; }
+.smoke-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: var(--ground); }
 
 .smoke-blob {
   position: absolute;
@@ -44,7 +44,7 @@
 .smoke-1 {
   width: calc(500px * (0.7 + var(--smoke-intensity, 0.35) * 0.6));
   height: calc(500px * (0.7 + var(--smoke-intensity, 0.35) * 0.6));
-  background: radial-gradient(circle, #FF2E2E 0%, #8B1A1A 60%, transparent 75%);
+  background: radial-gradient(circle, var(--accent) 0%, var(--accent-deep) 60%, transparent 75%);
   top: -10%; left: -5%;
   animation: drift1 22s ease-in-out infinite;
 }
@@ -52,7 +52,7 @@
 .smoke-2 {
   width: calc(600px * (0.7 + var(--smoke-intensity, 0.35) * 0.6));
   height: calc(600px * (0.7 + var(--smoke-intensity, 0.35) * 0.6));
-  background: radial-gradient(circle, #FF4444 0%, #6B0F0F 55%, transparent 75%);
+  background: radial-gradient(circle, var(--accent) 0%, #6B0F0F 55%, transparent 75%);
   bottom: -15%; right: -10%;
   animation: drift2 28s ease-in-out infinite;
 }
@@ -60,7 +60,7 @@
 .smoke-3 {
   width: calc(380px * (0.7 + var(--smoke-intensity, 0.35) * 0.6));
   height: calc(380px * (0.7 + var(--smoke-intensity, 0.35) * 0.6));
-  background: radial-gradient(circle, #FF6B6B 0%, #7A1515 60%, transparent 75%);
+  background: radial-gradient(circle, var(--accent-soft) 0%, #7A1515 60%, transparent 75%);
   top: 40%; left: 50%;
   animation: drift3 18s ease-in-out infinite;
   opacity: calc(var(--smoke-intensity, 0.35) * 0.63);
@@ -95,12 +95,12 @@
 /* Shown by ErrorScreen.jsx when a screen fails to draw */
 .crash {
   min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px;
-  background: #000; color: #E8E0DC; font-family: 'Inter', sans-serif;
+  background: var(--ground); color: var(--text); font-family: var(--font-ui);
 }
-.crash-card { max-width: 420px; padding: 28px; background: #0a0506; border: 1px solid rgba(255, 46, 46, 0.34); border-radius: 14px; }
-.crash-title { font-family: 'Space Grotesk', sans-serif; font-size: 20px; margin-bottom: 10px; }
-.crash-text { font-size: 14px; line-height: 1.6; color: #C9B8B4; margin-bottom: 20px; }
+.crash-card { max-width: 420px; padding: 28px; background: var(--panel); border: 1px solid rgb(var(--accent-rgb) / 0.34); border-radius: 14px; }
+.crash-title { font-family: var(--font-display); font-size: 20px; margin-bottom: 10px; }
+.crash-text { font-size: 14px; line-height: 1.6; color: var(--text-soft); margin-bottom: 20px; }
 .crash-btn {
   min-height: 44px; padding: 0 20px; border: 0; border-radius: 8px; cursor: pointer;
-  background: #FF4A45; color: #0a0202; font: 600 14px 'Inter', sans-serif;
+  background: var(--accent); color: var(--on-accent); font: 600 14px var(--font-ui);
 }

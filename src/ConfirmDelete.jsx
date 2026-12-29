@@ -60,24 +60,24 @@ export default function ConfirmDelete() {
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         .cd-root {
-          background: #000; min-height: 100vh; display: flex;
+          background: var(--ground); min-height: 100vh; display: flex;
           align-items: center; justify-content: center;
-          font-family: 'Inter', sans-serif; color: #E8E0DC;
+          font-family: var(--font-ui); color: var(--text);
         }
 
         .cd-card {
           width: 360px; max-width: 90vw; text-align: center;
-          background: rgba(10,5,5,0.9); border: 1px solid rgba(255,46,46,0.2);
+          background: rgb(var(--card-rgb) / 0.9); border: 1px solid rgb(var(--accent-rgb) / 0.2);
           border-radius: 20px; padding: 40px 32px;
-          box-shadow: 0 0 60px rgba(255,46,46,0.12);
+          box-shadow: 0 0 60px rgb(var(--accent-rgb) / 0.12);
         }
 
         .cd-logo {
           width: 48px; height: 48px; border-radius: 50%; margin: 0 auto 20px;
-          background: radial-gradient(circle at 30% 30%, #FF4444, #8B1A1A 70%);
+          background: radial-gradient(circle at 30% 30%, var(--accent), var(--accent-deep) 70%);
           display: flex; align-items: center; justify-content: center;
-          font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px;
-          color: #0a0202;
+          font-family: var(--font-display); font-weight: 700; font-size: 17px;
+          color: var(--on-accent);
         }
 
         .cd-icon {
@@ -85,15 +85,15 @@ export default function ConfirmDelete() {
           display: flex; align-items: center; justify-content: center; font-size: 20px;
         }
 
-        .cd-icon.success { background: rgba(74,222,128,0.15); color: #6BC98A; }
-        .cd-icon.error { background: rgba(255,46,46,0.15); color: #FF6B6B; }
+        .cd-icon.success { background: rgb(var(--good-rgb) / 0.15); color: var(--good); }
+        .cd-icon.error { background: rgb(var(--accent-rgb) / 0.15); color: var(--accent-soft); }
 
         .cd-title {
-          font-family: 'Space Grotesk', sans-serif; font-weight: 600;
-          font-size: 17px; margin-bottom: 8px; color: #F2E8E5;
+          font-family: var(--font-display); font-weight: 600;
+          font-size: 17px; margin-bottom: 8px; color: var(--text-strong);
         }
 
-        .cd-desc { font-size: 13px; color: #B09E99; line-height: 1.6; }
+        .cd-desc { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
       `} />
     </div>
   );

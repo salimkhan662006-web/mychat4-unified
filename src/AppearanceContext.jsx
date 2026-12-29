@@ -1,9 +1,10 @@
 import { createContext, useContext, useState, useEffect } from "react";
-import { PRESETS } from "./appearancePresets";
+import { ATMOSPHERES, DEFAULT_LOOK, lookOf } from "./looks";
 
 const AppearanceContext = createContext(null);
 
 const DEFAULTS = {
+  look: DEFAULT_LOOK,        // which aesthetic, see looks.js
   smokeIntensity: 0.35,      // 0 (off) to 1 (dramatic) — maps to blob opacity/scale
   fontSize: "medium",        // "small" | "medium" | "large"
   messageSpacing: "comfortable", // "compact" | "comfortable"
@@ -42,6 +43,7 @@ export function AppearanceProvider({ children }) {
   // gymnastics needed.
   useEffect(() => {
     const root = document.documentElement;
+    root.dataset.look = lookOf(settings.look);
 
     root.style.setProperty("--smoke-intensity", settings.smokeIntensity);
     root.style.setProperty("--glow-intensity", settings.glowIntensity);
@@ -49,10 +51,10 @@ export function AppearanceProvider({ children }) {
     root.style.setProperty("--wall-opacity", clamp(settings.wallOpacity, 0, 1, DEFAULTS.wallOpacity));
     // UX step 1: text always sits on a nearly solid card. The slider (0.4 to 1) now moves between 88% and 100%.
     const solidity = clamp(settings.panelSolidity, 0.4, 1, DEFAULTS.panelSolidity);
-    root.style.setProperty("--glass-ai", `rgba(12, 5, 6, ${(0.88 + ((solidity - 0.4) / 0.6) * 0.12).toFixed(3)})`);
+    root.style.setProperty("--glass-ai", `rgb(var(--card-rgb) / ${(0.88 + ((solidity - 0.4) / 0.6) * 0.12).toFixed(3)})`);
     root.dataset.reading = settings.readingWidth === "narrow" ? "narrow" : "wide";
 
-    const fontSizeMap = { small: "13px", medium: "14px", large: "15.5px" };
+    const fontSizeMap = { small: "14px", medium: "15px", large: "16.5px" };
     root.style.setProperty("--chat-font-size", fontSizeMap[settings.fontSize]);
 
     const spacingMap = { compact: "12px", comfortable: "20px" };
@@ -67,16 +69,16 @@ export function AppearanceProvider({ children }) {
   }
 
   function resetToDefaults() {
-    setSettings(DEFAULTS);
+    setSettings((prev) => ({ ...DEFAULTS, look: prev.look }));
   }
 
-  function applyPreset(id) {
-    const p = PRESETS.find((x) => x.id === id);
-    if (p) setSettings((prev) => ({ ...prev, ...p.values }));
+  function applyAtmosphere(id) {
+    const a = ATMOSPHERES.find((x) => x.id === id);
+    if (a) setSettings((prev) => ({ ...prev, ...a.values }));
   }
 
   return (
-    <AppearanceContext.Provider value={{ settings, updateSetting, resetToDefaults, applyPreset }}>
+    <AppearanceContext.Provider value={{ settings, updateSetting, resetToDefaults, applyAtmosphere }}>
       {children}
     </AppearanceContext.Provider>
   );

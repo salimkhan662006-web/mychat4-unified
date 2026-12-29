@@ -1,0 +1,49 @@
+/* Every colour and font of the app, by its job. The other stylesheets only use these names.
+   An aesthetic (AppearanceContext sets data-look on <html>) fills them in; see looks.js for the list.
+   The -rgb ones are used with a strength: rgb(var(--accent-rgb) / 0.2). */
+
+:root, [data-look="redrosex"] {
+  /* Fonts */
+  --font-ui: 'Inter', sans-serif;
+  --font-display: 'Space Grotesk', sans-serif;
+
+  /* Surfaces, from the back to the front */
+  --ground: #050304;
+  --panel: #0d0708;
+  --raised: #1b0f10;
+  --raised-2: #2a1416;
+  --selected: #4a1016;
+  --card-rgb: 18 10 11;
+  --line: #3a1d1f;
+
+  /* Text. Muted is the faintest one and still has a contrast of 4.5 or more on every surface above. */
+  --white: #FFFFFF;
+  --text-strong: #FBF1EE;
+  --text: #F5ECE9;
+  --text-soft: #DCCAC6;
+  --text-muted: #B9A5A0;
+
+  /* The accent: as a fill, as text on dark, and as a tint */
+  --accent: #FF4A44;
+  --accent-soft: #FF6B6B;
+  --accent-mid: #DB3530;
+  --accent-deep: #8B1A1A;
+  --on-accent: #160303;
+  --accent-ink: #FFA29D;
+  --accent-ink-strong: #FFD3CF;
+  --accent-ink-dim: #E0A8A3;
+  --accent-rgb: 255 46 46;
+  --deep-rgb: 139 26 26;
+
+  /* Highlights and shadows */
+  --tint-rgb: 255 255 255;
+  --shade-rgb: 0 0 0;
+
+  /* Good and careful */
+  --good: #7FD8A0;
+  --good-ink: #A9E6BF;
+  --good-rgb: 74 222 128;
+  --warn: #FFC95C;
+  --warn-ink: #F0CF8F;
+  --warn-rgb: 231 194 125;
+}

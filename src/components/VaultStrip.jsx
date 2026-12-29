@@ -45,17 +45,17 @@ export default function VaultStrip({ status, onSetup, onUnlock, onLock, onErase 
         .vs-strip {
           display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
           margin: 4px 0 8px; padding: 9px 10px; border-radius: 10px;
-          background: rgba(139,26,26,0.1); border: 1px solid rgba(255,46,46,0.18);
+          background: rgb(var(--deep-rgb) / 0.1); border: 1px solid rgb(var(--accent-rgb) / 0.18);
         }
-        .vs-text { flex: 1 1 100%; font-size: 11px; color: #C9938D; line-height: 1.4; }
+        .vs-text { flex: 1 1 100%; font-size: 11px; color: var(--accent-ink-dim); line-height: 1.4; }
         .vs-btn {
           font-size: 11px; padding: 4px 10px; border-radius: 8px; cursor: pointer;
-          color: #E0A8A3; border: 1px solid rgba(255,46,46,0.25);
-          background: rgba(255,255,255,0.03);
+          color: var(--accent-ink-dim); border: 1px solid rgb(var(--accent-rgb) / 0.25);
+          background: rgb(var(--tint-rgb) / 0.03);
         }
-        .vs-btn:hover { background: rgba(255,46,46,0.12); }
+        .vs-btn:hover { background: rgb(var(--accent-rgb) / 0.12); }
         .vs-btn.primary {
-          background: linear-gradient(135deg, #FF2E2E, #8B1A1A); color: #0a0202;
+          background: var(--accent); color: var(--on-accent);
           border: none; font-weight: 600;
         }
       `} />
