@@ -39,6 +39,7 @@ import ChatInput from "./components/ChatInput";
 import PreviewModal from "./components/PreviewModal";
 import EincmDialog from "./components/EincmDialog";
 import BoxPanel from "./components/BoxPanel";
+import { takeGithubReturn } from "./githubReturn";
 import VaultDialog from "./components/VaultDialog";
 import ConfirmHost from "./components/ConfirmDialog";
 import { useVault } from "./useVault";
@@ -118,6 +119,7 @@ export default function App() {
   const [boxPanelOpen, setBoxPanelOpen] = useState(false);
   const [pendingText, setPendingText] = useState(null); // first message typed on the Workforce page
   const [boxPanelTarget, setBoxPanelTarget] = useState(null); // workforce to open straight away (from the pill)
+  const [githubBack, setGithubBack] = useState(null); // Exodus: { boxId, code, state, chosen, error } right after GitHub sent the person back
   const [boxSpotlight, setBoxSpotlight] = useState(null); // IM-5a: what "Show in graph" lights up
   const [activeBoxId, setActiveBoxId] = useState(null); // box attached to the current chat
   // Model picker (SU-2). "auto" = the normal free chain. frontierInfo = { trial_total, trial_left }.
@@ -239,6 +241,19 @@ export default function App() {
     setActiveBoxId(null);
     setBoxPanelOpen(false);
     setSuggestions({});
+  }, [user?.id]);
+
+  // Exodus step 2: back from GitHub. This stands after the effect above, which closes the Workforce page on login.
+  useEffect(() => {
+    if (!user?.id) return;
+    const back = takeGithubReturn();
+    if (!back) return;
+    if (!back.boxId) {
+      setErrorMsg("You are back from GitHub. Open your workforce and press Connect GitHub there once more.");
+      return;
+    }
+    setGithubBack(back);
+    openWorkforce(back.boxId);
   }, [user?.id]);
 
   function pushMessage(msg) {
@@ -1590,6 +1605,8 @@ export default function App() {
             onClearSpotlight={() => setBoxSpotlight(null)}
             onBackToChat={() => setBoxPanelOpen(false)}
             onBoxDeleted={handleBoxDeleted}
+            githubBack={githubBack}
+            onGithubBackDone={() => setGithubBack(null)}
           />
           {isMobile ? (
             <MobileTopBar

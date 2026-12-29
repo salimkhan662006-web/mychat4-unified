@@ -1,3 +1,4 @@
+import "./githubReturn"; // first: takes GitHub's code out of the address (Exodus)
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";

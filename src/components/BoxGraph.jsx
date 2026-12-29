@@ -23,6 +23,7 @@ import RoutesPanel from "./RoutesPanel";
 import { routeLight } from "../routeKinds";
 import { layoutHullLabels } from "./hullLabels";
 import { press } from "../press";
+import { baseName } from "../repoPick";
 
 // ---- Look and feel: change values here only ----
 const THEME = {
@@ -64,7 +65,11 @@ const THEME = {
 const MAX_LABEL = 26;
 const MAX_DASHES = 400;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const shortName = (s) => (s.length > MAX_LABEL ? s.slice(0, MAX_LABEL - 1) + "…" : s);
+// Files from a repository carry their folders in their name; the graph shows the last part, the card the whole name.
+const shortName = (s) => {
+  const name = baseName(s);
+  return name.length > MAX_LABEL ? name.slice(0, MAX_LABEL - 1) + "…" : name;
+};
 
 function distToSegment(px, py, ax, ay, bx, by) {
   const dx = bx - ax;

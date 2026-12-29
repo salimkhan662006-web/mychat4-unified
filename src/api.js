@@ -529,6 +529,18 @@ export async function uploadBoxFile(boxId, file, { scan = true, aiOff = false, h
   return row;
 }
 
+// Exodus step 2: a GitHub repository in a workforce, reading only.
+export const getBoxRepo = (boxId) => boxRequest("GET", `/boxes/${boxId}/repo`, null, "Could not load the GitHub connection");
+export const startGithub = (boxId) => boxRequest("POST", `/boxes/${boxId}/repo/start`, null, "Could not open GitHub");
+export const finishGithub = (code, state) => boxRequest("POST", "/exodus/finish", { code, state }, "GitHub is not connected yet");
+export const connectRepo = (boxId, ticket) => boxRequest("POST", `/boxes/${boxId}/repo`, { ticket }, "Could not connect the repository");
+export const changeRepo = (boxId, change) => boxRequest("PATCH", `/boxes/${boxId}/repo`, change, "Could not change the connection");
+export const disconnectRepo = (boxId) => boxRequest("DELETE", `/boxes/${boxId}/repo`, null, "Could not disconnect");
+export const listRepoBranches = (boxId) => boxRequest("POST", `/boxes/${boxId}/repo/branches`, null, "Could not load the branches");
+export const checkRepo = (boxId) => boxRequest("POST", `/boxes/${boxId}/repo/check`, null, "Could not read the repository");
+export const copyRepoFiles = (boxId, commit, paths, hide = false) =>
+  boxRequest("POST", `/boxes/${boxId}/repo/copy`, { commit, paths, hide }, "Could not copy the files");
+
 // IM-4: hand-picked groups and AI proposals
 export const suggestBoxGroups = (boxId) =>
   boxRequest("POST", `/boxes/${boxId}/groups/suggest`, null, "Could not get group suggestions");

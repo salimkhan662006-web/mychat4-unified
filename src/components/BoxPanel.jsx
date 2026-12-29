@@ -6,6 +6,7 @@ import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { ArrowLeft, X, Package, Check, ChevronDown, ChevronUp, ArrowUp, MessageSquare } from "lucide-react";
 import BoxFiles from "./BoxFiles";
 import BoxLines from "./BoxLines";
+import BoxRepo from "./BoxRepo";
 const BoxGraphView = lazy(() => import("./BoxGraphView"));
 import Icon from "./Icon";
 import { confirmDialog } from "../confirm";
@@ -21,6 +22,7 @@ import {
   listConversations,
   listBoxGroups,
   getMyPlan,
+  getBoxRepo,
 } from "../api";
 import { press } from "../press";
 
@@ -57,7 +59,7 @@ function Card({ title, sub, open, onToggle, children }) {
   );
 }
 
-export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat, onOpenFile, onBoxDeleted, openTo, onBackToChat, spotlight = null, onClearSpotlight }) {
+export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat, onOpenFile, onBoxDeleted, openTo, onBackToChat, spotlight = null, onClearSpotlight, githubBack = null, onGithubBackDone }) {
   const [boxes, setBoxes] = useState([]);
   const [plan, setPlan] = useState(null); // IM-5b: { plan, caps, used }; null until loaded (the server checks the cap anyway)
   const [loading, setLoading] = useState(false);
@@ -80,6 +82,9 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
   const [editingNoteId, setEditingNoteId] = useState(null);
   const [editingText, setEditingText] = useState("");
   const [filesVersion, setFilesVersion] = useState(0); // bumps when a file is added or removed
+
+  const [repo, setRepo] = useState(null); // Exodus: { ready, connected }; null = not offered by this server
+  const [repoVersion, setRepoVersion] = useState(0); // bumps when files come or go through the GitHub card
 
   const [cards, setCards] = useState({}); // which cards are open: { instructions, notes, files, lines }
   const [chatDraft, setChatDraft] = useState("");
@@ -130,7 +135,8 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
     setDetail(null);
     setRecent([]);
     setWaiting(0);
-    setCards({});
+    setRepo(null);
+    setCards(githubBack?.boxId === id ? { github: true } : {});
     setChatDraft("");
     setError("");
     setDetailLoading(true);
@@ -147,6 +153,10 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
     } finally {
       setDetailLoading(false);
     }
+    // The GitHub card only shows when the server offers it, or when this workforce is connected already.
+    getBoxRepo(id)
+      .then(setRepo)
+      .catch((err) => console.warn("GitHub connection unavailable (non-fatal):", err.message));
     // Recent chats are a nice-to-have: a failure here is not shown as an error.
     listConversations()
       .then((all) => setRecent((all || []).filter((c) => c.box_id === id).slice(0, 8)))
@@ -524,13 +534,33 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                   </div>
                 </Card>
 
+                {repo && (repo.ready || repo.connected) && (
+                  <Card
+                    title="GitHub"
+                    sub={repo.connected ? `${repo.connected.full_name} · ${repo.connected.branch}` : "Connect a repository. You approve what the AI sees"}
+                    open={!!cards.github}
+                    onToggle={() => toggleCard("github")}
+                  >
+                    <BoxRepo
+                      key={detail.box.id}
+                      boxId={detail.box.id}
+                      repo={repo}
+                      onRepo={setRepo}
+                      back={githubBack?.boxId === detail.box.id ? githubBack : null}
+                      onBackDone={onGithubBackDone}
+                      onError={setError}
+                      onChanged={() => { setRepoVersion((v) => v + 1); setFilesVersion((v) => v + 1); }}
+                    />
+                  </Card>
+                )}
+
                 <Card
                   title="Files"
                   sub="Text, code and PDFs the AI can search"
                   open={!!cards.files}
                   onToggle={() => toggleCard("files")}
                 >
-                  <BoxFiles boxId={detail.box.id} onError={setError} onOpenFile={onOpenFile} onChanged={() => setFilesVersion((v) => v + 1)} />
+                  <BoxFiles boxId={detail.box.id} version={repoVersion} onError={setError} onOpenFile={onOpenFile} onChanged={() => setFilesVersion((v) => v + 1)} />
                 </Card>
 
                 <Card
