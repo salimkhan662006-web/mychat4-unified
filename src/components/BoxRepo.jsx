@@ -9,7 +9,7 @@ import { rememberBox } from "../githubReturn";
 import { roomFor } from "../boxUpload";
 import { baseName, byFolder, canPick, copyAll, keptAway, startsTicked, STATE_TEXT } from "../repoPick";
 import {
-  startGithub, finishGithub, connectRepo, changeRepo, disconnectRepo, listRepoBranches, checkRepo, copyRepoFiles,
+  startGithub, finishGithub, connectRepo, changeRepo, disconnectRepo, listRepoBranches, checkRepo, copyRepoFiles, askRepoFilesAgain,
   listBoxFiles, deleteBoxFile, rescanBoxLines,
 } from "../api";
 
@@ -315,6 +315,12 @@ export default function BoxRepo({ boxId, repo, onRepo, back, onBackDone, onError
             The AI can see {seen} file{seen === 1 ? "" : "s"} of this repository.
             {files.some((f) => f.state === "new" || f.state === "changed") ? " Tick what it may see, then approve." : " Nothing new is waiting for you."}
           </div>
+          {list.denied > 0 && (
+            <div className="rp-gone">
+              <span>In chats you said no to {list.denied} file{list.denied === 1 ? "" : "s"}, so the app doesn't ask for {list.denied === 1 ? "it" : "them"} again.</span>
+              <button type="button" className="bx-btn ghost small" disabled={!!busy} onClick={() => run("Saving…", async () => { await askRepoFilesAgain(boxId); await readList(); })}>Ask again</button>
+            </div>
+          )}
 
           <div className="rp-tree">
             {byFolder(files).map(({ folder, files: all }) => {

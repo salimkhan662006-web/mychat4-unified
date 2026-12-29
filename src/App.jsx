@@ -1029,6 +1029,7 @@ export default function App() {
         provider: providerTag(data),
         structure: data.structure || null,
         ...(data.trace ? { trace: data.trace } : {}), // IM-5a: the answer trace
+        ...(effectiveBoxId ? { askBox: effectiveBoxId } : {}), // Exodus 2b: look for waiting files that would help (fresh answers only)
         ...extra,
       });
       streamIntoMessage(msgId, data.reply);

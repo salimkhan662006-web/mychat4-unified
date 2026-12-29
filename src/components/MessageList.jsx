@@ -7,6 +7,7 @@ import DocCard from "./DocCard";
 import GenCard from "./GenCard";
 import ImageCard from "./ImageCard";
 import SuggestChip from "./SuggestChip";
+import RepoAsk from "./RepoAsk";
 import HeroMark from "./HeroMark";
 import MessageActions from "./MessageActions";
 import StarterPills from "./StarterPills";
@@ -145,6 +146,15 @@ export default function MessageList({
                 key={`ma-${m.id}`}
                 text={stripMarks(m.content)}
                 onRegenerate={onRegenerate && canRegenerate(messages, index) ? () => onRegenerate(m.id) : null}
+              />
+            )}
+            {showActions && m.askBox && m.askBox === boxId && (
+              <RepoAsk
+                key={`ra-${m.id}`}
+                boxId={boxId}
+                question={userTextBefore(messages, index)}
+                answer={stripMarks(m.content)}
+                onAskAgain={onRegenerate && canRegenerate(messages, index) ? () => onRegenerate(m.id) : null}
               />
             )}
             {showSuggest && (
