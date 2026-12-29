@@ -65,6 +65,7 @@ export default function MessageList({
   starterHint,
   boxId,
   hero,
+  models,
   onShowInGraph,
   canvasJob,
   canvasJobHere = true,
@@ -108,7 +109,7 @@ export default function MessageList({
           return <DocCard key={m.id} message={m} onPresetTask={onPresetTask} />;
         }
         if (m.type === "search-card") {
-          return <SearchCard key={m.id} message={m} />;
+          return <SearchCard key={m.id} message={m} models={models} />;
         }
         if (m.type === "doc-gen-card") {
           return (
@@ -137,6 +138,7 @@ export default function MessageList({
               onShowInGraph={onShowInGraph}
               givenLinks={givenLinks}
               hasFiles={hasFiles}
+              models={models}
             />
             {showActions && (
               <MessageActions

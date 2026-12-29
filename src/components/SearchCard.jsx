@@ -3,6 +3,7 @@
 import { Search, TriangleAlert } from "lucide-react";
 import Icon from "./Icon";
 import AnswerCheck from "./AnswerCheck";
+import WroteIt from "./WroteIt";
 import { dayText, warningText } from "../searchWarning";
 import { press } from "../press";
 
@@ -57,7 +58,7 @@ function renderAnswerWithCitations(text, messageId) {
   });
 }
 
-export default function SearchCard({ message }) {
+export default function SearchCard({ message, models }) {
   const m = message;
   const warning = warningText(m.warning);
   return (
@@ -107,7 +108,7 @@ export default function SearchCard({ message }) {
             ))}
           </div>
         )}
-        {m.provider && <div className="provider-tag">{m.provider}</div>}
+        <WroteIt provider={m.provider} models={models} did="answered from these web results." />
       </div>
     </div>
   );

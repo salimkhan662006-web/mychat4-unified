@@ -1,17 +1,17 @@
 /* Input bar, attach/send buttons, attachment indicator */
 
 .attach-btn.active-mode {
-  background: rgba(255,46,46,0.2); border-color: #FF2E2E; color: #FFB3B0;
-  box-shadow: 0 0 12px rgba(255,46,46,0.35);
+  background: rgb(var(--accent-rgb) / 0.2); border-color: var(--accent); color: var(--accent-ink);
+  box-shadow: 0 0 12px rgb(var(--accent-rgb) / 0.35);
 }
 
 .input-zone { padding: 16px 32px 26px; }
 
 .input-shell {
   display: flex; align-items: flex-end; gap: 10px;
-  background: rgba(255,255,255,0.03); border: 1px solid rgba(255,46,46,0.2);
+  background: rgb(var(--tint-rgb) / 0.03); border: 1px solid rgb(var(--accent-rgb) / 0.2);
   border-radius: 16px; padding: 10px 12px 10px 16px;
-  box-shadow: 0 0 calc(var(--glow-intensity, 0.5) * 60px) rgba(255,46,46, calc(var(--glow-intensity, 0.5) * 0.12));
+  box-shadow: 0 0 calc(var(--glow-intensity, 0.5) * 60px) rgb(var(--accent-rgb) / calc(var(--glow-intensity, 0.5) * 0.12));
   transition: box-shadow 0.25s ease;
 }
 
@@ -22,32 +22,32 @@
 }
 
 .attach-btn {
-  background: transparent; border: 1px solid rgba(255,46,46,0.2); color: #B09E99;
+  background: transparent; border: 1px solid rgb(var(--accent-rgb) / 0.2); color: var(--text-muted);
 }
 
-.attach-btn:hover { background: rgba(255,46,46,0.08); color: #E0A8A3; }
+.attach-btn:hover { background: rgb(var(--accent-rgb) / 0.08); color: var(--accent-ink-dim); }
 
 .send-btn {
-  background: linear-gradient(135deg, #FF2E2E, #8B1A1A);
-  border: none; color: #0a0202;
-  box-shadow: 0 0 calc(var(--glow-intensity, 0.5) * 32px) rgba(255,46,46, calc(var(--glow-intensity, 0.5) * 0.8));
+  background: var(--accent);
+  border: none; color: var(--on-accent);
+  box-shadow: 0 0 calc(var(--glow-intensity, 0.5) * 32px) rgb(var(--accent-rgb) / calc(var(--glow-intensity, 0.5) * 0.8));
   transition: box-shadow 0.25s ease;
 }
 
 .chat-input {
   flex: 1; background: transparent; border: none; outline: none;
-  color: #EDE2DE; font-size: 14px; font-family: inherit; padding: 8px 0;
+  color: var(--text); font-size: 14px; font-family: inherit; padding: 8px 0;
   resize: none; max-height: 160px; min-width: 0;
   field-sizing: content; /* grows with the text, up to max-height */
 }
 
-.chat-input::placeholder { color: #A08D88; }
+.chat-input::placeholder { color: var(--text-muted); }
 /* ---------- UP-1a: the send arrow turns into Stop while a reply is on its way ---------- */
 .app-root .send-btn.stop-btn {
-  background: rgba(255, 46, 46, 0.14); border: 1px solid rgba(255, 46, 46, 0.6);
-  color: #FFB3B0; opacity: 1;
+  background: rgb(var(--accent-rgb) / 0.14); border: 1px solid rgb(var(--accent-rgb) / 0.6);
+  color: var(--accent-ink); opacity: 1;
 }
-.app-root .send-btn.stop-btn:hover { background: rgba(255, 46, 46, 0.24); color: #fff; }
+.app-root .send-btn.stop-btn:hover { background: rgb(var(--accent-rgb) / 0.24); color: var(--white); }
 
 /* UP-2b: pictures attached to the next message */
 .attach-btn.dimmed { opacity: 0.4; }
@@ -56,44 +56,44 @@
 }
 .pic-chip {
   display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%;
-  background: rgba(255,46,46,0.07); border: 1px solid rgba(255,46,46,0.25);
-  border-radius: 12px; padding: 6px 8px 6px 6px; font-size: 12px; color: #E0A8A3;
+  background: rgb(var(--accent-rgb) / 0.07); border: 1px solid rgb(var(--accent-rgb) / 0.25);
+  border-radius: 12px; padding: 6px 8px 6px 6px; font-size: 12px; color: var(--accent-ink-dim);
 }
-.pic-busy { padding: 10px 14px; color: #B09E99; }
-.pic-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; flex-shrink: 0; background: #1a0d0c; }
+.pic-busy { padding: 10px 14px; color: var(--text-muted); }
+.pic-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; flex-shrink: 0; background: var(--raised); }
 .pic-info { min-width: 0; }
-.pic-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #F2C4BF; font-weight: 600; }
-.pic-meta { font-size: 10.5px; color: #B09E99; margin-top: 2px; font-family: var(--mono, monospace); }
+.pic-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent-ink-strong); font-weight: 600; }
+.pic-meta { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; font-family: var(--mono, monospace); }
 .pic-remove {
-  border: none; background: transparent; color: #B09E99; cursor: pointer;
+  border: none; background: transparent; color: var(--text-muted); cursor: pointer;
   width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
 }
-.pic-remove:hover { color: #FF9E9E; background: rgba(255,46,46,0.1); }
-.pic-note { flex-basis: 100%; font-size: 11px; line-height: 1.5; color: #B09E99; }
-.pic-note.warn { color: #FFB3B0; }
+.pic-remove:hover { color: var(--accent-ink); background: rgb(var(--accent-rgb) / 0.1); }
+.pic-note { flex-basis: 100%; font-size: 11px; line-height: 1.5; color: var(--text-muted); }
+.pic-note.warn { color: var(--accent-ink); }
 .pic-switch {
   margin-left: 6px; font-family: inherit; font-size: 11px; padding: 3px 10px; border-radius: 20px; cursor: pointer;
-  background: rgba(255,46,46,0.18); border: 1px solid #FF2E2E; color: #FFE3E0;
+  background: rgb(var(--accent-rgb) / 0.18); border: 1px solid var(--accent); color: var(--accent-ink-strong);
 }
-.pic-switch:hover { background: rgba(255,46,46,0.3); }
-.tools-count { margin-left: auto; font-size: 10.5px; font-family: var(--mono, monospace); color: #FF9E9E; }
+.pic-switch:hover { background: rgb(var(--accent-rgb) / 0.3); }
+.tools-count { margin-left: auto; font-size: 10.5px; font-family: var(--mono, monospace); color: var(--accent-ink); }
 
 /* UP-3: one Upload button. Video and document chips in the same tray, files dropped on the input. */
 .pic-chip.waiting { border-style: dashed; opacity: 0.85; }
 .vid-strip { display: flex; gap: 2px; flex-shrink: 0; }
-.vid-thumb { width: 30px; height: 44px; object-fit: cover; border-radius: 5px; background: #1a0d0c; }
+.vid-thumb { width: 30px; height: 44px; object-fit: cover; border-radius: 5px; background: var(--raised); }
 .vid-chip .pic-name { display: flex; align-items: center; gap: 4px; }
 .doc-chip-icon {
   width: 44px; height: 44px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-  background: rgba(255,46,46,0.12); color: #FFB3B0;
+  background: rgb(var(--accent-rgb) / 0.12); color: var(--accent-ink);
 }
 .input-zone { position: relative; }
-.input-zone.drop-on .input-shell { border-color: #FF2E2E; box-shadow: 0 0 0 2px rgba(255,46,46,0.35), 0 0 18px rgba(255,46,46,0.3); }
+.input-zone.drop-on .input-shell { border-color: var(--accent); box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 0.35), 0 0 18px rgb(var(--accent-rgb) / 0.3); }
 .drop-hint {
   position: absolute; left: 32px; right: 32px; top: -44px; z-index: 5; pointer-events: none;
   display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px;
-  border: 1px dashed #FF2E2E; border-radius: 12px; background: rgba(20,10,9,0.92);
-  color: #FFE3E0; font-size: 12.5px;
+  border: 1px dashed var(--accent); border-radius: 12px; background: rgb(var(--card-rgb) / 0.92);
+  color: var(--accent-ink-strong); font-size: 12.5px;
 }
 @media (max-width: 640px) {
   .drop-hint { left: 12px; right: 12px; }
