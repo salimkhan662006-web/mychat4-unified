@@ -183,10 +183,9 @@
 
 [data-look="kashirax"] .hs-header { padding: 12px 12px 4px 34px; border: 0; }
 [data-look="kashirax"] .hs-title { font-size: 28px; font-weight: 700; }
-[data-look="kashirax"] .history-sidebar-overlay .hs-actions, [data-look="kashirax"] .history-sidebar-overlay .hs-actions.tools4 { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 34px 14px; }
-[data-look="kashirax"] .history-sidebar-overlay .hs-actions.tools4 .hs-action-btn { flex: none; flex-direction: row; gap: 8px; padding: 0 16px; }
+[data-look="kashirax"] .history-sidebar-overlay .hs-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 34px 14px; }
+[data-look="kashirax"] .history-sidebar-overlay .hs-actions .hs-action-btn { flex: none; flex-direction: row; gap: 8px; padding: 0 16px; }
 [data-look="kashirax"] .hs-list { padding: 0 22px 20px; min-height: 0; }
-[data-look="kashirax"] .hs-foot { display: none; }
 [data-look="kashirax"] .hs-item { min-height: 50px; border-radius: 10px; }
 [data-look="kashirax"] .hs-item-title { font-size: 16px; color: var(--text); }
 [data-look="kashirax"] .hs-item:hover { background: var(--raised); }
@@ -255,8 +254,8 @@
 [data-look="kashirax"] .wf-graphpage .bx-askmap { margin-top: 12px; }
 
 /* ---------- Canvas ---------- */
-[data-look="kashirax"] .app-shell.cv-open { grid-template-columns: 448px minmax(0, 1fr); }
-[data-look="kashirax"] .app-shell.cv-open .main:not(.wf-open) { width: auto; max-width: none; margin-right: 0; }
+[data-look="kashirax"] .app-shell.cv-open { grid-template-columns: clamp(430px, 37vw, 600px) minmax(0, 1fr); }
+[data-look="kashirax"] .app-shell.cv-open .main:not(.wf-open) { width: auto; max-width: none; margin: 14px 0 0 20px; }
 [data-look="kashirax"] .app-shell:has(.main.wf-open) { grid-template-columns: minmax(0, 1fr); }
 [data-look="kashirax"] .app-shell.cv-open .main.wf-open { max-width: none; }
 [data-look="kashirax"][data-reading] .app-root .cv-open .messages { padding: 18px 26px; }
@@ -264,13 +263,13 @@
 [data-look="kashirax"] .app-shell.cv-open .input-zone { padding: 14px 0 26px; }
 [data-look="kashirax"] .app-shell.cv-open .input-shell { flex-wrap: wrap; }
 [data-look="kashirax"] .app-shell.cv-open .has-target .cv-target-row { order: -2; }
-[data-look="kashirax"] .cv-panel { margin: 20px 48px 26px 24px; border: 0; border-radius: 14px; box-shadow: var(--flat-edge); }
-[data-look="kashirax"] .cv-head { padding: 6px 10px 6px 24px; background: var(--walnut); border-bottom: 3px solid var(--gold); border-radius: 14px 14px 0 0; }
+[data-look="kashirax"] .cv-panel { margin: 14px 20px 16px 16px; border: 0; border-radius: 14px; box-shadow: var(--flat-edge); }
+[data-look="kashirax"] .cv-head { padding: 2px 8px 2px 18px; background: var(--walnut); border-bottom: 3px solid var(--gold); border-radius: 14px 14px 0 0; }
 [data-look="kashirax"] .app-root .cv-head .cv-title { font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--on-walnut); }
 [data-look="kashirax"] .app-root .cv-head > .cv-btn, [data-look="kashirax"] .app-root .cv-head > .cv-menu-wrap > .cv-btn { padding: 0 12px; border-color: transparent; border-radius: 9px; background: none; color: var(--on-walnut); font-weight: 600; }
 [data-look="kashirax"] .app-root .cv-head > .cv-btn:hover:not(:disabled), [data-look="kashirax"] .app-root .cv-head > .cv-menu-wrap > .cv-btn:hover:not(:disabled) { background: var(--walnut-drawer); }
 [data-look="kashirax"] .cv-head button:focus-visible { outline-color: var(--saffron); }
-[data-look="kashirax"] .cv-sub { min-height: 62px; padding: 8px 24px; font-size: 14px; }
+[data-look="kashirax"] .cv-sub { min-height: 52px; padding: 4px 16px; font-size: 14px; }
 [data-look="kashirax"] .cv-tabs { gap: 0; padding: 3px; border-radius: 99px; background: var(--raised-2); }
 [data-look="kashirax"] .app-root .cv-tabs .cv-btn:not(.on) { border-color: transparent; }
 [data-look="kashirax"] .cv-item, [data-look="kashirax"] .cv-banner { font-size: 14px; }
@@ -283,7 +282,7 @@
   font-family: inherit; font-size: 15px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text);
 }
 [data-look="kashirax"] .app-root :is(.md-tag, .hs-item-badge, .bx-badge, .gen-card-meta, .doc-info-meta, .bx-row-meta, .wf-composer-hint, .img-quota, .img-tier-meta, .pic-meta, .bx-graph-count, .bx-graph-hint, .limit-percent, .limit-card-footer, .usage-provider-stats) { font-family: inherit; letter-spacing: 0; text-transform: none; }
-[data-look="kashirax"] .app-root :is(.wf-composer-hint, .provider-tag, .check-hint, .search-source-title, .search-warning-text, .gen-card-title, .usage-note, .usage-provider-name, .usage-provider-stats, .acc-transparency-label, .acc-transparency-desc, .acc-danger-desc, .acc-email, .settings-placeholder, .limit-provider-name, .limit-percent, .starter-hint, .link-address, .tools-count) { font-size: 14px; }
+[data-look="kashirax"] .app-root :is(.vs-text, .wf-composer-hint, .provider-tag, .check-hint, .search-source-title, .search-warning-text, .gen-card-title, .usage-note, .usage-provider-name, .usage-provider-stats, .acc-transparency-label, .acc-transparency-desc, .acc-danger-desc, .acc-email, .settings-placeholder, .limit-provider-name, .limit-percent, .starter-hint, .link-address, .tools-count) { font-size: 14px; }
 [data-look="kashirax"] .app-root :is(.md-item-blurb, .md-item-note, .search-source-url, .search-source-tag, .usage-stat-label, .acc-summary-label, .acc-meta, .limit-card-footer, .hs-item-badge, .bx-graph-count, .bx-graph-hint, .tools-item small, .tools-hint, .vz-meta, .vz-foot, .img-quota, .pic-meta, .gen-card-meta, .cv-card-text small, .cv-use, .md-think-hint, .md-codeblock-lang, .bx-switch-hint) { font-size: 13px; }
 [data-look="kashirax"] .md-item-label { font-size: 15px; }
 [data-look="kashirax"] .link-address { font-size: 16px; }
@@ -364,7 +363,7 @@
   [data-look="kashirax"] .app-root .app-option-btn { padding: 0 14px; }
   [data-look="kashirax"] .hs-header { padding-left: 20px; }
   [data-look="kashirax"] .hs-title { font-size: 24px; }
-  [data-look="kashirax"] .history-sidebar-overlay .hs-actions.tools4 { padding: 6px 20px 12px; }
+  [data-look="kashirax"] .history-sidebar-overlay .hs-actions { padding: 6px 20px 12px; }
   [data-look="kashirax"] .hs-list { padding: 0 10px 14px; }
   [data-look="kashirax"] .wf-page .bx-body { padding: calc(14px + env(safe-area-inset-top, 0px)) 14px 14px; }
   [data-look="kashirax"] .wf-inner:not(.wide) { padding: 16px 20px; }

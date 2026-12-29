@@ -3,6 +3,7 @@
 // app. This site only passes Python's own files on (pythonFiles.js). What comes back is untrusted: plain text, cut to
 // size. Every run starts fresh, and nothing of it is stored.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Play, Square } from "lucide-react";
 import Icon from "./Icon";
 import CanvasFrame from "./CanvasFrame";
@@ -33,8 +34,9 @@ function Seconds({ since }) {
 }
 
 // `visible` = the Output tab is open. The output stays while the code is looked at. Coming back runs the script again
-// only when its text is another one than before. `onFix` sends one error to the AI, only when its button is pressed.
-export default function CanvasPython({ visible, prepare, getText, onGoToLine, onFix }) {
+// only when its text is another one than before. `bar` is the place in the row of Output and Code where the buttons go;
+// without it they get a row of their own. `onFix` sends one error to the AI, only when its button is pressed.
+export default function CanvasPython({ visible, bar, prepare, getText, onGoToLine, onFix }) {
   const [run, setRun] = useState(null); // { id, first }
   const [phase, setPhase] = useState("starting"); // running | done | broken | one of WHY
   const [parts, setParts] = useState([]); // [{ kind: out | err | typed, text }]
@@ -138,17 +140,20 @@ export default function CanvasPython({ visible, prepare, getText, onGoToLine, on
     : phase === "broken" ? "Python could not be started in this browser."
     : WHY[phase];
   const output = parts.map((p) => p.text).join("") + (failed?.text || "");
+  const buttons = (
+    <>
+      <span className="cv-py-state" role="status">{words}</span>
+      {output && <CopyButton text={output} label="Copy output" className="cv-btn" />}
+      {busy ? (
+        <button type="button" className="cv-btn" onClick={stop}><Icon icon={Square} size={12} /> Stop</button>
+      ) : (
+        <button type="button" className="cv-btn" onClick={begin}><Icon icon={Play} size={13} /> Run again</button>
+      )}
+    </>
+  );
   return (
     <div className="cv-preview" hidden={!visible}>
-      <div className="cv-run">
-        <span className="cv-py-state" role="status">{words}</span>
-        {output && <CopyButton text={output} label="Copy output" className="cv-btn" />}
-        {busy ? (
-          <button type="button" className="cv-btn" onClick={stop}><Icon icon={Square} size={12} /> Stop</button>
-        ) : (
-          <button type="button" className="cv-btn" onClick={begin}><Icon icon={Play} size={13} /> Run again</button>
-        )}
-      </div>
+      {bar ? visible && createPortal(buttons, bar) : <div className="cv-run">{buttons}</div>}
       <div className="cv-term" ref={boxRef}>
         {parts.map((p, i) => <span key={i} className={p.kind}>{p.text}</span>)}
         {phase === "asking" && (
