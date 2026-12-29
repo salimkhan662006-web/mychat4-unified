@@ -18,7 +18,7 @@
 }
 
 /* ---------- Scale wall: her angular armour-plate reference, behind the whole UI ---------- */
-.app-root::before {
+.app-root::before, .auth-root::before {
   content: "";
   position: fixed; inset: 0; z-index: 1; pointer-events: none;   /* above the smoke (0), below the app (2) */
   background-image: url("/scale-wall.svg");
@@ -31,7 +31,7 @@
   filter: drop-shadow(0 0 4px rgba(255, 0, 51, 0.35));
 }
 @media (max-width: 720px) {
-  .app-root::before { background-size: 56px 84px; }   /* same shape, smaller on phones */
+  .app-root::before, .auth-root::before { background-size: 56px 84px; }   /* same shape, smaller on phones */
 }
 
 /* keep the empty-chat wordmark readable on top of the busy centre */
@@ -40,7 +40,6 @@
 /* ---------- Panels: plain and solid ---------- */
 .app-root .history-sidebar,
 .app-root .settings-panel,
-.app-root .bx-panel,
 .app-root .preview-modal,
 .app-root .eincm-dialog,
 .app-root .vault-dialog {
@@ -54,7 +53,7 @@
   background: var(--glass-ai);
 }
 .app-root .search-card, .app-root .gen-card, .app-root .doc-inline-card, .app-root .sg-card,
-.app-root .tree-diagram, .app-root .bar-chart, .app-root .error-box, .app-root .attach-indicator,
+.app-root .tree-diagram, .app-root .bar-chart, .app-root .error-box,
 .app-root .pic-chip, .app-root .md-chip, .app-root .active-doc-pill, .app-root .incognito-badge {
   background: linear-gradient(rgba(255, 46, 46, 0.06), rgba(255, 46, 46, 0.06)), var(--glass-ai);
 }
@@ -95,7 +94,7 @@
 .app-root .app-option-btn, .app-root .eincm-option, .app-root .md-item, .app-root .search-source-item,
 .app-root .bx-input, .app-root .bx-textarea, .app-root .vault-input, .app-root .acc-confirm-input,
 .app-root .vault-warning, .app-root .vault-error, .app-root .bx-error, .app-root .hs-error,
-.app-root .error-box, .app-root .attach-indicator, .app-root .vs-strip {
+.app-root .error-box, .app-root .vs-strip {
   border-radius: var(--r-md);
 }
 .app-root .bx-btn, .app-root .vault-btn, .app-root .hs-action-btn, .app-root .gen-download-btn,

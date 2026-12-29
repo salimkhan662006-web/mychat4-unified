@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "./AuthContext";
 import PageStyle from "./components/PageStyle";
+import SmokeBackground from "./components/SmokeBackground";
 import { press } from "./press";
 
 // Turns Supabase's raw error text into something a person can act on.
@@ -89,12 +90,8 @@ export default function AuthScreen() {
 
   return (
     <div className="auth-root">
-      <div className="smoke-layer">
-        <div className="smoke-blob smoke-1"></div>
-        <div className="smoke-blob smoke-2"></div>
-        <div className="smoke-blob smoke-3"></div>
-      </div>
-      <div className="grain"></div>
+      {/* The same smoke, wall and grain as the app, at the strength set in Appearance on this device. */}
+      <SmokeBackground />
 
       <div className="auth-card">
         <div className="auth-logo">
@@ -131,6 +128,8 @@ export default function AuthScreen() {
             className="auth-input"
             type="email"
             placeholder="Email"
+            aria-label="Email"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -139,17 +138,19 @@ export default function AuthScreen() {
             className="auth-input"
             type="password"
             placeholder={mode === "signup" ? "Password (at least 10 characters)" : "Password"}
+            aria-label="Password"
+            autoComplete={mode === "signup" ? "new-password" : "current-password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             minLength={mode === "signup" ? 10 : undefined} // SEC-2: older, shorter passwords still log in
             required
           />
 
-          {error && <div className="auth-error">{error}</div>}
+          {error && <div className="auth-error" role="alert">{error}</div>}
           {needsConfirm && email && (
             <div className="auth-resend" {...press(handleResend)}>Resend confirmation email</div>
           )}
-          {message && <div className="auth-message">{message}</div>}
+          {message && <div className="auth-message" role="status">{message}</div>}
 
           <button className="auth-submit" type="submit" disabled={loading}>
             {loading ? "Please wait…" : mode === "login" ? "Log in" : "Create account"}
@@ -172,7 +173,8 @@ export default function AuthScreen() {
           background: #000000;
           font-family: 'Inter', sans-serif;
           color: #E8E0DC;
-          min-height: 100vh;
+          min-height: 100vh; min-height: 100dvh;
+          padding: 24px 0;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -180,28 +182,11 @@ export default function AuthScreen() {
           overflow: hidden;
         }
 
-        .smoke-layer { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-        .smoke-blob { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.35; mix-blend-mode: screen; }
-
-        .smoke-1 { width: 500px; height: 500px; background: radial-gradient(circle, #FF2E2E 0%, #8B1A1A 60%, transparent 75%); top: -10%; left: -5%; animation: drift1 22s ease-in-out infinite; }
-        .smoke-2 { width: 600px; height: 600px; background: radial-gradient(circle, #FF4444 0%, #6B0F0F 55%, transparent 75%); bottom: -15%; right: -10%; animation: drift2 28s ease-in-out infinite; }
-        .smoke-3 { width: 380px; height: 380px; background: radial-gradient(circle, #FF6B6B 0%, #7A1515 60%, transparent 75%); top: 40%; left: 50%; animation: drift3 18s ease-in-out infinite; opacity: 0.22; }
-
-        @keyframes drift1 { 0%,100%{transform:translate(0,0) scale(1);} 33%{transform:translate(60px,40px) scale(1.15);} 66%{transform:translate(-30px,70px) scale(0.9);} }
-        @keyframes drift2 { 0%,100%{transform:translate(0,0) scale(1);} 40%{transform:translate(-70px,-50px) scale(1.1);} 70%{transform:translate(40px,-30px) scale(0.95);} }
-        @keyframes drift3 { 0%,100%{transform:translate(-50%,0) scale(1); opacity:0.22;} 50%{transform:translate(-50%,-40px) scale(1.3); opacity:0.32;} }
-
-        .grain {
-          position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.025;
-          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-        }
-
         .auth-card {
           position: relative; z-index: 2; width: 380px; max-width: 90vw;
-          background: rgba(10,5,5,0.85); border: 1px solid rgba(255,46,46,0.2);
+          background: #0a0506; border: 1px solid rgba(255,46,46,0.34);
           border-radius: 20px; padding: 36px 32px;
           box-shadow: 0 0 60px rgba(255,46,46,0.12), 0 20px 60px rgba(0,0,0,0.6);
-          backdrop-filter: blur(10px);
         }
 
         .auth-logo { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 28px; }

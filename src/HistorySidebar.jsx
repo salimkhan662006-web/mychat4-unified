@@ -1,10 +1,9 @@
 import { useState, useEffect } from "react";
-import { VenetianMask, MessageSquare, Pin, Trash2, X, Check, Plus, Package, Download } from "lucide-react";
+import { VenetianMask, MessageSquare, Pin, Trash2, X, Plus, Package, Download } from "lucide-react";
 import {
   listConversations,
   updateConversation,
   deleteConversation,
-  createBoxedConversation,
 } from "./api";
 import Icon from "./components/Icon";
 import VaultStrip from "./components/VaultStrip";
@@ -20,7 +19,6 @@ export default function HistorySidebar({
   onNewChat,
   onStartIncognito,
   incognitoSessions,
-  onBoxCreated,
   vaultStatus,
   onVaultSetup,
   onVaultUnlock,
@@ -34,9 +32,6 @@ export default function HistorySidebar({
   const [conversations, setConversations] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [boxMode, setBoxMode] = useState(false);
-  const [boxSelection, setBoxSelection] = useState([]);
-  const [creatingBox, setCreatingBox] = useState(false);
 
   useEffect(() => {
     if (open) fetchConversations();
@@ -82,33 +77,6 @@ export default function HistorySidebar({
     }
   }
 
-  function toggleBoxSelection(convId) {
-    setBoxSelection((prev) =>
-      prev.includes(convId) ? prev.filter((id) => id !== convId) : [...prev, convId]
-    );
-  }
-
-  async function handleCreateBox() {
-    if (boxSelection.length < 2) {
-      setError("Select at least 2 chats to combine into a box.");
-      return;
-    }
-    setCreatingBox(true);
-    setError("");
-    try {
-      const title = `Box: ${boxSelection.length} chats combined`;
-      const result = await createBoxedConversation(title, boxSelection);
-      setBoxMode(false);
-      setBoxSelection([]);
-      fetchConversations();
-      onBoxCreated(result.conversation);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setCreatingBox(false);
-    }
-  }
-
   if (!open) return null;
 
   const pinned = conversations.filter((c) => c.pinned);
@@ -143,8 +111,6 @@ export default function HistorySidebar({
             </>
           )}
         </div>
-
-        
 
         {error && <div className="hs-error">{error}</div>}
 
@@ -186,9 +152,7 @@ export default function HistorySidebar({
                   key={c.id}
                   conv={c}
                   active={activeConversationId === c.id}
-                  boxMode={boxMode}
-                  selected={boxSelection.includes(c.id)}
-                  onSelect={() => (boxMode ? toggleBoxSelection(c.id) : onSelectConversation(c.id, false))}
+                  onSelect={() => onSelectConversation(c.id, false, c.box_id || null)}
                   onTogglePin={(e) => handleTogglePin(e, c)}
                   onDelete={(e) => handleDelete(e, c)}
                 />
@@ -204,9 +168,7 @@ export default function HistorySidebar({
                   key={c.id}
                   conv={c}
                   active={activeConversationId === c.id}
-                  boxMode={boxMode}
-                  selected={boxSelection.includes(c.id)}
-                  onSelect={() => (boxMode ? toggleBoxSelection(c.id) : onSelectConversation(c.id, false, c.box_id || null))}
+                  onSelect={() => onSelectConversation(c.id, false, c.box_id || null)}
                   onTogglePin={(e) => handleTogglePin(e, c)}
                   onDelete={(e) => handleDelete(e, c)}
                 />
@@ -254,11 +216,6 @@ export default function HistorySidebar({
         .hs-close:hover { background: rgba(255,46,46,0.1); color: #FF9E9E; }
 
         .hs-actions { display: flex; gap: 8px; padding: 14px 20px; }
-
-        .hs-box-toggle {
-          display: flex; flex-direction: column; gap: 8px;
-          padding: 0 20px 14px;
-        }
 
         .hs-action-btn {
           padding: 9px 14px; border-radius: 10px; font-size: 12.5px;
@@ -342,46 +299,28 @@ export default function HistorySidebar({
 
         .hs-item-action:hover { background: rgba(255,46,46,0.15); color: #FF9E9E; }
         .hs-item-action.pinned { color: #FFB3B0; }
-
-        .hs-item-checkbox {
-          width: 16px; height: 16px; border-radius: 4px;
-          border: 1px solid rgba(255,46,46,0.4); flex-shrink: 0;
-          display: flex; align-items: center; justify-content: center;
-          font-size: 10px;
-        }
-
-        .hs-item-checkbox.checked {
-          background: #FF2E2E; border-color: #FF2E2E; color: #0a0202;
-        }
       `} />
     </div>
   );
 }
 
-function ConversationRow({ conv, active, boxMode, selected, onSelect, onTogglePin, onDelete }) {
+function ConversationRow({ conv, active, onSelect, onTogglePin, onDelete }) {
   return (
     <div className={`hs-item ${active ? "active" : ""}`} {...pressRow(onSelect)}>
-      {boxMode && (
-        <div className={`hs-item-checkbox ${selected ? "checked" : ""}`}>
-          {selected && <Icon icon={Check} size={11} stroke={2.5} />}
-        </div>
-      )}
       <Icon icon={conv.pinned ? Pin : MessageSquare} size={14} className="hs-item-icon" />
       <span className="hs-item-title">{conv.title}</span>
-      {!boxMode && (
-        <div className="hs-item-actions">
-          <button type="button"
-            className={`btn-bare hs-item-action ${conv.pinned ? "pinned" : ""}`}
-            onClick={onTogglePin}
-            title={conv.pinned ? "Unpin" : "Pin"}
-          >
-            <Icon icon={Pin} size={13} />
-          </button>
-          <button type="button" className="btn-bare hs-item-action" onClick={onDelete} title="Delete">
-            <Icon icon={Trash2} size={13} />
-          </button>
-        </div>
-      )}
+      <div className="hs-item-actions">
+        <button type="button"
+          className={`btn-bare hs-item-action ${conv.pinned ? "pinned" : ""}`}
+          onClick={onTogglePin}
+          title={conv.pinned ? "Unpin" : "Pin"}
+        >
+          <Icon icon={Pin} size={13} />
+        </button>
+        <button type="button" className="btn-bare hs-item-action" onClick={onDelete} title="Delete">
+          <Icon icon={Trash2} size={13} />
+        </button>
+      </div>
     </div>
   );
 }

@@ -1023,6 +1023,7 @@ export default function App() {
         provider: providerTag(data),
         ...(data.structure ? { structure: data.structure } : {}),
         ...(data.trace ? { trace: data.trace } : {}), // IM-5a: saved so a reopened chat shows it too
+        ...(extra.regenerated ? { regenerated: true } : {}),
       });
     } catch (err) {
       if (err?.name === "AbortError") {
@@ -1049,22 +1050,35 @@ export default function App() {
   function focusInput() {
     setTimeout(() => document.querySelector(".chat-input")?.focus(), 0);
   }
+  // Each pill starts clean: the tool of a pill pressed before it is switched off. An example is selected, so typing
+  // replaces it.
+  function startWith(tool, text = "", hint = "", example = true) {
+    setSearchMode(tool === "search");
+    setNewCanvas(tool === "canvas");
+    setImageOpen(tool === "image");
+    setStarterHint(hint);
+    if (text) setInput(text);
+    if (tool === "image") return;
+    setTimeout(() => {
+      const box = document.querySelector(".chat-input");
+      if (!box) return;
+      box.focus();
+      if (text) box.setSelectionRange(example ? 0 : text.length, text.length);
+    }, 0);
+  }
   const starters = [
     {
       id: "sheet",
       icon: "table",
       label: "Build a spreadsheet",
       title: "Fills in an example request; edit it, then press the spreadsheet button",
-      onClick: () => {
-        setSearchMode(false);
-        setInput("A monthly budget for a small team, with income, costs and a total for each month");
-        setStarterHint(
-          isMobile
-            ? "Edit the request if you like, then open + Tools and choose Create a spreadsheet."
-            : "Edit the request if you like, then press the spreadsheet button next to the message box."
-        );
-        focusInput();
-      },
+      onClick: () => startWith(
+        "sheet",
+        "A monthly budget for a small team, with income, costs and a total for each month",
+        isMobile
+          ? "Type your own request or keep this one, then press + and choose Create a spreadsheet."
+          : "Type your own request or keep this one, then press the spreadsheet button next to the message box."
+      ),
     },
     ...(!isIncognito
       ? [{
@@ -1072,13 +1086,11 @@ export default function App() {
           icon: "canvas",
           label: "Build a web page",
           title: "Fills in an example; the AI builds the page in a canvas next to the chat",
-          onClick: () => {
-            setSearchMode(false);
-            setNewCanvas(true);
-            setInput("A study timer with 25 minutes of work and 5 minutes of break");
-            setStarterHint("Edit the request if you like, then press Enter. The page opens in a canvas.");
-            focusInput();
-          },
+          onClick: () => startWith(
+            "canvas",
+            "A study timer with 25 minutes of work and 5 minutes of break",
+            "Type your own request or keep this one, then send it. The page opens in a canvas."
+          ),
         }]
       : []),
     {
@@ -1086,11 +1098,7 @@ export default function App() {
       icon: "search",
       label: "Search the web",
       title: "Turns on web search for your next message",
-      onClick: () => {
-        setSearchMode(true);
-        setStarterHint("Web search is on. Type what you want to find and press Enter.");
-        focusInput();
-      },
+      onClick: () => startWith("search", "", "Web search is on. Type what you want to find, then send it."),
     },
     ...(!isIncognito
       ? [{
@@ -1098,10 +1106,7 @@ export default function App() {
           icon: "image",
           label: "Create an image",
           title: "Opens the Image Meter",
-          onClick: () => {
-            setStarterHint("");
-            setImageOpen(true);
-          },
+          onClick: () => startWith("image"),
         }]
       : []),
     {
@@ -1119,12 +1124,9 @@ export default function App() {
       icon: "code",
       label: "Explain some code",
       title: "Fills in a starter; paste your code after it",
-      onClick: () => {
-        setSearchMode(false);
-        setInput("Explain this code step by step and point out any bugs:\n\n");
-        setStarterHint("Paste your code under the first line, then press Enter.");
-        focusInput();
-      },
+      onClick: () => startWith(
+        "code", "Explain this code step by step and point out any bugs:\n\n", "Paste your code under the first line, then send it.", false
+      ),
     },
   ];
 
@@ -1153,7 +1155,7 @@ export default function App() {
       setErrorMsg("");
       try {
         const data = await answerFromDocument(messages[u].docTask, null, { regenerated: true });
-        persistMessage(isIncognito ? null : conversationId, "assistant", data.result, { type: "text", provider: data.provider });
+        persistMessage(isIncognito ? null : conversationId, "assistant", data.result, { type: "text", provider: data.provider, regenerated: true });
       } catch (err) {
         setErrorMsg(err.message);
       } finally {
@@ -1758,7 +1760,6 @@ export default function App() {
         onNewChat={startNewChat}
         onStartIncognito={startIncognitoChat}
         incognitoSessions={incognitoSessions}
-        onBoxCreated={(conv) => loadConversation(conv.id, false)}
         vaultStatus={vault.status}
         onVaultSetup={() => vault.openDialog("setup")}
         onVaultUnlock={() => vault.openDialog("unlock")}

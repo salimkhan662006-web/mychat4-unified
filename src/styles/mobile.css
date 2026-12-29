@@ -87,3 +87,9 @@
     padding: 10px 4px; font-size: 10.5px; line-height: 1.2;
   }
 }
+
+/* The page can be pinched larger. iPhones also zoom in by themselves when a field has text under 16px,
+   and stay zoomed, so on touch screens every field has at least 16px. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { font-size: 16px !important; }
+}
