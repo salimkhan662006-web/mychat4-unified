@@ -13,6 +13,7 @@ import { javascript } from "@codemirror/lang-javascript";
 import { css } from "@codemirror/lang-css";
 import { python } from "@codemirror/lang-python";
 import { colouring } from "./canvasKinds";
+import { isLightLook } from "./looks";
 
 // SEC-2 part 5: the editor normally writes its look into a <style> tag, which the site's policy (public/_headers,
 // style-src) no longer allows. Here the same rules go into a sheet made by our own script, ahead of the screens' CSS.
@@ -37,7 +38,8 @@ const LANGUAGES = {
   python: () => python(),
 };
 
-const look = EditorView.theme(
+// `dark` only chooses the editor's own defaults, for the few things that the rules below leave open.
+const makeLook = (dark) => EditorView.theme(
   {
     "&": { height: "100%", backgroundColor: "transparent", color: "var(--text)", fontSize: "var(--cv-code-size, 13px)" },
     ".cm-scroller": { fontFamily: "var(--mono, ui-monospace, monospace)", lineHeight: "1.65", overflow: "auto" },
@@ -61,22 +63,27 @@ const look = EditorView.theme(
     ".cm-changedLine, &.cm-merge-b .cm-changedLine, &.cm-merge-b .cm-inlineChangedLine": { backgroundColor: "rgb(var(--good-rgb) / 0.13)" },
     "&.cm-merge-b .cm-changedText": { background: "rgb(var(--good-rgb) / 0.3)" },
     "&.cm-merge-b .cm-changedLineGutter": { background: "var(--good)" },
-    ".cm-deletedChunk": { backgroundColor: "rgb(var(--accent-rgb) / 0.12)" },
-    "&.cm-merge-b .cm-deletedText, .cm-deletedChunk .cm-deletedText": { background: "rgb(var(--accent-rgb) / 0.3)" },
-    "&.cm-merge-b .cm-deletedLineGutter": { background: "#E05050" },
+    ".cm-deletedChunk": { backgroundColor: "rgb(var(--bad-rgb) / 0.12)" },
+    "&.cm-merge-b .cm-deletedText, .cm-deletedChunk .cm-deletedText": { background: "rgb(var(--bad-rgb) / 0.3)" },
+    "&.cm-merge-b .cm-deletedLineGutter": { background: "var(--bad)" },
     ".cm-collapsedLines": { background: "var(--raised)", color: "var(--text-muted)" },
-    ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "var(--selected)", color: "var(--white)" },
+    ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "var(--selected)", color: "var(--hover-ink)" },
   },
-  { dark: true }
+  { dark }
 );
+const looks = {};
+function lookNow() {
+  const dark = !isLightLook();
+  return (looks[dark] ??= makeLook(dark));
+}
 
 const colours = HighlightStyle.define([
   { tag: [t.keyword, t.modifier, t.operatorKeyword, t.controlKeyword], color: "var(--accent-ink)" },
-  { tag: [t.tagName, t.angleBracket], color: "#FF9E7A" },
-  { tag: [t.string, t.special(t.string), t.regexp], color: "#A9D6A0" },
+  { tag: [t.tagName, t.angleBracket], color: "var(--code-tag)" },
+  { tag: [t.string, t.special(t.string), t.regexp], color: "var(--code-string)" },
   { tag: [t.number, t.bool, t.null, t.atom, t.unit, t.color], color: "var(--warn-ink)" },
-  { tag: [t.attributeName, t.propertyName], color: "#8FC7E8" },
-  { tag: [t.function(t.variableName), t.function(t.propertyName), t.className, t.typeName, t.definition(t.variableName)], color: "#D9B3F0" },
+  { tag: [t.attributeName, t.propertyName], color: "var(--code-name)" },
+  { tag: [t.function(t.variableName), t.function(t.propertyName), t.className, t.typeName, t.definition(t.variableName)], color: "var(--code-call)" },
   { tag: [t.comment, t.meta], color: "var(--text-muted)", fontStyle: "italic" },
   { tag: t.invalid, color: "var(--accent-soft)", textDecoration: "underline" },
 ]);
@@ -119,7 +126,7 @@ export function makeEditor({ parent, text, lang, readOnly, wrap, askHost, onLine
         keymap.of([{ key: "Mod-s", preventDefault: true, run: () => (onSave(), true) }, indentWithTab]),
         basicSetup,
         indentUnit.of("  "),
-        look,
+        lookNow(),
         syntaxHighlighting(colours),
         language ? language() : [],
         lock.of(locked(now.readOnly)),

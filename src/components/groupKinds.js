@@ -1,16 +1,9 @@
+import { colorNumber } from "../looks";
+
 // Pattern groups (P-Groups) in the UI. ONE place for their colours and wording.
 // The list (BoxLines), the graph hulls and the phone chips all read from here.
 // Colours are cool on purpose, so they never get mixed up with the red/amber/mauve AI-line colours.
-export const GROUP_COLORS = [
-  "#6FB1FF", // blue
-  "#7BE0B0", // mint
-  "#FFD166", // gold
-  "#C792EA", // violet
-  "#FF9F6B", // orange
-  "#5CE0E0", // cyan
-  "#F78FB3", // pink
-  "#B8E04C", // lime
-];
+export const GROUP_COLORS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--group-${n})`); // values: styles/tokens.css
 
 export const PATTERN_KINDS = [
   { id: "prefix", label: "Names that start with…", placeholder: "Word, like box" },
@@ -28,7 +21,7 @@ export function groupColor(id) {
 
 // Pixi wants colours as numbers (0xRRGGBB).
 export function groupColorNumber(id) {
-  return parseInt(groupColor(id).slice(1), 16);
+  return colorNumber(groupColor(id));
 }
 
 // Plain-words description of what a group matches.

@@ -23,16 +23,18 @@ import RoutesPanel from "./RoutesPanel";
 import { routeLight } from "../routeKinds";
 import { layoutHullLabels } from "./hullLabels";
 import { press } from "../press";
+import { colorNumber, colorValue } from "../looks";
 
 // ---- Look and feel: change values here only ----
 const THEME = {
-  bg: 0x0a0506,
-  node: 0xff2e2e,
-  nodeCore: 0xffb3b0,
-  nodeLonely: 0x8a7570,   // files with no line yet
-  glow: 0xff2e2e,
-  line: 0xff4a4a,         // your lines
-  lineSelected: 0xffd9d6,
+  // The colours come from styles/tokens.css and are read when the graph is drawn (BoxGraphView draws it again after a change).
+  get bg() { return colorNumber("--graph-ground"); },
+  get node() { return colorNumber("--graph-node"); },
+  get nodeCore() { return colorNumber("--graph-core"); },
+  get nodeLonely() { return colorNumber("--graph-lonely"); },   // files with no line yet
+  get glow() { return colorNumber("--graph-node"); },
+  get line() { return colorNumber("--graph-line"); },         // your lines
+  get lineSelected() { return colorNumber("--graph-line-on"); },
   lineAlpha: 0.5,
   lineWidth: 1.4,
   aiAlpha: 0.42,          // AI lines are a little dimmer than yours
@@ -41,9 +43,9 @@ const THEME = {
   dotDash: 2,             // hand-picked groups: a dotted edge
   dotGap: 4,
   aiStrength: 0.25,       // AI lines pull files together less than yours (0.5)
-  labelColor: 0xe0d0cc,
+  get labelColor() { return colorNumber("--graph-label"); },
   labelSize: 12,
-  labelFont: "Inter, sans-serif",
+  get labelFont() { return colorValue("--font-ui"); },
   nodeBase: 5,            // radius of a file with no lines
   nodePerLine: 3.2,       // extra radius per sqrt(number of lines)
   linkDistance: 110,      // preferred length of a line
@@ -201,7 +203,7 @@ export default function BoxGraph({
       const rubberG = new pixi.Graphics(); // the guide line while drawing
       const edgeLabel = new pixi.Text({
         text: "",
-        style: { fontFamily: THEME.labelFont, fontSize: 11, fill: 0xffd9d6 },
+        style: { fontFamily: THEME.labelFont, fontSize: 11, fill: THEME.lineSelected },
         resolution: 2,
       });
       edgeLabel.anchor.set(0.5, 1);
@@ -601,7 +603,7 @@ export default function BoxGraph({
             g.circle(0, 0, n.r + 4).fill({ color: THEME.glow, alpha: 0.15 });
           }
           g.circle(0, 0, n.r).fill({ color: lonely ? THEME.nodeLonely : THEME.node, alpha: lonely ? 0.8 : 1 });
-          g.circle(0, 0, Math.max(n.r * 0.38, 1.6)).fill({ color: lonely ? 0xc9b8b4 : THEME.nodeCore });
+          g.circle(0, 0, Math.max(n.r * 0.38, 1.6)).fill({ color: lonely ? colorNumber("--graph-lonely-core") : THEME.nodeCore });
           const t = new pixi.Text({
             text: shortName(n.name),
             style: { fontFamily: THEME.labelFont, fontSize: THEME.labelSize, fill: THEME.labelColor },

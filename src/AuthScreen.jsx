@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "./AuthContext";
 import PageStyle from "./components/PageStyle";
-import SmokeBackground from "./components/SmokeBackground";
+import Backdrop from "./components/Backdrop";
 import { press } from "./press";
 
 // Turns Supabase's raw error text into something a person can act on.
@@ -91,7 +91,7 @@ export default function AuthScreen() {
   return (
     <div className="auth-root">
       {/* The same smoke, wall and grain as the app, at the strength set in Appearance on this device. */}
-      <SmokeBackground />
+      <Backdrop />
 
       <div className="auth-card">
         <div className="auth-logo">

@@ -1,5 +1,5 @@
 import { useAppearance } from "./AppearanceContext";
-import { ATMOSPHERES, LOOKS, lookOf, matchAtmosphere } from "./looks";
+import { ATMOSPHERES, LOOKS, SCENES, lookOf, matchAtmosphere, widthKey } from "./looks";
 import PageStyle from "./components/PageStyle";
 import { press } from "./press";
 
@@ -22,6 +22,8 @@ const SPACING_OPTIONS = [
 export default function AppearanceSection() {
   const { settings, updateSetting, resetToDefaults, applyAtmosphere } = useAppearance();
   const look = lookOf(settings.look);
+  const kashir = look === "kashirax";
+  const width = widthKey(look);
   const active = matchAtmosphere(settings);
 
   return (
@@ -47,6 +49,28 @@ export default function AppearanceSection() {
         </div>
       </div>
 
+      {kashir && (
+        <div className="app-section">
+          <div className="app-section-title">What you see outside</div>
+          <div className="scene-grid">
+            {SCENES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`look-card ${settings.scene === c.id ? "active" : ""}`}
+                aria-pressed={settings.scene === c.id}
+                onClick={() => updateSetting("scene", c.id)}
+              >
+                <span className={`look-picture scene-${c.id}`} aria-hidden="true" />
+                <span className="look-name">{c.label}</span>
+                <span className="look-desc">{c.desc}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!kashir && (
       <div className="app-section">
         <div className="app-section-header">
           <div className="app-section-title">Atmosphere</div>
@@ -63,8 +87,9 @@ export default function AppearanceSection() {
           ))}
         </div>
       </div>
+      )}
 
-      <div className="app-section">
+      <div className="app-section app-choice">
         <div className="app-section-title">Chat text size</div>
         <div className="app-section-desc">Applies to all messages in the conversation.</div>
         <div className="app-option-row">
@@ -81,7 +106,7 @@ export default function AppearanceSection() {
         </div>
       </div>
 
-      <div className="app-section">
+      <div className="app-section app-choice">
         <div className="app-section-title">Message spacing</div>
         <div className="app-section-desc">How much room messages take up and the gap between them.</div>
         <div className="app-option-row">
@@ -98,16 +123,16 @@ export default function AppearanceSection() {
         </div>
       </div>
 
-      <div className="app-section">
+      <div className="app-section app-choice">
         <div className="app-section-title">Reading width</div>
         <div className="app-section-desc">Narrow keeps the conversation in a centred column on large screens. Phones are not affected.</div>
         <div className="app-option-row">
           {WIDTH_OPTIONS.map((opt) => (
             <div
               key={opt.id}
-              className={`app-option-btn ${settings.readingWidth === opt.id ? "active" : ""}`}
-              {...press(() => updateSetting("readingWidth", opt.id))}
-              aria-pressed={settings.readingWidth === opt.id}
+              className={`app-option-btn ${settings[width] === opt.id ? "active" : ""}`}
+              {...press(() => updateSetting(width, opt.id))}
+              aria-pressed={settings[width] === opt.id}
             >
               {opt.label}
             </div>
@@ -115,6 +140,7 @@ export default function AppearanceSection() {
         </div>
       </div>
 
+      {!kashir && (
       <details className="fine-tune">
         <summary>Fine-tune the background</summary>
       <div className="app-section">
@@ -234,6 +260,7 @@ export default function AppearanceSection() {
         </div>
       </div>
       </details>
+      )}
 
       <div className="app-reset-row" {...press(resetToDefaults)}>
         Reset to defaults
@@ -324,9 +351,14 @@ export default function AppearanceSection() {
         .look-desc { font-size: 12px; line-height: 1.45; }
         /* small pictures of the four; their colours are their own, whichever one is on */
         .look-redrosex { background: url("/scale-wall.svg") center / 32px 48px, radial-gradient(circle at 80% 20%, #7a1515, #0a0304 70%); }
-        .look-kashirax { background: linear-gradient(#a9cbe0 0 38%, #6f8ea3 38% 52%, #e2b63c 52% 60%, #4f8a94 60%); }
+        .look-kashirax { background: url("/kashirax/dal.svg") 80% 70% / cover; }
         .look-neoxa { background: linear-gradient(#1b2a4a, #e08a5b 62%, #0e1524 62%); }
         .look-acentxe { background: linear-gradient(#c9d2dc 1px, transparent 1px) 0 0 / 100% 12px, linear-gradient(90deg, #c9d2dc 1px, transparent 1px) 0 0 / 12px 100%, #f6f8fa; }
+
+        .scene-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+        .scene-dal { background: url("/kashirax/dal.svg") 85% 75% / cover; }
+        .scene-pampore { background: url("/kashirax/pampore.svg") 50% 85% / cover; }
+        .scene-season { background: url("/kashirax/dal.svg") 0 60% / auto 130% no-repeat, url("/kashirax/pampore.svg") 50% 85% / cover; }
 
         .fine-tune { border-top: 1px solid var(--line); padding: 14px 0; }
         .fine-tune summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text); min-height: 32px; }

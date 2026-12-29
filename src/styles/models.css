@@ -70,6 +70,6 @@
 }
 .md-cap .ico-inline { margin: 0; }
 .md-cap-vision { border-color: rgb(var(--accent-rgb) / 0.45); color: var(--accent-ink-strong); }
-.md-cap-code { border-color: rgb(var(--warn-rgb) / 0.35); color: #F2D3BF; }
+.md-cap-code { border-color: rgb(var(--warn-rgb) / 0.35); color: var(--warn-ink); }
 .md-cap-think { color: var(--text-muted); }
 .md-item.locked .md-cap { opacity: 0.8; }

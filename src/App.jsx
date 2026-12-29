@@ -30,7 +30,9 @@ import { useAuth } from "./AuthContext";
 import AuthScreen from "./AuthScreen";
 import { buildCompressedSaveFile, downloadSaveFile, parseCompressedSaveFile } from "./eincm";
 import { messageFromRow } from "./messageMapping";
-import SmokeBackground from "./components/SmokeBackground";
+import Backdrop from "./components/Backdrop";
+import KashirMenu, { KashirTabs } from "./components/KashirMenu";
+import { useLook } from "./useLook";
 import HistoryRail from "./components/HistoryRail";
 import MobileTopBar from "./components/MobileTopBar";
 import TopBar from "./components/TopBar";
@@ -86,6 +88,7 @@ export default function App() {
   // Encrypted Incognito Vault (on-device only). Locks itself when the account changes.
   const vault = useVault(user?.id);
   const isMobile = useIsMobile();
+  const kashir = useLook() === "kashirax";
 
   // messages: { id, role: "user"|"assistant", type: "text"|"doc-card"|"search-card"|"doc-gen-card", content, ... }
   const [messages, setMessages] = useState(() => [
@@ -1548,8 +1551,8 @@ export default function App() {
   // show nothing rather than flashing the login screen unnecessarily.
   if (authLoading) {
     return (
-      <div style={{ background: "#000", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ color: "#B09E99", fontSize: 13, fontFamily: "Inter, sans-serif" }}>Loading…</div>
+      <div style={{ background: "var(--ground)", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ color: "var(--text-muted)", fontSize: 13, fontFamily: "var(--font-ui)" }}>Loading…</div>
       </div>
     );
   }
@@ -1559,12 +1562,34 @@ export default function App() {
     return <AuthScreen />;
   }
 
+  // KashirAX shows one sheet at a time: the chat, My chats, the workforces or the settings.
+  const page = settingsOpen
+    ? settingsSection === "account" ? "account" : "look"
+    : historyOpen ? "history" : boxPanelOpen ? "workforces" : isIncognito ? "incognito" : "chat";
+  const goTo = (show) => () => {
+    setSettingsOpen(false);
+    setHistoryOpen(false);
+    show();
+  };
+  const backToChat = () => (page === "incognito" ? startNewChat() : setBoxPanelOpen(false));
+  const kashirNav = {
+    page,
+    onNew: goTo(startNewChat),
+    onChat: goTo(backToChat),
+    onHistory: goTo(() => setHistoryOpen(true)),
+    onWorkforces: goTo(() => openWorkforce(null)),
+    onIncognito: goTo(() => (isIncognito && page !== "incognito" ? setBoxPanelOpen(false) : startIncognitoChat())),
+    onLook: goTo(() => openSettings("appearance")),
+    onAccount: goTo(() => openSettings("account")),
+  };
+
   return (
-    <div className="app-root">
-      <SmokeBackground />
+    <div className="app-root" data-page={page}>
+      <Backdrop />
 
       <div className={`app-shell ${canvasId ? "cv-open" : ""}`}>
-        {!isMobile && (
+        {!isMobile && kashir && <KashirMenu {...kashirNav} />}
+        {!isMobile && !kashir && (
           <HistoryRail
             isIncognito={isIncognito}
             importFileRef={importFileRef}
@@ -1731,6 +1756,8 @@ export default function App() {
 
       </div>
 
+      {isMobile && kashir && <KashirTabs {...kashirNav} />}
+
       {expandedPreview && (
         <PreviewModal
           preview={expandedPreview}
@@ -1743,6 +1770,7 @@ export default function App() {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         initialSection={settingsSection}
+        onSection={setSettingsSection}
       />
 
       <HistorySidebar
@@ -1758,7 +1786,7 @@ export default function App() {
         onVaultUnlock={() => vault.openDialog("unlock")}
         onVaultLock={handleVaultLock}
         onVaultErase={() => vault.openDialog("erase")}
-        showTools={isMobile}
+        showTools={isMobile || kashir}
         onOpenSettings={(section) => { setHistoryOpen(false); openSettings(section); }}
         onOpenBoxes={() => { setHistoryOpen(false); openWorkforce(null); }}
         importFileRef={importFileRef}
