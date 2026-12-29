@@ -434,7 +434,7 @@ export default function AccountSection() {
             <div>
               <div className="acc-transparency-label">Appearance settings</div>
               <div className="acc-transparency-desc">
-                Your look (preset, sliders, text size, spacing and reading width) is kept only in
+                Your look (aesthetic, atmosphere, sliders, text size, spacing and reading width) is kept only in
                 this browser and is never sent to us. Reset data and Delete account do not touch it;
                 use "Reset to defaults" in Appearance instead.
               </div>
@@ -534,95 +534,95 @@ export default function AccountSection() {
         .acc-section.danger { padding-top: 4px; }
 
         .acc-section-title {
-          font-size: 11px; font-weight: 600; color: #A89590;
+          font-size: 11px; font-weight: 600; color: var(--text-muted);
           text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px;
         }
 
         .acc-identity-card {
           display: flex; align-items: center; gap: 12px;
-          background: rgba(255,255,255,0.02); border: 1px solid rgba(255,46,46,0.15);
+          background: rgb(var(--tint-rgb) / 0.02); border: 1px solid rgb(var(--accent-rgb) / 0.15);
           border-radius: 12px; padding: 14px 16px;
         }
 
         .acc-avatar {
           width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
-          background: radial-gradient(circle at 30% 30%, #FF4444, #8B1A1A 70%);
+          background: radial-gradient(circle at 30% 30%, var(--accent), var(--accent-deep) 70%);
           display: flex; align-items: center; justify-content: center;
-          font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px;
-          color: #0a0202;
+          font-family: var(--font-display); font-weight: 700; font-size: 15px;
+          color: var(--on-accent);
         }
 
-        .acc-email { font-size: 13px; font-weight: 500; color: #F2E0DC; }
-        .acc-meta { font-size: 11px; color: #A89590; margin-top: 2px; }
+        .acc-email { font-size: 13px; font-weight: 500; color: var(--text); }
+        .acc-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 
         .acc-logout-btn {
-          margin-left: auto; font-size: 11.5px; color: #E0A8A3; cursor: pointer;
-          padding: 6px 12px; border: 1px solid rgba(255,46,46,0.25); border-radius: 8px;
+          margin-left: auto; font-size: 11.5px; color: var(--accent-ink-dim); cursor: pointer;
+          padding: 6px 12px; border: 1px solid rgb(var(--accent-rgb) / 0.25); border-radius: 8px;
         }
 
-        .acc-logout-btn:hover { background: rgba(255,46,46,0.1); }
+        .acc-logout-btn:hover { background: rgb(var(--accent-rgb) / 0.1); }
 
         .acc-transparency-card {
-          background: rgba(255,255,255,0.02); border: 1px solid rgba(255,46,46,0.12);
+          background: rgb(var(--tint-rgb) / 0.02); border: 1px solid rgb(var(--accent-rgb) / 0.12);
           border-radius: 12px; padding: 6px 16px;
         }
 
         .acc-transparency-row {
           display: flex; gap: 12px; padding: 14px 0;
-          border-bottom: 1px solid rgba(255,46,46,0.08);
+          border-bottom: 1px solid rgb(var(--accent-rgb) / 0.08);
         }
 
         .acc-transparency-row:last-child { border-bottom: none; }
 
         .acc-transparency-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
 
-        .acc-transparency-label { font-size: 12.5px; font-weight: 600; color: #E0D0CC; margin-bottom: 3px; }
-        .acc-transparency-desc { font-size: 11.5px; color: #A89590; line-height: 1.55; }
+        .acc-transparency-label { font-size: 12.5px; font-weight: 600; color: var(--text-soft); margin-bottom: 3px; }
+        .acc-transparency-desc { font-size: 11.5px; color: var(--text-muted); line-height: 1.55; }
 
-        .acc-loading, .acc-error { font-size: 12px; color: #B09E99; }
-        .acc-error { color: #FF9E9E; }
+        .acc-loading, .acc-error { font-size: 12px; color: var(--text-muted); }
+        .acc-error { color: var(--accent-ink); }
 
         .acc-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 
         .acc-summary-stat {
-          background: rgba(255,46,46,0.05); border: 1px solid rgba(255,46,46,0.15);
+          background: rgb(var(--accent-rgb) / 0.05); border: 1px solid rgb(var(--accent-rgb) / 0.15);
           border-radius: 12px; padding: 14px; text-align: center;
         }
 
         .acc-summary-value {
-          font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; color: #F2E0DC;
+          font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--text);
         }
 
-        .acc-summary-label { font-size: 10.5px; color: #B09E99; margin-top: 4px; }
+        .acc-summary-label { font-size: 10.5px; color: var(--text-muted); margin-top: 4px; }
 
-        .acc-danger-desc { font-size: 12px; color: #B09E99; line-height: 1.6; margin-bottom: 12px; }
+        .acc-danger-desc { font-size: 12px; color: var(--text-muted); line-height: 1.6; margin-bottom: 12px; }
 
         .acc-confirm-row { display: flex; gap: 8px; }
 
         .acc-confirm-input {
-          flex: 1; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,46,46,0.25);
-          border-radius: 10px; padding: 10px 14px; color: #EDE2DE; font-size: 12.5px;
+          flex: 1; background: rgb(var(--tint-rgb) / 0.03); border: 1px solid rgb(var(--accent-rgb) / 0.25);
+          border-radius: 10px; padding: 10px 14px; color: var(--text); font-size: 12.5px;
           font-family: inherit; outline: none;
         }
 
-        .acc-confirm-input::placeholder { color: #A08D88; }
+        .acc-confirm-input::placeholder { color: var(--text-muted); }
 
         .acc-danger-btn {
-          padding: 10px 18px; border-radius: 10px; border: 1px solid rgba(255,46,46,0.4);
-          background: rgba(255,46,46,0.12); color: #FFB3B0; font-size: 12.5px;
+          padding: 10px 18px; border-radius: 10px; border: 1px solid rgb(var(--accent-rgb) / 0.4);
+          background: rgb(var(--accent-rgb) / 0.12); color: var(--accent-ink); font-size: 12.5px;
           font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;
         }
 
         .acc-danger-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-        .acc-danger-btn:not(:disabled):hover { background: rgba(255,46,46,0.22); }
+        .acc-danger-btn:not(:disabled):hover { background: rgb(var(--accent-rgb) / 0.22); }
 
         .acc-danger-btn.severe {
-          background: linear-gradient(135deg, #FF2E2E, #8B1A1A); color: #0a0202; border: none;
+          background: var(--accent); color: var(--on-accent); border: none;
         }
 
         .acc-success {
-          font-size: 12.5px; color: #6BC98A; background: rgba(74,222,128,0.08);
-          border: 1px solid rgba(74,222,128,0.3); border-radius: 10px; padding: 12px 14px;
+          font-size: 12.5px; color: var(--good); background: rgb(var(--good-rgb) / 0.08);
+          border: 1px solid rgb(var(--good-rgb) / 0.3); border-radius: 10px; padding: 12px 14px;
         }
       `} />
     </div>

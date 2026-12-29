@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { VenetianMask, MessageSquare, Pin, Trash2, X, Plus, Package, Download } from "lucide-react";
+import { VenetianMask, MessageSquare, Pin, Trash2, X, Plus, Package, Download, Palette, User, Activity, Timer } from "lucide-react";
 import {
   listConversations,
   updateConversation,
@@ -26,6 +26,7 @@ export default function HistorySidebar({
   onVaultErase,
   showTools,
   onOpenBoxes,
+  onOpenSettings,
   importFileRef,
   onImportFile,
 }) {
@@ -180,40 +181,52 @@ export default function HistorySidebar({
             <div className="hs-empty">No chats yet — start one to see it here.</div>
           )}
         </div>
+
+        {showTools && (
+          <div className="hs-foot">
+            <button type="button" className="btn-bare" onClick={() => onOpenSettings("appearance")}><Icon icon={Palette} size={18} />Look</button>
+            <button type="button" className="btn-bare" onClick={() => onOpenSettings("usage")}><Icon icon={Activity} size={18} />Usage</button>
+            <button type="button" className="btn-bare" onClick={() => onOpenSettings("limits")}><Icon icon={Timer} size={18} />Limits</button>
+            <button type="button" className="btn-bare" onClick={() => onOpenSettings("account")}><Icon icon={User} size={18} />Account</button>
+          </div>
+        )}
       </div>
 
       <PageStyle css={`
         .history-sidebar-overlay {
           position: fixed; inset: 0; z-index: 90;
-          background: rgba(0,0,0,0.5);
+          background: rgb(var(--shade-rgb) / 0.5);
           backdrop-filter: blur(3px);
         }
 
         .history-sidebar {
           position: absolute; top: 0; left: 0; height: 100%; width: 340px;
-          background: #0a0505; border-right: 1px solid rgba(255,46,46,0.2);
+          background: var(--panel); border-right: 1px solid rgb(var(--accent-rgb) / 0.2);
           display: flex; flex-direction: column;
-          box-shadow: 30px 0 60px rgba(0,0,0,0.5);
+          box-shadow: 30px 0 60px rgb(var(--shade-rgb) / 0.5);
         }
+
+        .hs-foot { display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
+        .hs-foot button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; font-size: 12px; color: var(--text-soft); }
 
         .hs-header {
           display: flex; align-items: center; justify-content: space-between;
-          padding: 18px 20px; border-bottom: 1px solid rgba(255,46,46,0.1);
+          padding: 18px 20px; border-bottom: 1px solid rgb(var(--accent-rgb) / 0.1);
         }
 
         .hs-title {
-          font-family: 'Space Grotesk', sans-serif; font-weight: 600;
-          font-size: 15px; color: #F2E8E5;
+          font-family: var(--font-display); font-weight: 600;
+          font-size: 15px; color: var(--text-strong);
         }
 
         .hs-close {
           width: 26px; height: 26px; border-radius: 8px;
           display: flex; align-items: center; justify-content: center;
-          cursor: pointer; color: #B09E99; font-size: 12px;
-          border: 1px solid rgba(255,46,46,0.15);
+          cursor: pointer; color: var(--text-muted); font-size: 12px;
+          border: 1px solid rgb(var(--accent-rgb) / 0.15);
         }
 
-        .hs-close:hover { background: rgba(255,46,46,0.1); color: #FF9E9E; }
+        .hs-close:hover { background: rgb(var(--accent-rgb) / 0.1); color: var(--accent-ink); }
 
         .hs-actions { display: flex; gap: 8px; padding: 14px 20px; }
 
@@ -226,39 +239,39 @@ export default function HistorySidebar({
         .hs-action-btn.small { flex: none; }
 
         .hs-action-btn.primary {
-          background: linear-gradient(135deg, #FF2E2E, #8B1A1A);
-          color: #0a0202; box-shadow: 0 0 14px rgba(255,46,46,0.35);
+          background: var(--accent);
+          color: var(--on-accent); box-shadow: 0 0 14px rgb(var(--accent-rgb) / 0.35);
         }
 
         .hs-action-btn.ghost {
-          background: rgba(255,255,255,0.03); border: 1px solid rgba(255,46,46,0.2);
-          color: #C9938D;
+          background: rgb(var(--tint-rgb) / 0.03); border: 1px solid rgb(var(--accent-rgb) / 0.2);
+          color: var(--accent-ink-dim);
         }
 
-        .hs-action-btn.ghost:hover { background: rgba(255,46,46,0.08); }
+        .hs-action-btn.ghost:hover { background: rgb(var(--accent-rgb) / 0.08); }
 
         .hs-action-btn.active {
-          background: rgba(255,46,46,0.2); border: 1px solid #FF2E2E; color: #FFB3B0;
+          background: rgb(var(--accent-rgb) / 0.2); border: 1px solid var(--accent); color: var(--accent-ink);
         }
 
         .hs-error {
           margin: 0 20px 12px; padding: 10px 14px; font-size: 11.5px;
-          background: rgba(255,46,46,0.1); border: 1px solid rgba(255,46,46,0.3);
-          border-radius: 8px; color: #FF9E9E;
+          background: rgb(var(--accent-rgb) / 0.1); border: 1px solid rgb(var(--accent-rgb) / 0.3);
+          border-radius: 8px; color: var(--accent-ink);
         }
 
         .hs-list { flex: 1; overflow-y: auto; padding: 0 12px 20px; }
         .hs-list::-webkit-scrollbar { width: 4px; }
-        .hs-list::-webkit-scrollbar-thumb { background: rgba(255,46,46,0.2); border-radius: 4px; }
+        .hs-list::-webkit-scrollbar-thumb { background: rgb(var(--accent-rgb) / 0.2); border-radius: 4px; }
 
         .hs-section-label {
-          font-size: 10.5px; font-weight: 600; color: #A89590;
+          font-size: 10.5px; font-weight: 600; color: var(--text-muted);
           text-transform: uppercase; letter-spacing: 0.08em;
           padding: 12px 10px 6px;
         }
 
         .hs-loading, .hs-empty {
-          color: #A89590; font-size: 12.5px; text-align: center; padding: 30px 20px;
+          color: var(--text-muted); font-size: 12.5px; text-align: center; padding: 30px 20px;
         }
 
         .hs-item {
@@ -267,22 +280,22 @@ export default function HistorySidebar({
           margin-bottom: 2px; transition: all 0.15s; position: relative;
         }
 
-        .hs-item:hover { background: rgba(255,46,46,0.06); }
-        .hs-item.active { background: rgba(255,46,46,0.14); }
+        .hs-item:hover { background: rgb(var(--accent-rgb) / 0.06); }
+        .hs-item.active { background: rgb(var(--accent-rgb) / 0.14); }
 
-        .hs-item.incognito { background: rgba(139, 26, 26, 0.08); }
-        .hs-item.incognito.active { background: rgba(139, 26, 26, 0.18); }
+        .hs-item.incognito { background: rgb(var(--deep-rgb) / 0.08); }
+        .hs-item.incognito.active { background: rgb(var(--deep-rgb) / 0.18); }
 
         .hs-item-icon { font-size: 13px; flex-shrink: 0; }
 
         .hs-item-title {
-          flex: 1; font-size: 12.5px; color: #D8C4C0;
+          flex: 1; font-size: 12.5px; color: var(--text-soft);
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
         .hs-item-badge {
           font-size: 9px; padding: 2px 6px; border-radius: 6px;
-          background: rgba(255,46,46,0.15); color: #E0A8A3; flex-shrink: 0;
+          background: rgb(var(--accent-rgb) / 0.15); color: var(--accent-ink-dim); flex-shrink: 0;
         }
 
         .hs-item-actions {
@@ -294,11 +307,11 @@ export default function HistorySidebar({
         .hs-item-action {
           width: 22px; height: 22px; border-radius: 6px;
           display: flex; align-items: center; justify-content: center;
-          font-size: 11px; cursor: pointer; color: #B09E99;
+          font-size: 11px; cursor: pointer; color: var(--text-muted);
         }
 
-        .hs-item-action:hover { background: rgba(255,46,46,0.15); color: #FF9E9E; }
-        .hs-item-action.pinned { color: #FFB3B0; }
+        .hs-item-action:hover { background: rgb(var(--accent-rgb) / 0.15); color: var(--accent-ink); }
+        .hs-item-action.pinned { color: var(--accent-ink); }
       `} />
     </div>
   );

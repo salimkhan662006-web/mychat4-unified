@@ -170,9 +170,9 @@ export default function AuthScreen() {
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         .auth-root {
-          background: #000000;
-          font-family: 'Inter', sans-serif;
-          color: #E8E0DC;
+          background: var(--ground);
+          font-family: var(--font-ui);
+          color: var(--text);
           min-height: 100vh; min-height: 100dvh;
           padding: 24px 0;
           display: flex;
@@ -184,79 +184,79 @@ export default function AuthScreen() {
 
         .auth-card {
           position: relative; z-index: 2; width: 380px; max-width: 90vw;
-          background: #0a0506; border: 1px solid rgba(255,46,46,0.34);
+          background: var(--panel); border: 1px solid rgb(var(--accent-rgb) / 0.34);
           border-radius: 20px; padding: 36px 32px;
-          box-shadow: 0 0 60px rgba(255,46,46,0.12), 0 20px 60px rgba(0,0,0,0.6);
+          box-shadow: 0 0 60px rgb(var(--accent-rgb) / 0.12), 0 20px 60px rgb(var(--shade-rgb) / 0.6);
         }
 
         .auth-logo { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 28px; }
 
         .auth-logo-orb {
           width: 52px; height: 52px; border-radius: 50%;
-          background: radial-gradient(circle at 30% 30%, #FF4444, #8B1A1A 70%);
+          background: radial-gradient(circle at 30% 30%, var(--accent), var(--accent-deep) 70%);
           display: flex; align-items: center; justify-content: center;
-          font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px;
-          color: #0a0202; box-shadow: 0 0 28px rgba(255,46,46,0.5);
+          font-family: var(--font-display); font-weight: 700; font-size: 19px;
+          color: var(--on-accent); box-shadow: 0 0 28px rgb(var(--accent-rgb) / 0.5);
         }
 
-        .auth-brand-mark { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em; color: #F2E8E5; }
-        .auth-brand-mark span { color: #FF2E2E; text-shadow: 0 0 20px rgba(255,46,46,0.6); }
+        .auth-brand-mark { font-family: var(--font-display); font-weight: 700; font-size: 20px; letter-spacing: -0.02em; color: var(--text-strong); }
+        .auth-brand-mark span { color: var(--accent); text-shadow: 0 0 20px rgb(var(--accent-rgb) / 0.6); }
 
         .auth-tabs {
-          display: flex; background: rgba(255,255,255,0.03);
-          border: 1px solid rgba(255,46,46,0.15); border-radius: 12px;
+          display: flex; background: rgb(var(--tint-rgb) / 0.03);
+          border: 1px solid rgb(var(--accent-rgb) / 0.15); border-radius: 12px;
           padding: 4px; margin-bottom: 20px;
         }
 
-        .auth-tab { flex: 1; text-align: center; padding: 9px; border-radius: 8px; font-size: 13px; font-weight: 500; color: #B09E99; cursor: pointer; transition: all 0.2s; }
-        .auth-tab.active { background: linear-gradient(135deg, rgba(255,46,46,0.18), rgba(139,26,26,0.25)); color: #FFB3B0; box-shadow: inset 0 0 0 1px rgba(255,46,46,0.3); }
+        .auth-tab { flex: 1; text-align: center; padding: 9px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--text-muted); cursor: pointer; transition: all 0.2s; }
+        .auth-tab.active { background: linear-gradient(135deg, rgb(var(--accent-rgb) / 0.18), rgb(var(--deep-rgb) / 0.25)); color: var(--accent-ink); box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.3); }
 
         .google-btn {
           display: flex; align-items: center; justify-content: center; gap: 10px;
-          padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.04);
-          border: 1px solid rgba(255,46,46,0.2); color: #E8E0DC; font-size: 13.5px;
+          padding: 12px; border-radius: 12px; background: rgb(var(--tint-rgb) / 0.04);
+          border: 1px solid rgb(var(--accent-rgb) / 0.2); color: var(--text); font-size: 13.5px;
           font-weight: 500; cursor: pointer; transition: all 0.2s; margin-bottom: 18px;
         }
 
-        .google-btn:hover { background: rgba(255,46,46,0.08); border-color: rgba(255,46,46,0.35); }
+        .google-btn:hover { background: rgb(var(--accent-rgb) / 0.08); border-color: rgb(var(--accent-rgb) / 0.35); }
 
         .google-icon {
-          width: 20px; height: 20px; border-radius: 50%; background: #fff; color: #333;
+          width: 20px; height: 20px; border-radius: 50%; background: var(--white); color: #333;
           display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
         }
 
-        .auth-divider { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; font-size: 11px; color: #A08D88; }
-        .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: rgba(255,46,46,0.15); }
+        .auth-divider { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; font-size: 11px; color: var(--text-muted); }
+        .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: rgb(var(--accent-rgb) / 0.15); }
 
         .auth-form { display: flex; flex-direction: column; gap: 12px; }
 
         .auth-input {
-          background: rgba(255,255,255,0.03); border: 1px solid rgba(255,46,46,0.2);
-          border-radius: 12px; padding: 12px 16px; color: #EDE2DE; font-size: 13.5px;
+          background: rgb(var(--tint-rgb) / 0.03); border: 1px solid rgb(var(--accent-rgb) / 0.2);
+          border-radius: 12px; padding: 12px 16px; color: var(--text); font-size: 13.5px;
           font-family: inherit; outline: none; transition: border-color 0.2s;
         }
 
-        .auth-input:focus { border-color: rgba(255,46,46,0.5); }
-        .auth-input::placeholder { color: #A08D88; }
+        .auth-input:focus { border-color: rgb(var(--accent-rgb) / 0.5); }
+        .auth-input::placeholder { color: var(--text-muted); }
 
-        .auth-error { background: rgba(255,46,46,0.1); border: 1px solid rgba(255,46,46,0.3); color: #FF9E9E; font-size: 12px; padding: 10px 14px; border-radius: 8px; }
-        .auth-message { background: rgba(74,222,128,0.08); border: 1px solid rgba(74,222,128,0.3); color: #6BC98A; font-size: 12px; padding: 10px 14px; border-radius: 8px; }
+        .auth-error { background: rgb(var(--accent-rgb) / 0.1); border: 1px solid rgb(var(--accent-rgb) / 0.3); color: var(--accent-ink); font-size: 12px; padding: 10px 14px; border-radius: 8px; }
+        .auth-message { background: rgb(var(--good-rgb) / 0.08); border: 1px solid rgb(var(--good-rgb) / 0.3); color: var(--good); font-size: 12px; padding: 10px 14px; border-radius: 8px; }
 
         .auth-submit {
-          background: linear-gradient(135deg, #FF2E2E, #8B1A1A); border: none;
-          border-radius: 12px; padding: 12px; color: #0a0202; font-size: 13.5px;
+          background: var(--accent); border: none;
+          border-radius: 12px; padding: 12px; color: var(--on-accent); font-size: 13.5px;
           font-weight: 600; cursor: pointer; font-family: inherit;
-          box-shadow: 0 0 20px rgba(255,46,46,0.3); transition: all 0.2s;
+          box-shadow: 0 0 20px rgb(var(--accent-rgb) / 0.3); transition: all 0.2s;
         }
 
         .auth-submit:disabled { opacity: 0.5; cursor: not-allowed; }
-        .auth-submit:not(:disabled):hover { box-shadow: 0 0 28px rgba(255,46,46,0.45); }
+        .auth-submit:not(:disabled):hover { box-shadow: 0 0 28px rgb(var(--accent-rgb) / 0.45); }
 
-        .auth-resend { text-align: center; font-size: 12.5px; color: #FF6B6B; cursor: pointer; font-weight: 500; }
+        .auth-resend { text-align: center; font-size: 12.5px; color: var(--accent-soft); cursor: pointer; font-weight: 500; }
         .auth-resend:hover { text-decoration: underline; }
 
-        .auth-footer { text-align: center; margin-top: 20px; font-size: 12px; color: #A89590; }
-        .auth-footer span { color: #FF6B6B; cursor: pointer; font-weight: 500; }
+        .auth-footer { text-align: center; margin-top: 20px; font-size: 12px; color: var(--text-muted); }
+        .auth-footer span { color: var(--accent-soft); cursor: pointer; font-weight: 500; }
         .auth-footer span:hover { text-decoration: underline; }
       `} />
     </div>

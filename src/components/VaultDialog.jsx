@@ -174,42 +174,42 @@ export default function VaultDialog({ mode, onSetup, onUnlock, onErase, onClose 
       <PageStyle css={`
         .vault-overlay {
           position: fixed; inset: 0; z-index: 130;
-          background: rgba(0,0,0,0.78); backdrop-filter: blur(4px);
+          background: rgb(var(--shade-rgb) / 0.78); backdrop-filter: blur(4px);
           display: flex; align-items: center; justify-content: center;
         }
         .vault-dialog {
           width: 440px; max-width: 90vw; max-height: 90vh; overflow-y: auto;
-          background: #0a0505; border: 1px solid rgba(255,46,46,0.25);
+          background: var(--panel); border: 1px solid rgb(var(--accent-rgb) / 0.25);
           border-radius: 18px; padding: 28px;
-          box-shadow: 0 0 60px rgba(255,46,46,0.15);
+          box-shadow: 0 0 60px rgb(var(--accent-rgb) / 0.15);
         }
         .vault-title {
-          font-family: 'Space Grotesk', sans-serif; font-weight: 600;
-          font-size: 16px; color: #F2E8E5; margin-bottom: 8px;
+          font-family: var(--font-display); font-weight: 600;
+          font-size: 16px; color: var(--text-strong); margin-bottom: 8px;
         }
-        .vault-desc { font-size: 12.5px; color: #B09E99; line-height: 1.55; margin-bottom: 14px; }
+        .vault-desc { font-size: 12.5px; color: var(--text-muted); line-height: 1.55; margin-bottom: 14px; }
         .vault-warning {
-          font-size: 12px; color: #FFB3B0; line-height: 1.5; margin-bottom: 14px;
-          background: rgba(255,46,46,0.1); border: 1px solid rgba(255,46,46,0.35);
+          font-size: 12px; color: var(--accent-ink); line-height: 1.5; margin-bottom: 14px;
+          background: rgb(var(--accent-rgb) / 0.1); border: 1px solid rgb(var(--accent-rgb) / 0.35);
           border-radius: 10px; padding: 10px 14px;
         }
         .vault-input {
           width: 100%; margin-bottom: 10px;
-          background: rgba(255,255,255,0.03); border: 1px solid rgba(255,46,46,0.25);
-          border-radius: 10px; padding: 11px 14px; color: #EDE2DE; font-size: 13px;
+          background: rgb(var(--tint-rgb) / 0.03); border: 1px solid rgb(var(--accent-rgb) / 0.25);
+          border-radius: 10px; padding: 11px 14px; color: var(--text); font-size: 13px;
           font-family: inherit; outline: none;
         }
-        .vault-input:focus { border-color: rgba(255,46,46,0.55); }
-        .vault-input::placeholder { color: #A08D88; }
+        .vault-input:focus { border-color: rgb(var(--accent-rgb) / 0.55); }
+        .vault-input::placeholder { color: var(--text-muted); }
         .vault-check {
           display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 12px;
-          font-size: 12px; color: #C9B8B4; cursor: pointer; line-height: 1.4;
+          font-size: 12px; color: var(--text-soft); cursor: pointer; line-height: 1.4;
         }
-        .vault-check input { margin-top: 2px; accent-color: #FF2E2E; }
-        .vault-limits { font-size: 11px; color: #A89590; line-height: 1.55; margin-bottom: 14px; }
+        .vault-check input { margin-top: 2px; accent-color: var(--accent); }
+        .vault-limits { font-size: 11px; color: var(--text-muted); line-height: 1.55; margin-bottom: 14px; }
         .vault-error {
-          font-size: 12px; color: #FF9E9E; margin-bottom: 12px;
-          background: rgba(255,46,46,0.08); border: 1px solid rgba(255,46,46,0.3);
+          font-size: 12px; color: var(--accent-ink); margin-bottom: 12px;
+          background: rgb(var(--accent-rgb) / 0.08); border: 1px solid rgb(var(--accent-rgb) / 0.3);
           border-radius: 8px; padding: 9px 12px;
         }
         .vault-actions { display: flex; gap: 8px; justify-content: flex-end; }
@@ -219,16 +219,16 @@ export default function VaultDialog({ mode, onSetup, onUnlock, onErase, onClose 
         }
         .vault-btn:disabled { opacity: 0.4; cursor: not-allowed; }
         .vault-btn.primary {
-          background: linear-gradient(135deg, #FF2E2E, #8B1A1A); color: #0a0202;
-          box-shadow: 0 0 16px rgba(255,46,46,0.3);
+          background: var(--accent); color: var(--on-accent);
+          box-shadow: 0 0 16px rgb(var(--accent-rgb) / 0.3);
         }
         .vault-btn.ghost {
-          background: rgba(255,255,255,0.03); border-color: rgba(255,46,46,0.2); color: #C9938D;
+          background: rgb(var(--tint-rgb) / 0.03); border-color: rgb(var(--accent-rgb) / 0.2); color: var(--accent-ink-dim);
         }
         .vault-btn.danger {
-          background: rgba(255,46,46,0.15); border-color: rgba(255,46,46,0.45); color: #FFB3B0;
+          background: rgb(var(--accent-rgb) / 0.15); border-color: rgb(var(--accent-rgb) / 0.45); color: var(--accent-ink);
         }
-        .vault-link { margin-top: 14px; font-size: 11px; color: #A89590; text-align: center; line-height: 1.5; }
+        .vault-link { margin-top: 14px; font-size: 11px; color: var(--text-muted); text-align: center; line-height: 1.5; }
       `} />
     </div>
   );

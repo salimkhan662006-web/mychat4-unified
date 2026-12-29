@@ -3,11 +3,10 @@
 
 :root {
   /* Palette */
-  --panel: #0a0506;
-  --glass-ai: rgba(12, 5, 6, 0.956);   /* set by AppearanceContext.jsx */
+  --glass-ai: rgb(var(--card-rgb) / 0.956);   /* set by AppearanceContext.jsx */
   --bubble-user: linear-gradient(135deg, #5c0f15 0%, #2b080c 100%);
-  --edge: rgba(255, 46, 46, 0.14);
-  --edge-strong: rgba(255, 46, 46, 0.34);
+  --edge: rgb(var(--accent-rgb) / 0.14);
+  --edge-strong: rgb(var(--accent-rgb) / 0.34);
 
   /* Shape */
   --r-sm: 6px;
@@ -28,14 +27,14 @@
   -webkit-mask-image: radial-gradient(ellipse 70% 65% at 50% 50%, #000 0%, rgba(0,0,0,0.55) 55%, rgba(0,0,0,0.08) 100%);
   mask-image: radial-gradient(ellipse 70% 65% at 50% 50%, #000 0%, rgba(0,0,0,0.55) 55%, rgba(0,0,0,0.08) 100%);
   /* soft red halo around the seams, like the glow layer in her file */
-  filter: drop-shadow(0 0 4px rgba(255, 0, 51, 0.35));
+  filter: drop-shadow(0 0 4px rgb(var(--accent-rgb) / 0.35));
 }
 @media (max-width: 720px) {
   .app-root::before, .auth-root::before { background-size: 56px 84px; }   /* same shape, smaller on phones */
 }
 
 /* keep the empty-chat wordmark readable on top of the busy centre */
-.app-root .hero-mark, .app-root .hero-sub { text-shadow: 0 0 22px #000, 0 0 8px #000; }
+.app-root .hero-mark, .app-root .hero-sub { text-shadow: 0 0 22px var(--ground), 0 0 8px var(--ground); }
 
 /* ---------- Panels: plain and solid ---------- */
 .app-root .history-sidebar,
@@ -55,15 +54,15 @@
 .app-root .search-card, .app-root .gen-card, .app-root .doc-inline-card, .app-root .sg-card,
 .app-root .tree-diagram, .app-root .bar-chart, .app-root .error-box,
 .app-root .pic-chip, .app-root .md-chip, .app-root .active-doc-pill, .app-root .incognito-badge {
-  background: linear-gradient(rgba(255, 46, 46, 0.06), rgba(255, 46, 46, 0.06)), var(--glass-ai);
+  background: linear-gradient(rgb(var(--accent-rgb) / 0.06), rgb(var(--accent-rgb) / 0.06)), var(--glass-ai);
 }
 /* pointed at, or switched on: a stronger tint on the same solid base */
 .app-root .starter-pill:hover, .app-root .vz-pill:hover, .app-root .msg-action-btn:hover,
 .app-root .md-think-btn:hover:not(:disabled), .app-root .md-chip:hover {
-  background: linear-gradient(rgba(255, 46, 46, 0.12), rgba(255, 46, 46, 0.12)), var(--glass-ai);
+  background: linear-gradient(rgb(var(--accent-rgb) / 0.12), rgb(var(--accent-rgb) / 0.12)), var(--glass-ai);
 }
 .app-root .vz-pill.on, .app-root .md-think-btn.on, .app-root .md-chip.frontier {
-  background: linear-gradient(rgba(255, 46, 46, 0.2), rgba(255, 46, 46, 0.2)), var(--glass-ai);
+  background: linear-gradient(rgb(var(--accent-rgb) / 0.2), rgb(var(--accent-rgb) / 0.2)), var(--glass-ai);
 }
 
 /* ---------- Message bubbles ---------- */
@@ -75,9 +74,9 @@
 }
 .app-root .msg-row.user .msg-bubble {
   background: var(--bubble-user);
-  border: 1px solid rgba(255, 70, 70, 0.28);
+  border: 1px solid rgb(var(--accent-rgb) / 0.28);
   border-radius: var(--r-lg) var(--r-lg) 3px var(--r-lg);
-  color: #FFEDEA;
+  color: var(--text-strong);
 }
 .app-root .typing-bubble { border-radius: 3px var(--r-lg) var(--r-lg) var(--r-lg); }
 
@@ -99,10 +98,10 @@
 }
 .app-root .bx-btn, .app-root .vault-btn, .app-root .hs-action-btn, .app-root .gen-download-btn,
 .app-root .acc-danger-btn, .app-root .acc-logout-btn, .app-root .usage-retry,
-.app-root .mt-menu-item, .app-root .tools-item, .app-root .vs-btn {
+.app-root .tools-item, .app-root .vs-btn {
   border-radius: var(--r-md);
 }
-.app-root .md-menu, .app-root .tools-menu, .app-root .mt-menu { border-radius: var(--r-lg); border-color: var(--edge-strong); }
+.app-root .md-menu, .app-root .tools-menu { border-radius: var(--r-lg); border-color: var(--edge-strong); }
 .app-root .settings-panel { border-radius: 14px; }
 .app-root .preview-modal, .app-root .eincm-dialog, .app-root .vault-dialog { border-radius: 14px; }
 /* chips, badges and pills KEEP their round shape on purpose */
@@ -114,12 +113,12 @@
   box-shadow: none;
 }
 .app-root .input-shell:focus-within {
-  border-color: rgba(255, 46, 46, 0.5);
-  box-shadow: 0 0 calc(var(--glow-intensity, 0.5) * 36px) rgba(255, 46, 46, calc(var(--glow-intensity, 0.5) * 0.14));
+  border-color: rgb(var(--accent-rgb) / 0.5);
+  box-shadow: 0 0 calc(var(--glow-intensity, 0.5) * 36px) rgb(var(--accent-rgb) / calc(var(--glow-intensity, 0.5) * 0.14));
 }
 .app-root .send-btn { border-radius: var(--r-md); box-shadow: none; }
 .app-root .send-btn:hover {
-  box-shadow: 0 0 calc(var(--glow-intensity, 0.5) * 22px) rgba(255, 46, 46, calc(var(--glow-intensity, 0.5) * 0.7));
+  box-shadow: 0 0 calc(var(--glow-intensity, 0.5) * 22px) rgb(var(--accent-rgb) / calc(var(--glow-intensity, 0.5) * 0.7));
 }
 .app-root .attach-btn { border-radius: var(--r-md); border-color: var(--edge); }
 
@@ -133,13 +132,4 @@
 .app-root .provider-tag, .app-root .md-tag, .app-root .hs-item-badge, .app-root .bx-badge,
 .app-root .gen-card-meta, .app-root .doc-info-meta, .app-root .bx-row-meta {
   font-family: var(--mono); letter-spacing: 0.04em;
-}
-
-/* ---------- Desktop only: slimmer rail buttons (phone buttons stay thumb-sized) ---------- */
-@media (min-width: 721px) {
-  .app-root .history-dot { width: 34px; height: 34px; font-size: 14px; }
-  .app-root .history-logo { width: 40px; height: 40px; font-size: 15px; margin-bottom: 26px; }
-  .app-root .history-items { gap: 12px; }
-  .app-root .attach-btn, .app-root .send-btn { width: 34px; height: 34px; }
-  .app-root .history-dot.active { box-shadow: 0 0 14px rgba(255, 46, 46, 0.35); }
 }

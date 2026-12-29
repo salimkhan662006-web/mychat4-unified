@@ -8,8 +8,8 @@ import { MAX_PICTURES } from "../pictureEncode";
 import { kindLabel } from "../uploadRoute";
 import { clock } from "../videoStills";
 
-// Bottom input zone. Desktop: upload / generate / search buttons in the bar.
-// Phone: one "+" Tools button that opens a vertical menu.
+// Bottom input zone. Desktop: the text on top, under it the tools with their names, the Create menu, the model and Send.
+// Phone: the model above, then one "+" Tools button that opens a vertical menu.
 // UP-3: ONE Upload button (it replaces the paperclip and the UP-2b Picture button). It takes any file: documents,
 // PDFs, code, Word, PowerPoint, Excel, pictures and a video. App sorts them (uploadRoute.js). You can also drop files
 // on the input or paste a picture. Everything attached to the next message shows in one tray above the input.
@@ -244,6 +244,30 @@ export default function ChatInput({
 
   const targetRow = canvasTarget && <CanvasTarget target={canvasTarget} use={canvasUse} onRemove={onDropCanvasTarget} />;
   const newCanvas = canvasTarget?.kind === "new";
+  const picker = (
+    <ModelPicker
+      models={models}
+      frontierInfo={frontierInfo}
+      value={selectedModel}
+      onChange={onSelectModel}
+      disabled={loading || generating || searching}
+      thinking={selectedThinking}
+      onThinking={onSelectThinking}
+    />
+  );
+  // Presentation and spreadsheet are made from the typed text, so they say so while there is none.
+  const makeItem = (type, icon, label) => (
+    <button type="button" className={`btn-bare tools-item ${canGenerate ? "" : "dim"}`} disabled={!canGenerate} onClick={() => { setToolsOpen(false); onGenerate(type); }}>
+      <Icon icon={icon} size={16} />
+      <span>{label}{!canGenerate && <small>{generating ? "One is being made now" : "Type what it should be about first"}</small>}</span>
+    </button>
+  );
+  const imageItem = !isIncognito && (
+    <button type="button" className={`btn-bare tools-item ${imageOpen ? "on" : ""}`} onClick={() => { setToolsOpen(false); if (onToggleImage) onToggleImage(); }}>
+      <Icon icon={ImageIcon} size={16} />Create an image
+      {imageOpen && <Icon icon={Check} size={14} className="tools-check" />}
+    </button>
+  );
 
   return (
     <div className={`input-zone ${dropping ? "drop-on" : ""}`} {...dropHandlers}>
@@ -275,17 +299,7 @@ export default function ChatInput({
         forCanvas={!!canvasTarget}
       />
 
-      {!isMobile && (
-        <ModelPicker
-          models={models}
-          frontierInfo={frontierInfo}
-          value={selectedModel}
-          onChange={onSelectModel}
-          disabled={loading || generating || searching}
-          thinking={selectedThinking}
-          onThinking={onSelectThinking}
-        />
-      )}
+      {isMobile && picker}
 
       {uploadInput}
       {isMobile ? (
@@ -308,18 +322,8 @@ export default function ChatInput({
                   <Icon icon={Paperclip} size={16} />Upload a file
                   {attachedCount > 0 && <span className="tools-count">{attachedCount} attached</span>}
                 </button>
-                <button type="button"
-                  className={`btn-bare tools-item ${canGenerate ? "" : "dim"}`}
-                  onClick={() => { setToolsOpen(false); onGenerate("pptx"); }}
-                >
-                  <Icon icon={Presentation} size={16} />Create a presentation
-                </button>
-                <button type="button"
-                  className={`btn-bare tools-item ${canGenerate ? "" : "dim"}`}
-                  onClick={() => { setToolsOpen(false); onGenerate("xlsx"); }}
-                >
-                  <Icon icon={Table} size={16} />Create a spreadsheet
-                </button>
+                {makeItem("pptx", Presentation, "Create a presentation")}
+                {makeItem("xlsx", Table, "Create a spreadsheet")}
                 <button type="button"
                   className={`btn-bare tools-item ${searchMode ? "on" : ""}`}
                   onClick={() => { setToolsOpen(false); onToggleSearch(); }}
@@ -336,16 +340,8 @@ export default function ChatInput({
                     {newCanvas && <Icon icon={Check} size={14} className="tools-check" />}
                   </button>
                 )}
-                {!isIncognito && (
-                  <button type="button"
-                    className={`btn-bare tools-item ${imageOpen ? "on" : ""}`}
-                    onClick={() => { setToolsOpen(false); if (onToggleImage) onToggleImage(); }}
-                  >
-                    <Icon icon={ImageIcon} size={16} />Create an image
-                    {imageOpen && <Icon icon={Check} size={14} className="tools-check" />}
-                  </button>
-                )}
-                <div className="tools-hint">Upload takes documents, PDFs, code, Word, PowerPoint, Excel, up to {MAX_PICTURES} pictures or 1 video. Presentation and spreadsheet use the text you typed.</div>
+                {imageItem}
+                <div className="tools-hint">Upload takes documents, PDFs, code, Word, PowerPoint, Excel, up to {MAX_PICTURES} pictures or 1 video.</div>
               </div>
             )}
           </div>
@@ -353,62 +349,56 @@ export default function ChatInput({
           {sendBtn}
         </div>
       ) : (
-        <div className={`input-shell ${targetRow ? "has-target" : ""}`}>
+        <div className={`input-shell wide ${targetRow ? "has-target" : ""}`}>
           {targetRow}
-          <button type="button"
-            className={`btn-bare attach-btn ${attachedCount ? "active-mode" : ""}`}
-            title="Upload a file: documents, PDFs, code, Word, PowerPoint, Excel, pictures or a video. You can also drop files here or paste a picture."
-           
-            aria-label="Upload a file"
-            onClick={pickFiles}
-          >
-            {busyUpload ? "…" : <Icon icon={Paperclip} />}
-          </button>
-          <button type="button"
-            className="btn-bare attach-btn"
-            title="Create a PowerPoint from your message"
-            onClick={() => onGenerate("pptx")}
-            style={{ opacity: !input.trim() || generating ? 0.4 : 1 }}
-          >
-            <Icon icon={Presentation} />
-          </button>
-          <button type="button"
-            className="btn-bare attach-btn"
-            title="Create an Excel spreadsheet from your message"
-            onClick={() => onGenerate("xlsx")}
-            style={{ opacity: !input.trim() || generating ? 0.4 : 1 }}
-          >
-            <Icon icon={Table} />
-          </button>
-          <button type="button"
-            className={`btn-bare attach-btn ${searchMode ? "active-mode" : ""}`}
-            title={searchMode ? "Web search mode ON — click to turn off" : "Search the web for current info"}
-            onClick={onToggleSearch}
-          >
-            <Icon icon={Search} />
-          </button>
-          {!isIncognito && (
-            <button type="button"
-              className={`btn-bare attach-btn ${newCanvas ? "active-mode" : ""}`}
-              title={newCanvas ? "New canvas ON — click to turn off" : "New canvas: the AI builds a web page or a Python script from your message"}
-             
-              aria-label="New canvas"
-              onClick={onToggleNewCanvas}
-            >
-              <Icon icon={SquareCode} />
-            </button>
-          )}
-          {!isIncognito && (
-            <button type="button"
-              className={`btn-bare attach-btn ${imageOpen ? "active-mode" : ""}`}
-              title={imageOpen ? "Image mode ON — click to close" : "Create an image"}
-              onClick={onToggleImage}
-            >
-              <Icon icon={ImageIcon} />
-            </button>
-          )}
           {textarea}
-          {sendBtn}
+          <div className="tool-row">
+            <button type="button"
+              className={`btn-bare tool-btn ${attachedCount ? "on" : ""}`}
+              title="Upload documents, PDFs, code, Word, PowerPoint, Excel, pictures or a video. You can also drop files here or paste a picture."
+              onClick={pickFiles}
+            >
+              <Icon icon={Paperclip} size={16} /><span>{busyUpload ? "Reading…" : "Upload"}</span>
+            </button>
+            <button type="button"
+              className={`btn-bare tool-btn ${searchMode ? "on" : ""}`}
+              aria-pressed={searchMode}
+              title={searchMode ? "Your next message searches the web. Press to turn off" : "Search the web for current information"}
+              onClick={onToggleSearch}
+            >
+              <Icon icon={Search} size={16} /><span>Search web</span>
+            </button>
+            {!isIncognito && (
+              <button type="button"
+                className={`btn-bare tool-btn ${newCanvas ? "on" : ""}`}
+                aria-pressed={newCanvas}
+                title={newCanvas ? "Your next message starts a new canvas. Press to turn off" : "The AI builds a web page or a Python script from your message"}
+                onClick={onToggleNewCanvas}
+              >
+                <Icon icon={SquareCode} size={16} /><span>Canvas</span>
+              </button>
+            )}
+            <div className="tools-wrap" ref={toolsRef}>
+              <button type="button"
+                className={`btn-bare tool-btn ${toolsOpen || imageOpen ? "on" : ""}`}
+                aria-expanded={toolsOpen}
+                title="Create a presentation, a spreadsheet or an image"
+                onClick={() => setToolsOpen((o) => !o)}
+              >
+                <Icon icon={toolsOpen ? X : Plus} size={16} /><span>Create</span>
+              </button>
+              {toolsOpen && (
+                <div className="tools-menu">
+                  {makeItem("pptx", Presentation, "Presentation (PowerPoint)")}
+                  {makeItem("xlsx", Table, "Spreadsheet (Excel)")}
+                  {imageItem}
+                </div>
+              )}
+            </div>
+            <span className="tool-gap" />
+            {picker}
+            {sendBtn}
+          </div>
         </div>
       )}
     </div>

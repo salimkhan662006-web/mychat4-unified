@@ -1,5 +1,5 @@
 import { useAppearance } from "./AppearanceContext";
-import { PRESETS, matchPreset } from "./appearancePresets";
+import { ATMOSPHERES, LOOKS, lookOf, matchAtmosphere } from "./looks";
 import PageStyle from "./components/PageStyle";
 import { press } from "./press";
 
@@ -20,36 +20,103 @@ const SPACING_OPTIONS = [
 ];
 
 export default function AppearanceSection() {
-  const { settings, updateSetting, resetToDefaults, applyPreset } = useAppearance();
-  const active = matchPreset(settings);
+  const { settings, updateSetting, resetToDefaults, applyAtmosphere } = useAppearance();
+  const look = lookOf(settings.look);
+  const active = matchAtmosphere(settings);
 
   return (
     <div className="settings-body">
       <div className="app-section">
-        <div className="app-section-header">
-          <div className="app-section-title">Look</div>
-          <div className="app-section-value">{active ? PRESETS.find((p) => p.id === active).label : "Custom"}</div>
-        </div>
-        <div className="app-section-desc">
-          One tap sets the smoke, glow, grain, wall, panels and reading width. Text size and spacing stay as you set them. Move any slider below to make your own mix.
-        </div>
-        <div className="app-preset-grid">
-          {PRESETS.map((p) => (
+        <div className="app-section-title">Aesthetic</div>
+        <div className="app-section-desc">Each one has its own background and its own way of working. Your chats, files and settings stay the same.</div>
+        <div className="look-grid">
+          {LOOKS.map((l) => (
             <button
-              key={p.id}
+              key={l.id}
               type="button"
-              className={`app-preset ${active === p.id ? "active" : ""}`}
-              aria-pressed={active === p.id}
-              onClick={() => applyPreset(p.id)}
+              className={`look-card ${look === l.id ? "active" : ""}`}
+              aria-pressed={look === l.id}
+              disabled={!l.ready}
+              onClick={() => updateSetting("look", l.id)}
             >
-              <span className={`app-preset-swatch sw-${p.id}`} aria-hidden="true" />
-              <span className="app-preset-name">{p.label}</span>
-              <span className="app-preset-desc">{p.desc}</span>
+              <span className={`look-picture look-${l.id}`} aria-hidden="true" />
+              <span className="look-name">{l.label}{!l.ready && <span className="look-soon">Not ready yet</span>}</span>
+              <span className="look-desc">{l.desc}</span>
             </button>
           ))}
         </div>
       </div>
 
+      <div className="app-section">
+        <div className="app-section-header">
+          <div className="app-section-title">Atmosphere</div>
+          {!active && <div className="app-section-value">Your own mix</div>}
+        </div>
+        <div className="app-section-desc">
+          {active ? ATMOSPHERES.find((a) => a.id === active).desc : "You changed the sliders under Fine-tune. Pick one of these to go back to a ready mix."}
+        </div>
+        <div className="app-option-row">
+          {ATMOSPHERES.map((a) => (
+            <div key={a.id} className={`app-option-btn ${active === a.id ? "active" : ""}`} {...press(() => applyAtmosphere(a.id))} aria-pressed={active === a.id}>
+              {a.label}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="app-section">
+        <div className="app-section-title">Chat text size</div>
+        <div className="app-section-desc">Applies to all messages in the conversation.</div>
+        <div className="app-option-row">
+          {FONT_SIZES.map((opt) => (
+            <div
+              key={opt.id}
+              className={`app-option-btn ${settings.fontSize === opt.id ? "active" : ""}`}
+              {...press(() => updateSetting("fontSize", opt.id))}
+              aria-pressed={settings.fontSize === opt.id}
+            >
+              {opt.label}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="app-section">
+        <div className="app-section-title">Message spacing</div>
+        <div className="app-section-desc">How much room messages take up and the gap between them.</div>
+        <div className="app-option-row">
+          {SPACING_OPTIONS.map((opt) => (
+            <div
+              key={opt.id}
+              className={`app-option-btn ${settings.messageSpacing === opt.id ? "active" : ""}`}
+              {...press(() => updateSetting("messageSpacing", opt.id))}
+              aria-pressed={settings.messageSpacing === opt.id}
+            >
+              {opt.label}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="app-section">
+        <div className="app-section-title">Reading width</div>
+        <div className="app-section-desc">Narrow keeps the conversation in a centred column on large screens. Phones are not affected.</div>
+        <div className="app-option-row">
+          {WIDTH_OPTIONS.map((opt) => (
+            <div
+              key={opt.id}
+              className={`app-option-btn ${settings.readingWidth === opt.id ? "active" : ""}`}
+              {...press(() => updateSetting("readingWidth", opt.id))}
+              aria-pressed={settings.readingWidth === opt.id}
+            >
+              {opt.label}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <details className="fine-tune">
+        <summary>Fine-tune the background</summary>
       <div className="app-section">
         <div className="app-section-header">
           <div className="app-section-title">Smoke animation intensity</div>
@@ -148,57 +215,6 @@ export default function AppearanceSection() {
       </div>
 
       <div className="app-section">
-        <div className="app-section-title">Chat text size</div>
-        <div className="app-section-desc">Applies to all messages in the conversation.</div>
-        <div className="app-option-row">
-          {FONT_SIZES.map((opt) => (
-            <div
-              key={opt.id}
-              className={`app-option-btn ${settings.fontSize === opt.id ? "active" : ""}`}
-              {...press(() => updateSetting("fontSize", opt.id))}
-              aria-pressed={settings.fontSize === opt.id}
-            >
-              {opt.label}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="app-section">
-        <div className="app-section-title">Message spacing</div>
-        <div className="app-section-desc">How much room messages take up and the gap between them.</div>
-        <div className="app-option-row">
-          {SPACING_OPTIONS.map((opt) => (
-            <div
-              key={opt.id}
-              className={`app-option-btn ${settings.messageSpacing === opt.id ? "active" : ""}`}
-              {...press(() => updateSetting("messageSpacing", opt.id))}
-              aria-pressed={settings.messageSpacing === opt.id}
-            >
-              {opt.label}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="app-section">
-        <div className="app-section-title">Reading width</div>
-        <div className="app-section-desc">Narrow keeps the conversation in a centred column on large screens. Phones are not affected.</div>
-        <div className="app-option-row">
-          {WIDTH_OPTIONS.map((opt) => (
-            <div
-              key={opt.id}
-              className={`app-option-btn ${settings.readingWidth === opt.id ? "active" : ""}`}
-              {...press(() => updateSetting("readingWidth", opt.id))}
-              aria-pressed={settings.readingWidth === opt.id}
-            >
-              {opt.label}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="app-section">
         <div className="app-toggle-row">
           <div>
             <div className="app-section-title" style={{ marginBottom: 4 }}>Background grain texture</div>
@@ -217,9 +233,10 @@ export default function AppearanceSection() {
           </div>
         </div>
       </div>
+      </details>
 
       <div className="app-reset-row" {...press(resetToDefaults)}>
-        Reset to defaults (Ember)
+        Reset to defaults
       </div>
 
       <PageStyle css={`
@@ -229,87 +246,91 @@ export default function AppearanceSection() {
           display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;
         }
 
-        .app-section-title { font-size: 13px; font-weight: 600; color: #F2E0DC; }
+        .app-section-title { font-size: 13px; font-weight: 600; color: var(--text); }
 
         .app-section-value {
-          font-family: 'Space Grotesk', monospace; font-size: 12px; color: #FF9E9E;
-          background: rgba(255,46,46,0.1); padding: 2px 8px; border-radius: 6px;
+          font-family: var(--font-display); font-size: 12px; color: var(--accent-ink);
+          background: rgb(var(--accent-rgb) / 0.1); padding: 2px 8px; border-radius: 6px;
         }
 
-        .app-section-desc { font-size: 11.5px; color: #A89590; margin: 4px 0 12px; line-height: 1.5; }
+        .app-section-desc { font-size: 11.5px; color: var(--text-muted); margin: 4px 0 12px; line-height: 1.5; }
 
         .app-slider {
           width: 100%; height: 5px; border-radius: 4px; appearance: none;
-          background: linear-gradient(90deg, #8B1A1A, #FF2E2E);
+          background: linear-gradient(90deg, var(--accent-deep), var(--accent));
           outline: none; cursor: pointer;
         }
 
         .app-slider::-webkit-slider-thumb {
           appearance: none; width: 16px; height: 16px; border-radius: 50%;
-          background: #fff; box-shadow: 0 0 8px rgba(255,46,46,0.6);
-          cursor: pointer; border: 2px solid #FF2E2E;
+          background: var(--white); box-shadow: 0 0 8px rgb(var(--accent-rgb) / 0.6);
+          cursor: pointer; border: 2px solid var(--accent);
         }
 
         .app-slider-labels {
           display: flex; justify-content: space-between; font-size: 10px;
-          color: #A08D88; margin-top: 6px;
+          color: var(--text-muted); margin-top: 6px;
         }
 
         .app-option-row { display: flex; gap: 8px; }
 
         .app-option-btn {
           flex: 1; text-align: center; padding: 10px; border-radius: 10px;
-          background: rgba(255,255,255,0.02); border: 1px solid rgba(255,46,46,0.15);
-          color: #B09E99; font-size: 12.5px; cursor: pointer; transition: all 0.2s;
+          background: rgb(var(--tint-rgb) / 0.02); border: 1px solid rgb(var(--accent-rgb) / 0.15);
+          color: var(--text-muted); font-size: 12.5px; cursor: pointer; transition: all 0.2s;
         }
 
         .app-option-btn.active {
-          background: rgba(255,46,46,0.16); border-color: #FF2E2E; color: #FFB3B0;
+          background: rgb(var(--accent-rgb) / 0.16); border-color: var(--accent); color: var(--accent-ink);
         }
 
         .app-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 
         .app-toggle {
           width: 42px; height: 24px; border-radius: 20px; flex-shrink: 0;
-          background: rgba(255,255,255,0.08); border: 1px solid rgba(255,46,46,0.2);
+          background: rgb(var(--tint-rgb) / 0.08); border: 1px solid rgb(var(--accent-rgb) / 0.2);
           position: relative; cursor: pointer; transition: background 0.2s;
         }
 
-        .app-toggle.on { background: linear-gradient(135deg, #FF2E2E, #8B1A1A); border-color: transparent; }
+        .app-toggle.on { background: var(--accent); border-color: transparent; }
 
         .app-toggle-knob {
-          width: 18px; height: 18px; border-radius: 50%; background: #fff;
+          width: 18px; height: 18px; border-radius: 50%; background: var(--white);
           position: absolute; top: 2px; left: 2px; transition: left 0.2s;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+          box-shadow: 0 1px 3px rgb(var(--shade-rgb) / 0.4);
         }
 
         .app-toggle.on .app-toggle-knob { left: 21px; }
 
         .app-reset-row {
-          text-align: center; font-size: 12px; color: #A89590; cursor: pointer;
-          padding: 10px; border-top: 1px solid rgba(255,46,46,0.1); margin-top: 8px;
+          text-align: center; font-size: 12px; color: var(--text-muted); cursor: pointer;
+          padding: 10px; border-top: 1px solid rgb(var(--accent-rgb) / 0.1); margin-top: 8px;
         }
 
-        .app-reset-row:hover { color: #FF9E9E; }
+        .app-reset-row:hover { color: var(--accent-ink); }
 
-        .app-preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-
-        .app-preset {
-          display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
-          padding: 10px; border-radius: 10px; cursor: pointer; font: inherit; transition: all 0.2s;
-          background: rgba(255,255,255,0.02); border: 1px solid rgba(255,46,46,0.15); color: #B09E99;
+        .look-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 44%), 1fr)); gap: 10px; }
+        .look-card {
+          display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 12px; text-align: left; font: inherit; cursor: pointer;
+          background: rgb(var(--tint-rgb) / 0.02); border: 1px solid var(--line); color: var(--text-muted); transition: border-color 0.2s;
         }
-        .app-preset:hover { border-color: rgba(255,46,46,0.4); }
-        .app-preset.active { background: rgba(255,46,46,0.16); border-color: #FF2E2E; color: #FFB3B0; }
-        .app-preset-name { font-size: 12.5px; font-weight: 600; color: #F2E0DC; }
-        .app-preset-desc { font-size: 10.5px; line-height: 1.4; color: #A89590; }
+        .look-card:hover:not(:disabled) { border-color: rgb(var(--accent-rgb) / 0.5); }
+        .look-card.active { border-color: var(--accent); background: rgb(var(--accent-rgb) / 0.12); }
+        .look-card:disabled { cursor: default; }
+        .look-card:disabled .look-picture { opacity: 0.55; }
+        .look-picture { height: 74px; border-radius: 8px; margin-bottom: 4px; }
+        .look-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--text); }
+        .look-soon { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+        .look-desc { font-size: 12px; line-height: 1.45; }
+        /* small pictures of the four; their colours are their own, whichever one is on */
+        .look-redrosex { background: url("/scale-wall.svg") center / 32px 48px, radial-gradient(circle at 80% 20%, #7a1515, #0a0304 70%); }
+        .look-kashirax { background: linear-gradient(#a9cbe0 0 38%, #6f8ea3 38% 52%, #e2b63c 52% 60%, #4f8a94 60%); }
+        .look-neoxa { background: linear-gradient(#1b2a4a, #e08a5b 62%, #0e1524 62%); }
+        .look-acentxe { background: linear-gradient(#c9d2dc 1px, transparent 1px) 0 0 / 100% 12px, linear-gradient(90deg, #c9d2dc 1px, transparent 1px) 0 0 / 12px 100%, #f6f8fa; }
 
-        .app-preset-swatch { width: 100%; height: 26px; border-radius: 6px; border: 1px solid rgba(255,46,46,0.12); }
-        .sw-ember    { background: radial-gradient(circle at 30% 70%, rgba(255,46,46,0.45), transparent 60%), #120607; }
-        .sw-obsidian { background: #070405; }
-        .sw-focus    { background: linear-gradient(90deg, #0a0506 25%, #1a0c0d 25% 75%, #0a0506 75%); }
-        .sw-inferno  { background: radial-gradient(circle at 30% 70%, rgba(255,60,40,0.85), transparent 65%), radial-gradient(circle at 80% 20%, rgba(255,46,46,0.5), transparent 55%), #1a0505; }
-        .sw-midnight { background: radial-gradient(circle at 70% 30%, rgba(160,40,50,0.25), transparent 60%), #05030a; }
+        .fine-tune { border-top: 1px solid var(--line); padding: 14px 0; }
+        .fine-tune summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text); min-height: 32px; }
+        .fine-tune[open] summary { margin-bottom: 16px; }
       `} />
     </div>
   );

@@ -4,11 +4,11 @@
 // and locks itself when they run out.
 // Thinking: Low / Mid / High / Max. Each model offers only some of them (the server says which, in
 // model.thinking); the rest are greyed out. A level the model does not offer is answered at the nearest lower one.
-// On a desktop the control sits next to the chip; on a phone it sits inside the opened menu.
+// The control sits inside the opened menu; the chip shows the model and the level.
 // UP-2b: each model in the menu shows its capability chips (model.caps from the server: "vision", "code") and the
 // thinking levels it offers. The server decides the flags; the picker only shows them.
 import { useState, useEffect, useRef } from "react";
-import { ChevronDown, Lock, Eye, Code, Brain } from "lucide-react";
+import { ChevronDown, Lock, Eye, Code, Brain, Gauge } from "lucide-react";
 import Icon from "./Icon";
 import { press } from "../press";
 
@@ -136,19 +136,14 @@ export default function ModelPicker({ models, frontierInfo, value, onChange, dis
       <button type="button"
         className={`btn-bare md-chip ${isFrontier ? "frontier" : ""} ${disabled ? "disabled" : ""}`}
         onClick={() => !disabled && setOpen((o) => !o)}
-        title="Choose which AI model answers"
+        title="Choose which AI model answers, and how long it thinks"
+        aria-expanded={open}
       >
-        <span className="md-chip-dot"></span>
-        <span>{current.label}</span>
+        <Icon icon={Gauge} size={15} />
+        <span>{current.label}{showThinking && `, ${LEVELS.find(([id]) => id === thinking)?.[1].toLowerCase()}`}</span>
         {isFrontier && <span className="md-chip-count">{trialLeft} left</span>}
-        {showThinking && thinking !== "low" && (
-          <span className="md-chip-count md-chip-think">{LEVELS.find(([id]) => id === thinking)?.[1]}</span>
-        )}
         <span className="md-chip-caret"><Icon icon={ChevronDown} size={12} /></span>
       </button>
-
-      {showThinking && control("inline")}
-      {showThinking && hint && <div className="md-think-hint inline">{hint}</div>}
 
       {open && (
         <div className="md-menu">
@@ -192,4 +187,4 @@ export default function ModelPicker({ models, frontierInfo, value, onChange, dis
       )}
     </div>
   );
-}
+}
