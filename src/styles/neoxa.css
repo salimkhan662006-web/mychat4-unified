@@ -291,7 +291,7 @@
 [data-look="neoxa"] .auth-logo-orb { display: none; }
 [data-look="neoxa"] .auth-brand-mark { font-size: 28px; }
 [data-look="neoxa"] .auth-brand-mark span { text-shadow: none; }
-[data-look="neoxa"] .auth-card :is(.auth-tabs, .auth-tab, .auth-google-btn, .auth-google) { border-radius: 0; }
+[data-look="neoxa"] .auth-card :is(.auth-tabs, .auth-tab, .google-btn) { border-radius: 0; }
 [data-look="neoxa"] .auth-card .auth-input { border: 1px solid #6a86cc; border-radius: 0; background: var(--ground); font-size: 16px; }
 [data-look="neoxa"] .auth-tab.active { background: var(--accent); color: var(--on-accent); box-shadow: none; }
 [data-look="neoxa"] .auth-submit, [data-look="neoxa"] .auth-submit:not(:disabled):hover { background: var(--accent); color: var(--on-accent); border-radius: 0; box-shadow: none; }
