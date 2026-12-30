@@ -240,7 +240,9 @@ export default function BoxRepo({ boxId, repo, onRepo, back, onBackDone, onError
           <>
             <div className="bx-hint">
               Connect a repository from your GitHub account. You choose at GitHub which repositories IsahiriAI can reach. It can
-              only read them, never change them. Connecting shows the AI nothing: you see the file list first and approve it.
+              only read them, never change them. The AI sees what is inside a file only after you
+              approve it. In a chat it also gets the names of files that still wait for you, so it can ask for them. It never gets
+              the names of files you leave out.
             </div>
             <button type="button" className="bx-btn primary" disabled={!!busy} onClick={signIn}>Connect GitHub</button>
           </>

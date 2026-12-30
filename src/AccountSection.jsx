@@ -274,11 +274,13 @@ export default function AccountSection({ about }) {
                 repository you connect to a workforce we store its name, its number, whether it is private, the branch and the
                 version you last looked at, your GitHub user name and number, your &quot;leave out&quot; rules and the names of files you said no to in a chat. IsahiriAI can only read
                 repositories, never change them. The file list shows you names and sizes; a file&apos;s content is only downloaded
-                when you approve it, and no AI sees any of it before that. Approved files are checked and stored like files you upload,
+                when you approve it, and no AI sees any of its content before that. Approved files are checked and stored like files you upload,
                 with their folder and their version on GitHub. Names and contents of files you leave out are not
                 stored, unless you write a name as a rule. A file you approve can still mention them, for example a README that lists
                 other files, and then the AI reads that mention. New files wait for your approval.
-                When a file that waits would help with an answer, a card in the chat asks you; the app compares names for that, and no AI is told them.
+                When you ask something in a chat with this workforce, the AI provider that answers also gets the names and folders of files that still wait for
+                your approval, so the AI can ask for the ones it needs; a card in the chat then asks you. It never gets
+                names of files you left out or said no to in a chat.
                 Disconnect deletes the connection and every file that came from the repository; so do deleting the workforce, Reset data and
                 Delete account. To take away the access at GitHub too, uninstall IsahiriAI Exodus in your GitHub settings.
               </div>
