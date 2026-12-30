@@ -105,7 +105,9 @@ export default function AccountSection({ about }) {
                 chart, table or flow for an answer (the second choice under it), the data of that visual and
                 the app's check of its numbers against the answer are saved with that answer and deleted
                 with it. The visual is drawn in your browser, no extra AI request is made for it, and
-                Download saves the file only on your device.
+                Download saves the file only on your device. With &ldquo;Show the thinking&rdquo; on, our server passes on what the
+                AI wrote before its answer. It can repeat text from your messages and files. We don&apos;t save it or write it to our logs, and
+                it is gone when you open the chat again.
               </div>
             </div>
           </div>

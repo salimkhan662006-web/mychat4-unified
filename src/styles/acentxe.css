@@ -561,3 +561,9 @@
 [data-look="acentxe"] .msg-editor-foot .bx-btn { min-height: 44px; }
 [data-look="acentxe"] :is(.msg-versions span, .msg-past) { padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); }
 [data-look="acentxe"] .msg-row.editing { counter-increment: question; }
+
+/* How it thought: a tile of its own, over the whole width */
+.ax-row > .ax-tile.th-tile.th-tile { grid-column: 1 / -1; }
+.th-tile .th-body { margin: 0; padding: 0; border: 0; }
+[data-look="acentxe"] .th-tile .th-text { font-size: 15px; color: var(--text); }
+[data-look="acentxe"] :is(.th-knob, .th-knob i) { border-radius: 0; }
