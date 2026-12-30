@@ -133,7 +133,7 @@ export default function ChatInput({
   loading, generating, searching, uploading, onUploadFiles,
   activeDoc, onClearDoc, models, frontierInfo, selectedModel, onSelectModel,
   isIncognito, imageOpen, onToggleImage, onImageStarted, imageBusy,
-  selectedThinking, onSelectThinking, canStop, onStop,
+  selectedThinking, onSelectThinking, showThinking, onShowThinking, canStop, onStop,
   pictures = [], pictureBusy = false, preparing = false, onRemovePicture, video = null, onRemoveVideo,
   modelSees = false, visionModel = null, onUseVisionModel,
   canvasTarget = null, canvasUse = null, onDropCanvasTarget, onToggleNewCanvas,
@@ -322,6 +322,8 @@ export default function ChatInput({
       disabled={loading || generating || searching}
       thinking={selectedThinking}
       onThinking={onSelectThinking}
+      shows={showThinking}
+      onShows={onShowThinking}
     />
   );
   // Presentation and spreadsheet are made from the typed text, so they say so while there is none.

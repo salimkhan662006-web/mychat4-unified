@@ -30,6 +30,7 @@ import HistorySidebar from "./HistorySidebar";
 import { useAuth } from "./AuthContext";
 import AuthScreen from "./AuthScreen";
 import { buildCompressedSaveFile, downloadSaveFile, parseCompressedSaveFile, unpackMessage } from "./eincm";
+import { keepThoughts, levelsOf, readShow, saveShow } from "./thinking";
 import { messageFromRow } from "./messageMapping";
 import { foldRows, replaceMessage, shownMessages } from "./messageVersions";
 import Backdrop from "./components/Backdrop";
@@ -160,6 +161,10 @@ export default function App() {
   const [selectedModel, setSelectedModel] = useState("auto");
   // Thinking level (UP-2a): low | mid | high | max. Kept for this session only, so a costly level is never left on by accident.
   const [selectedThinking, setSelectedThinking] = useState("low");
+  // "Show the thinking": the switch, and what the models wrote before the answers on the screen: { message id: thoughts }.
+  const [showThinking, setShowThinking] = useState(readShow);
+  const [thoughts, setThoughts] = useState({});
+  useEffect(() => setThoughts((prev) => keepThoughts(prev, messages)), [messages]);
   // UP-2b pictures attached to the NEXT message: [{ key, id, url, width, height, bytes, name }]. `url` is a local
   // preview (blob:) that never leaves this browser; `id` is the server's 10-minute memory hold. Never in incognito.
   const [pictures, setPictures] = useState([]);
@@ -310,8 +315,9 @@ export default function App() {
 
   // Shows an answer and saves it. `swap` = what it replaces: { ids, replaces, user?, userMeta? }; `user` is the edited
   // message, which is shown and saved together with its answer, so nothing changes when the AI fails.
-  function deliverAnswer(convId, answer, meta, swap = null) {
+  function deliverAnswer(convId, answer, meta, swap = null, thought = null) {
     const msg = { id: nextId(), role: "assistant", type: "text", ...answer };
+    if (thought) setThoughts((prev) => ({ ...prev, [msg.id]: thought }));
     if (swap) {
       setMessages((prev) => replaceMessage(prev, swap.ids, swap.user ? [swap.user, msg] : [msg]));
       setReplacing(null);
@@ -1119,7 +1125,7 @@ export default function App() {
     };
     const askTheAi = async (mayAsk) => {
       const got = await withWakeDetection(
-        sendMessage(history, text, boxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap, approvedForRef.current.get(askedKey), mayAsk)
+        sendMessage(history, text, boxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap, approvedForRef.current.get(askedKey), mayAsk, showThinking)
       );
       if (got.trial_left !== null && got.trial_left !== undefined) {
         setFrontierInfo((f) => (f ? { ...f, trial_left: got.trial_left } : f));
@@ -1162,7 +1168,7 @@ export default function App() {
         ...(data.structure ? { structure: data.structure } : {}),
         ...(data.trace ? { trace: data.trace } : {}), // IM-5a: saved so a reopened chat shows it too
         ...(extra.regenerated ? { regenerated: true } : {}),
-      }, swap);
+      }, swap, data.thoughts);
       // A plain note when the answer used a lower level than the one picked (a daily limit, or Max on a free model).
       // It is a status line: never saved, never sent to the AI.
       if (data.thinking_note) pushMessage(systemMessage(data.thinking_note, { isStatus: true }));
@@ -1673,15 +1679,16 @@ export default function App() {
     const order = ["low", "mid", "high", "max"];
     const cur = models.find((m) => m.id === selectedModel) || models[0];
     if (!cur || !Array.isArray(cur.thinking)) return;
-    if (cur.thinking.includes(selectedThinking)) return;
+    const offered = levelsOf(cur, showThinking);
+    if (offered.includes(selectedThinking)) return;
     for (let i = order.indexOf(selectedThinking); i >= 0; i--) {
-      if (cur.thinking.includes(order[i])) {
+      if (offered.includes(order[i])) {
         setSelectedThinking(order[i]);
         return;
       }
     }
     setSelectedThinking("low");
-  }, [models, selectedModel, selectedThinking]);
+  }, [models, selectedModel, selectedThinking, showThinking]);
 
   function handleSelectModel(id) {
     setSelectedModel(id);
@@ -1920,6 +1927,7 @@ export default function App() {
             hero={isMobile}
             models={models}
             messages={shown}
+            thoughts={thoughts}
             scrollKey={messages}
             streamingMsgId={streamingMsgId}
             displayed={displayed}
@@ -1973,6 +1981,8 @@ export default function App() {
             onSelectModel={handleSelectModel}
             selectedThinking={selectedThinking}
             onSelectThinking={setSelectedThinking}
+            showThinking={showThinking}
+            onShowThinking={(on) => { setShowThinking(on); saveShow(on); }}
             canStop={stoppable || !!streamingMsgId}
             onStop={handleStop}
             activeDoc={activeDoc}

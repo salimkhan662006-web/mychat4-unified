@@ -63,7 +63,7 @@ async function failed(res) {
  * Sends a chat message and returns the AI's reply plus which provider
  * answered. Works whether or not the user is logged in.
  */
-export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null, askMap = false, focusFiles = [], mayAsk = false) {
+export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null, askMap = false, focusFiles = [], mayAsk = false, showThinking = false) {
   // Only real conversation turns go to the AI: skip document cards, generated-file
   // cards, and the app's own greeting/status messages (isGreeting).
   const formattedHistory = history
@@ -83,6 +83,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
       ...(boxId ? { box_id: boxId } : {}),
       ...(model && model !== "auto" ? { model } : {}),
       ...(thinking && thinking !== "low" ? { thinking } : {}), // UP-2a: low is the default, so it is not sent
+      ...(showThinking ? { show_thinking: true } : {}), // the reply then holds what the model wrote before its answer
       ...(imageIds && imageIds.length ? { image_ids: imageIds } : {}), // UP-2b: ids only; the pictures were uploaded first
       // UP-3: the ids are the stills of ONE video: only its length and where each still was taken (never the video)
       ...(video && imageIds && imageIds.length ? { video: { seconds: video.seconds, at: video.at } } : {}),
@@ -99,7 +100,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
     throw await failed(res);
   }
 
-  return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note, images, images_note, stills, trace } or { need: { files, near, commit, full_name }, trial_left }
+  return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note, images, images_note, stills, trace, thoughts } or { need: { files, near, commit, full_name }, trial_left }
 }
 
 /**
