@@ -63,7 +63,7 @@ async function failed(res) {
  * Sends a chat message and returns the AI's reply plus which provider
  * answered. Works whether or not the user is logged in.
  */
-export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null, askMap = false, focusFiles = []) {
+export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null, askMap = false, focusFiles = [], mayAsk = false) {
   // Only real conversation turns go to the AI: skip document cards, generated-file
   // cards, and the app's own greeting/status messages (isGreeting).
   const formattedHistory = history
@@ -89,6 +89,8 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
       // IM-5a: "Ask about this map": the workforce map goes with this one message
       ...(askMap && boxId ? { ask_map: true } : {}),
       // Exodus 2c: files the person just approved for this message come first in what the AI reads
+      // Exodus 2d: the AI gets the names of files that wait for approval and may answer { need } instead of a reply
+      ...(mayAsk && boxId ? { may_ask: true } : {}),
       ...(focusFiles.length && boxId ? { focus_files: focusFiles } : {}),
     }),
   });
@@ -97,7 +99,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
     throw await failed(res);
   }
 
-  return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note, images, images_note, stills, trace }
+  return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note, images, images_note, stills, trace } or { need: { files, near, commit, full_name }, trial_left }
 }
 
 /**
@@ -542,9 +544,9 @@ export const listRepoBranches = (boxId) => boxRequest("POST", `/boxes/${boxId}/r
 export const checkRepo = (boxId) => boxRequest("POST", `/boxes/${boxId}/repo/check`, null, "Could not read the repository");
 export const copyRepoFiles = (boxId, commit, paths, hide = false) =>
   boxRequest("POST", `/boxes/${boxId}/repo/copy`, { commit, paths, hide }, "Could not copy the files");
-// Step 2c: files that still wait for approval and would help with this question
+// Step 2c: files that still wait for approval and are named in this question (the AI asks for others itself, see sendMessage)
 export const wantedRepoFiles = (boxId, question, signal) =>
-  boxRequest("POST", `/boxes/${boxId}/repo/wanted`, { question }, "Could not look for more files", signal);
+  boxRequest("POST", `/boxes/${boxId}/repo/wanted`, { question, named_only: true }, "Could not look for more files", signal);
 export const denyRepoFiles = (boxId, paths) => boxRequest("POST", `/boxes/${boxId}/repo/deny`, { paths }, "Could not save your answer");
 export const askRepoFilesAgain = (boxId) => boxRequest("POST", `/boxes/${boxId}/repo/deny`, { forget: true }, "Could not save this");
 

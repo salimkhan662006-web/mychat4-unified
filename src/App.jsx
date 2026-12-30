@@ -1035,7 +1035,7 @@ export default function App() {
 
   // Exodus 2c: before a question goes to the AI, look for files of the connected repository that would help and still
   // wait for approval. Resolves to { approved, notes } when there is nothing to ask or the person has chosen, and to null
-  // when they left the chat or took the workforce off. Stop rejects it. Names are compared by the server; no AI gets them.
+  // when they left the chat or took the workforce off. Stop rejects it. The server compares names for this.
   async function askForFiles(text, boxId, chat, signal) {
     let got;
     try {
@@ -1045,6 +1045,11 @@ export default function App() {
       console.warn("Looking for more files failed (non-fatal):", err.message); // the question still goes to the AI
       return { approved: [], notes: [] };
     }
+    return chooseFiles(got, boxId, chat, signal);
+  }
+
+  // Shows the card and waits for the choice. Also used when the AI itself asks for files (2d).
+  async function chooseFiles(got, boxId, chat, signal) {
     if (hereRef.current.chat !== chat || hereRef.current.boxId !== boxId) return null;
     if (!got.files.length) return { approved: [], notes: [] };
     try {
@@ -1070,8 +1075,25 @@ export default function App() {
     setStoppable(true);
     const boxId = effectiveBoxId;
     const askedKey = `${boxId}\n${text}`;
-    let sent = false;
+    let stage = "before"; // then "sent", and "asking" while the card shows what the AI asked for
     const stoppedEarly = () => pushMessage(systemMessage("Stopped before the AI was asked, so this message doesn't count toward your limits.", { isStatus: true }));
+    const stoppedAsking = () => pushMessage(systemMessage("Stopped before an answer. The AI had read your message to ask for files, so it counts toward your daily limits.", { isStatus: true }));
+    const keepChoice = (choice) => {
+      if (choice.approved.length) {
+        approvedForRef.current.set(askedKey, [...new Set([...(approvedForRef.current.get(askedKey) || []), ...choice.approved])]);
+      }
+      choice.notes.forEach((note) => pushMessage(systemMessage(note, { isStatus: true })));
+    };
+    const askTheAi = async (mayAsk) => {
+      const got = await withWakeDetection(
+        sendMessage(history, text, boxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap, approvedForRef.current.get(askedKey), mayAsk)
+      );
+      if (got.trial_left !== null && got.trial_left !== undefined) {
+        setFrontierInfo((f) => (f ? { ...f, trial_left: got.trial_left } : f));
+        if (got.trial_left <= 0) setSelectedModel("auto"); // trial used up: back to the free chain
+      }
+      return got;
+    };
     try {
       if (boxId) {
         const choice = await askForFiles(text, boxId, convId, controller.signal);
@@ -1079,18 +1101,22 @@ export default function App() {
           if (hereRef.current.chat === convId) stoppedEarly();
           return;
         }
-        if (choice.approved.length) {
-          approvedForRef.current.set(askedKey, [...new Set([...(approvedForRef.current.get(askedKey) || []), ...choice.approved])]);
-        }
-        choice.notes.forEach((note) => pushMessage(systemMessage(note, { isStatus: true })));
+        keepChoice(choice);
       }
-      sent = true;
-      const data = await withWakeDetection(
-        sendMessage(history, text, boxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap, approvedForRef.current.get(askedKey))
-      );
-      if (data.trial_left !== null && data.trial_left !== undefined) {
-        setFrontierInfo((f) => (f ? { ...f, trial_left: data.trial_left } : f));
-        if (data.trial_left <= 0) setSelectedModel("auto"); // trial used up: back to the free chain
+      stage = "sent";
+      // Exodus 2d: once per question the AI may ask for files instead of answering. Then the person chooses, and the
+      // question goes out again, this time for the answer.
+      let data = await askTheAi(!!boxId && !pictureIds.length);
+      if (data.need) {
+        stage = "asking";
+        const choice = await chooseFiles(data.need, boxId, convId, controller.signal);
+        if (!choice) {
+          if (hereRef.current.chat === convId) stoppedAsking();
+          return;
+        }
+        keepChoice(choice);
+        stage = "sent";
+        data = await askTheAi(false);
       }
       const msgId = pushMessage({
         role: "assistant",
@@ -1114,8 +1140,9 @@ export default function App() {
         ...(extra.regenerated ? { regenerated: true } : {}),
       });
     } catch (err) {
-      if (err?.name === "AbortError" && !sent) {
-        stoppedEarly();
+      if (err?.name === "AbortError" && stage !== "sent") {
+        if (stage === "asking") stoppedAsking();
+        else stoppedEarly();
         return;
       }
       if (err?.name === "AbortError") {

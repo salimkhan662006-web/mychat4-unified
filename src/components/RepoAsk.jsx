@@ -1,6 +1,6 @@
 // Exodus step 2c: a question that needs files the AI may not see yet waits for this card: Approve, Deny, or Pick from the
-// list. The answer is written once, after the choice. No AI is told these names, and nothing is copied before the person
-// says so. ask.finish({ approved, notes }) lets the question go on (App.jsx askForFiles).
+// list. The answer is written once, after the choice. The app finds files the person named; the AI asks for others, knowing
+// only their names (2d). Nothing is copied, and no AI sees what is inside, before the person says so. ask.finish({ approved, notes }) lets the question go on (App.jsx askForFiles).
 import { useEffect, useRef, useState } from "react";
 import { FolderLock } from "lucide-react";
 import Icon from "./Icon";
@@ -8,7 +8,7 @@ import FlagList from "./FlagList";
 import { baseName, copyAll, folderOf } from "../repoPick";
 import { changeRepo, copyRepoFiles, denyRepoFiles, getBoxRepo, rescanBoxLines } from "../api";
 
-const WHY = { question: "you named it", words: "its name fits your question" };
+const WHY = { ai: "the AI asks for it", question: "you named it", words: "its name fits your question" };
 const files = (n) => `${n} file${n === 1 ? "" : "s"}`;
 const NAMED = 3;
 const names = (paths) => paths.slice(0, NAMED).map(baseName).join(", ") + (paths.length > NAMED ? ` and ${paths.length - NAMED} more` : "");
@@ -115,6 +115,7 @@ export default function RepoAsk({ ask }) {
   );
 
   const n = ask.files.length;
+  const byAi = ask.files.some((f) => f.why === "ai");
   const without = (
     <button type="button" className="bx-btn ghost" disabled={!!busy} onClick={() => goOn()}>
       {some ? "Answer with the rest" : "Answer without"}
@@ -132,8 +133,10 @@ export default function RepoAsk({ ask }) {
         <>
           <div className="ra-title" role="status"><Icon icon={FolderLock} size={15} />{n === 1 ? "May the AI see this file?" : `May the AI see these ${n} files?`}</div>
           <div className="ra-note">
-            Your question may need {n === 1 ? "it" : "them"}. {n === 1 ? "It is" : "They are"} in {ask.full_name}, and the AI has not
-            seen {n === 1 ? "it" : "them"}. The answer comes after you choose.
+            {byAi
+              ? `The AI asks for ${n === 1 ? "it" : "them"} to answer you. It knows the ${n === 1 ? "name" : "names"}, but not what is inside.`
+              : `Your question may need ${n === 1 ? "it" : "them"}, and the AI has not seen what is inside.`}
+            {" "}{n === 1 ? "It is" : "They are"} in {ask.full_name}. The answer comes after you choose.
           </div>
           <ul className="ra-list">{ask.files.map((f) => row(f.path, WHY[f.why]))}</ul>
           {picked && ask.near.length > 0 && (
