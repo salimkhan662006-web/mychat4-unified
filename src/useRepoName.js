@@ -12,5 +12,5 @@ export function useRepoName(boxId, version = 0) {
       .catch((err) => console.warn("Sending to GitHub is not offered (non-fatal):", err.message));
     return () => { left = true; };
   }, [boxId, version]);
-  return got?.box === boxId ? got.name : null;
+  return got && got.box === boxId ? got.name : null; // boxId is undefined while a canvas loads
 }
