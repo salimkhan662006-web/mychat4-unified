@@ -71,6 +71,7 @@ export default function RepoChange({ ask }) {
   const one = items.length === 1;
   const chosen = items.filter((i) => picked.has(i.path));
   const look = chosen.filter(doubtful);
+  const uncompared = chosen.filter((i) => i.edited || !i.check);      // the AI's words were not about this text
   const stopped = chosen.filter((i) => i.stops.length);
 
   async function run(words, work) {
@@ -155,7 +156,7 @@ export default function RepoChange({ ask }) {
   );
   const details = (item) => (editing === item.path
     ? <Editor key={item.path} item={item} busy={!!busy} onCancel={() => setEditing(null)} onDone={(text) => takeText(item, text)} />
-    : <><Places item={item} />{flags(item)}{!one && <dl className="rc-facts"><ChangeMarks item={item} /></dl>}{!one && <div className="rc-more">{editButton(item, "bx-link")}</div>}</>);
+    : <><Places item={item} />{flags(item)}{!one && <dl className="rc-facts"><ChangeMarks item={item} /></dl>}{!one && <div className="rc-more">{editButton(item, "btn-bare bx-link")}</div>}</>);
 
   let body;
   if (newer.length) {
@@ -219,7 +220,9 @@ export default function RepoChange({ ask }) {
               {one && <ChangeMarks item={item} />}
               {!one && chosen.some((i) => i.check) && (
                 <div><dt>What the AI says, compared with the lines</dt>
-                  {look.length ? <dd><span className="check-mark care">look at {look.map((i) => baseName(i.path)).join(", ")}</span></dd> : <dd className="good">fits</dd>}
+                  {look.length > 0 && <dd><span className="check-mark care">look at {look.map((i) => baseName(i.path)).join(", ")}</span></dd>}
+                  {uncompared.length > 0 && <dd><span className="check-mark none">not compared: {uncompared.map((i) => baseName(i.path)).join(", ")}</span></dd>}
+                  {!look.length && !uncompared.length && <dd className="good">fits</dd>}
                 </div>
               )}
               {!chosen.some((i) => i.stops.length || i.personal.length) && <div><dt>Keys and private lines</dt><dd className="good">nothing found</dd></div>}
