@@ -1,9 +1,8 @@
 // NeoXA: the "Access record" beside a workforce: what the AI can read, what it never gets, and the files as a small map.
-import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Waypoints } from "lucide-react";
 import Icon from "./Icon";
-import { listBoxFiles, listBoxLines } from "../api";
+import { useBoxAccess } from "../useBoxAccess";
 
 const MAP_FILES = 24; // more than this is only readable in the big graph
 const W = 270, H = 170;
@@ -19,7 +18,7 @@ function SmallMap({ files, lines }) {
     <svg className="nx-map" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${files.length} files and ${drawn.length} lines between them`}>
       {drawn.map((l) => {
         const [x1, y1] = spot.get(l.a_id), [x2, y2] = spot.get(l.b_id);
-        return <line key={l.id} className={l.kind === "u" ? "yours" : ""} x1={x1} y1={y1} x2={x2} y2={y2} />;
+        return <line key={l.id} className={l.kind !== "a" ? "yours" : ""} x1={x1} y1={y1} x2={x2} y2={y2} />;
       })}
       {files.map((f) => {
         const [x, y] = spot.get(f.id);
@@ -30,16 +29,7 @@ function SmallMap({ files, lines }) {
 }
 
 export default function NeoAccess({ host, boxId, version, notes, maxNotes, onOpenMap }) {
-  const [got, setGot] = useState(null); // { box, files, lines }
-  useEffect(() => {
-    let left = false;
-    Promise.all([listBoxFiles(boxId), listBoxLines(boxId).catch(() => ({ lines: [] }))])
-      .then(([f, l]) => !left && setGot({ box: boxId, files: f.files || [], lines: l.lines || [] }))
-      .catch((err) => console.warn("Access record unavailable (non-fatal):", err.message)); // the files tab shows the error itself
-    return () => { left = true; };
-  }, [boxId, version]);
-
-  const { files, lines } = got?.box === boxId ? got : { files: null, lines: [] };
+  const { files, lines } = useBoxAccess(boxId, version);
   const off = (files || []).filter((f) => f.ai_off).length;
   const hidden = (files || []).filter((f) => !f.ai_off).reduce((sum, f) => sum + (f.hidden_lines || 0), 0);
   const count = (n) => `${n} file${n === 1 ? "" : "s"}`;

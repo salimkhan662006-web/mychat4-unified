@@ -2,12 +2,14 @@
 // Upload text/code/PDF files into a box, see what is stored, delete files.
 // Only extracted text is kept on the server, never the original file.
 import { useState, useEffect, useRef } from "react";
-import { FileText } from "lucide-react";
+import { Eye, EyeOff, FileText, MoreHorizontal } from "lucide-react";
 import { listBoxFiles, uploadBoxFile, deleteBoxFile, setBoxFileAiOff, rescanBoxLines, getBoxUse } from "../api";
 import { fileUseText } from "../routeKinds";
 import { planUploads, roomFor, uploadAll } from "../boxUpload";
 import Icon from "./Icon";
 import FlagList from "./FlagList";
+import { Bar } from "./AcentParts";
+import { useLook } from "../useLook";
 import { baseName, folderOf } from "../repoPick";
 import { confirmDialog } from "../confirm";
 
@@ -34,6 +36,8 @@ export default function BoxFiles({ boxId, version = 0, onError, onChanged, onAiO
   const [report, setReport] = useState(null); // { added, skipped } after adding files
   const [newOff, setNewOff] = useState(false); // Exodus: add the next files with "Never send to AI" on
   const [flagged, setFlagged] = useState([]); // Exodus: { file, name, flags, count, canHide, reason, aiOff }; nothing of them is stored
+  const acent = useLook() === "acentxe"; // a bar for every file, its buttons under "..."
+  const [openRow, setOpenRow] = useState(null);
   const inputRef = useRef(null);
   const stopRef = useRef(false);
   const shownBoxRef = useRef(boxId); // an upload that outlives this screen must not write into another workforce's list
@@ -201,27 +205,57 @@ export default function BoxFiles({ boxId, version = 0, onError, onChanged, onAiO
   const full = limits && roomFor(limits) === 0;
   const boxFull = limits && limits.max_box_files !== undefined && limits.used_box_files >= limits.max_box_files;
 
+  const hint = (
+    <>
+      Text, code and text PDFs (.txt .md .py .js .jsx .json .csv and more). The AI reads only the parts that
+      match your question. Only the text is kept, never the original file. If a line looks like a password, a key or a
+      personal detail, nothing is saved until you choose to hide that line or leave the file out. Files that hold keys,
+      such as .env, are never taken in. You can pick several files at once. With "Never send to AI" a file stays here for
+      you, but the AI gets neither its text nor its name. What older answers already say about it stays in those chats.
+    </>
+  );
+  const bySize = [...files].sort((a, b) => b.char_count - a.char_count);
+  const fileMeta = (f) => (
+    <div className="bx-row-meta">
+      {folderOf(f.filename) && <span className="bx-row-folder">{folderOf(f.filename)}/ · </span>}
+      {formatChars(f.char_count)} · {f.chunk_count} part{f.chunk_count === 1 ? "" : "s"}
+      {f.hidden_lines > 0 && ` · ${f.hidden_lines} line${f.hidden_lines === 1 ? "" : "s"} hidden`}{fileUseText(use[f.id])}
+    </div>
+  );
+  const neverSend = (f) => f.ai_off !== undefined && (
+    <label className="bx-ai-off">
+      <input type="checkbox" checked={f.ai_off} disabled={switching === f.id} onChange={(e) => changeAiOff(f, e.target.checked)} />
+      Never send to AI
+    </label>
+  );
+  const fileButtons = (f) => (
+    <>
+      {onOpenFile && !/\.pdf$/i.test(f.filename) && (
+        <button type="button" className="bx-link bx-file-open" disabled={!!opening} onClick={() => openFile(f)}>
+          {opening === f.id ? "Opening…" : "Open in canvas"}
+        </button>
+      )}
+      <button type="button" className="btn-bare bx-link danger" onClick={() => handleDelete(f)}>
+        Remove
+      </button>
+    </>
+  );
+
   return (
     <>
       <div className="bx-section-label">
-        Technical files{" "}
+        {!acent && "Technical files "}
         {limits && (
           <span className="bx-counter-inline">
-            This workforce: {files.length}
+            {acent ? `${files.length}${limits.max_box_files !== undefined ? ` of ${limits.max_box_files}` : ""} in this workforce, ${limits.used_files} of ${limits.max_files} in your account` : <>This workforce: {files.length}
             {limits.max_box_files !== undefined ? ` / ${limits.max_box_files}` : ""} files · Account:{" "}
             {limits.used_files} / {limits.max_files} files · {formatChars(limits.used_chars)} of{" "}
             {formatChars(limits.max_chars)}
-            {PLAN_NAMES[limits.plan] ? ` · ${PLAN_NAMES[limits.plan]}` : ""}
+            {PLAN_NAMES[limits.plan] ? ` · ${PLAN_NAMES[limits.plan]}` : ""}</>}
           </span>
         )}
       </div>
-      <div className="bx-hint">
-        Text, code and text PDFs (.txt .md .py .js .jsx .json .csv and more). The AI reads only the parts that
-        match your question. Only the text is kept, never the original file. If a line looks like a password, a key or a
-        personal detail, nothing is saved until you choose to hide that line or leave the file out. Files that hold keys,
-        such as .env, are never taken in. You can pick several files at once. With "Never send to AI" a file stays here for
-        you, but the AI gets neither its text nor its name. What older answers already say about it stays in those chats.
-      </div>
+      {acent ? <details className="bx-hint"><summary>How files are kept and used</summary>{hint}</details> : <div className="bx-hint">{hint}</div>}
 
       {full && (
         <div className="bx-muted">
@@ -233,33 +267,28 @@ export default function BoxFiles({ boxId, version = 0, onError, onChanged, onAiO
       {loading && <div className="bx-muted">Loading files…</div>}
       {!loading && files.length === 0 && <div className="bx-muted">No files yet.</div>}
 
-      {files.map((f) => (
+      {!acent && files.map((f) => (
         <div key={f.id} className="bx-row" style={{ cursor: "default" }}>
           <span className="bx-row-icon"><Icon icon={FileText} size={16} /></span>
           <div className="bx-row-text">
             <div className="bx-row-title" title={f.filename}>{baseName(f.filename)}</div>
-            <div className="bx-row-meta">
-              {folderOf(f.filename) && <span className="bx-row-folder">{folderOf(f.filename)}/ · </span>}
-              {formatChars(f.char_count)} · {f.chunk_count} part{f.chunk_count === 1 ? "" : "s"}
-              {f.hidden_lines > 0 && ` · ${f.hidden_lines} line${f.hidden_lines === 1 ? "" : "s"} hidden`}{fileUseText(use[f.id])}
-            </div>
-            {f.ai_off !== undefined && (
-              <label className="bx-ai-off">
-                <input type="checkbox" checked={f.ai_off} disabled={switching === f.id} onChange={(e) => changeAiOff(f, e.target.checked)} />
-                Never send to AI
-              </label>
-            )}
+            {fileMeta(f)}
+            {neverSend(f)}
           </div>
-          {onOpenFile && !/\.pdf$/i.test(f.filename) && (
-            <button type="button" className="bx-link bx-file-open" disabled={!!opening} onClick={() => openFile(f)}>
-              {opening === f.id ? "Opening…" : "Open in canvas"}
-            </button>
-          )}
-          <button type="button" className="btn-bare bx-link danger" onClick={() => handleDelete(f)}>
-            Remove
-          </button>
+          {fileButtons(f)}
         </div>
       ))}
+      {acent && bySize.map((f) => (
+        <div key={f.id} className={`ax-file ${f.ai_off ? "off" : ""}`}>
+          <b title={f.filename}>{baseName(f.filename)}</b>
+          <Bar part={f.char_count} total={bySize[0].char_count}>{!f.ai_off && Array.from({ length: Math.min(f.hidden_lines || 0, 5) }, (_, i) => <span key={i} />)}</Bar>
+          <span className="ax-size">{formatChars(f.char_count).replace(" chars", "")}</span>
+          <span className="ax-state"><Icon icon={f.ai_off ? EyeOff : Eye} size={16} />{f.ai_off ? "Never sent" : f.hidden_lines > 0 ? `${f.hidden_lines} line${f.hidden_lines === 1 ? "" : "s"} hidden` : "AI reads it"}</span>
+          <button type="button" className="btn-bare ax-more" aria-label={`Options for ${f.filename}`} aria-expanded={openRow === f.id} onClick={() => setOpenRow(openRow === f.id ? null : f.id)}><Icon icon={MoreHorizontal} size={18} /></button>
+          {openRow === f.id && <div className="ax-file-more">{fileMeta(f)}<div>{neverSend(f)}{fileButtons(f)}</div></div>}
+        </div>
+      ))}
+      {acent && files.length > 0 && <div className="ax-keys">{files.some((f) => f.hidden_lines > 0 && !f.ai_off) && <span className="ax-key hid">A line hidden from the AI</span>}<span>Sizes in characters</span></div>}
 
       <FlagList items={flagged} busy={busy} onHide={hideAndAdd} onLeaveOut={leaveOut} />
 

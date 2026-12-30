@@ -13,7 +13,7 @@ export default function ViewPills({ spec, view, onChange }) {
     <div className="vz-pills" role="group" aria-label="Choose how to see this answer">
       <button type="button" className={`vz-pill ${view === "A" ? "on" : ""}`} aria-pressed={view === "A"} onClick={() => onChange("A")}>
         <Icon icon={MessageSquareText} size={14} />
-        <span><b>A</b> · Answer</span>
+        <span><span className="vz-letter"><b>A</b> · </span>Answer</span>
       </button>
       <button
         type="button"
@@ -23,7 +23,7 @@ export default function ViewPills({ spec, view, onChange }) {
         title="The AI suggests this visual for the answer above"
       >
         <Icon icon={IconFor} size={14} />
-        <span><b>B</b> · {viewLabel(spec)}</span>
+        <span><span className="vz-letter"><b>B</b> · </span>{viewLabel(spec)}</span>
       </button>
     </div>
   );

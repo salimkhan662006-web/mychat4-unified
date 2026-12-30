@@ -39,6 +39,7 @@ import { useLook } from "./useLook";
 import { useNeoChats } from "./neoChats";
 import { RecordColumn } from "./recordContext";
 import { NeoCommand, NeoHead, NeoNav, NeoTabs } from "./components/NeoFrame";
+import { AcentHead, AcentMap } from "./components/AcentFrame";
 import { useNeoKeys } from "./useNeoKeys";
 import HistoryRail from "./components/HistoryRail";
 import MobileTopBar from "./components/MobileTopBar";
@@ -99,6 +100,8 @@ export default function App() {
   const look = useLook();
   const kashir = look === "kashirax";
   const neo = look === "neoxa";
+  const acent = look === "acentxe";
+  const roomy = useIsMobile("(min-width: 1100px)"); // AcentXE: room for the map of the chat
   const wide = useIsMobile("(min-width: 1240px)"); // NeoXA: room for the column on the right
   const { settings: appearance } = useAppearance();
 
@@ -1189,9 +1192,11 @@ export default function App() {
       if (text) box.setSelectionRange(example ? 0 : text.length, text.length);
     }, 0);
   }
+  // `example`: fills in a text to start from. The others press a button that NeoXA and AcentXE show anyway on a computer.
   const starters = [
     {
       id: "sheet",
+      example: true,
       icon: "table",
       label: "Build a spreadsheet",
       title: "Fills in an example request; edit it, then press the spreadsheet button",
@@ -1206,6 +1211,7 @@ export default function App() {
     ...(!isIncognito
       ? [{
           id: "canvas",
+          example: true,
           icon: "canvas",
           label: "Build a web page",
           title: "Fills in an example; the AI builds the page in a canvas next to the chat",
@@ -1244,6 +1250,7 @@ export default function App() {
     },
     {
       id: "code",
+      example: true,
       icon: "code",
       label: "Explain some code",
       title: "Fills in a starter; paste your code after it",
@@ -1435,7 +1442,8 @@ export default function App() {
   async function answerFromDocument(convId, task, prior, extra = {}, swap = null) {
     const data = await withWakeDetection(runAgentTask(activeDoc.text, task, prior));
     setLastDocAnswer(data.result);
-    deliverAnswer(convId, { content: data.result, provider: data.provider, ...extra }, { provider: data.provider, ...extra }, swap);
+    // fromDoc: this answer was written from the attached document (not saved)
+    deliverAnswer(convId, { content: data.result, provider: data.provider, fromDoc: true, ...extra }, { provider: data.provider, ...extra }, swap);
   }
 
   // A chip on the document card (Summarise, Key points, ...) or, since UP-3, a question you typed.
@@ -1708,8 +1716,9 @@ export default function App() {
   }
 
   // KashirAX shows one sheet at a time: the chat, My chats, the workforces or the settings.
+  const ownPages = neo || acent; // Usage and Account are pages of their menu
   const page = settingsOpen
-    ? settingsSection === "account" ? "account" : neo && settingsSection === "usage" ? "usage" : "look"
+    ? settingsSection === "account" || (ownPages && settingsSection === "about") ? "account" : ownPages && ["usage", "limits"].includes(settingsSection) ? "usage" : "look"
     : historyOpen ? "history" : boxPanelOpen ? "workforces" : isIncognito ? "incognito" : "chat";
   const goTo = (show) => () => {
     setSettingsOpen(false);
@@ -1731,7 +1740,7 @@ export default function App() {
   // "My chats" only offers what the menu on the same screen doesn't have already.
   const historyTools = isMobile
     ? kashir ? ["incognito", "import"] : ["incognito", "workforces", "import", "settings"]
-    : kashir ? ["import"] : [];
+    : kashir || acent ? ["import"] : [];
 
   // NeoXA: the tabs, the menu's recent chats, and the answer whose record is shown (the newest one, or the one asked for)
   const openChat = (c) => goTo(() => loadConversation(c.id, false, c.box_id || null))();
@@ -1756,7 +1765,7 @@ export default function App() {
     else startNewChat();
   }
   const showSide = neo && wide && !canvasId && ["chat", "incognito", "workforces"].includes(page);
-  const showRecord = showSide && page !== "workforces" && appearance.answerRecord !== "hidden";
+  const showRecord = showSide && page !== "workforces" && appearance.answerRecord !== "hidden" && messages.some((m) => m.role === "user");
   const answers = shown.filter((m) => m.role === "assistant" && !m.isGreeting && m.provider && (m.type === "text" || m.type === "search-card"));
   const lastAnswer = answers[answers.length - 1]?.id || null;
   const recordId = recordPick?.last === lastAnswer && answers.some((m) => m.id === recordPick.id) ? recordPick.id : lastAnswer;
@@ -1795,7 +1804,15 @@ export default function App() {
           />
         )}
         {!isMobile && kashir && <KashirMenu {...kashirNav} />}
-        {!isMobile && !kashir && !neo && (
+        {!isMobile && acent && (
+          <AcentHead
+            {...kashirNav}
+            onHistory={goTo(() => { setBoxPanelOpen(false); setHistoryOpen(["chat", "incognito"].includes(page)); })} // from another page: back to the chat
+            onUsage={goTo(() => openSettings("usage"))}
+          />
+        )}
+        {acent && roomy && !canvasId && ["chat", "incognito"].includes(page) && <AcentMap messages={shown} />}
+        {!isMobile && !kashir && !neo && !acent && (
           <HistoryRail
             isIncognito={isIncognito}
             importFileRef={importFileRef}
@@ -1901,7 +1918,7 @@ export default function App() {
             onEditSend={handleEditSend}
             onVersion={(owner, at) => setVersionPicks((prev) => ({ ...prev, [owner]: at }))}
             onShowInGraph={showAnswerInGraph}
-            starters={starters}
+            starters={ownPages && !isMobile ? starters.filter((s) => s.example) : starters}
             starterHint={starterHint}
             canvasJob={canvasJob}
             canvasJobHere={!canvasJob || canvasJob.chat === canvasChat}
@@ -1950,6 +1967,7 @@ export default function App() {
             canvasTarget={canvasTarget}
             canvasUse={canvasUse}
             onDropCanvasTarget={dropCanvasTarget}
+            number={acent ? messages.filter((m) => m.role === "user").length + 1 : undefined}
             onToggleNewCanvas={toggleNewCanvas}
           />
         </div>

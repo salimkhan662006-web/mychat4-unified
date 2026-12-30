@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Philosopher:wght@400;700&family=Nunito+Sans:wght@400;600;700&family=Saira:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Philosopher:wght@400;700&family=Nunito+Sans:wght@400;600;700&family=Saira:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap');
 
 @import "./styles/tokens.css";
 @import "./styles/base.css";
@@ -25,3 +25,4 @@
 @import "./styles/redrosex.css";
 @import "./styles/kashirax.css";
 @import "./styles/neoxa.css";
+@import "./styles/acentxe.css";

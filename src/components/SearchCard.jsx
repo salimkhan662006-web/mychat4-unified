@@ -5,6 +5,8 @@ import Icon from "./Icon";
 import AnswerCheck from "./AnswerCheck";
 import WroteIt from "./WroteIt";
 import AnswerRecord from "./AnswerRecord";
+import { AcentFacts } from "./AcentParts";
+import { useLook } from "../useLook";
 import { useRecord } from "../recordContext";
 import { dayText, warningText } from "../searchWarning";
 import { press } from "../press";
@@ -64,11 +66,10 @@ export default function SearchCard({ message, models }) {
   const m = message;
   const warning = warningText(m.warning);
   const record = useRecord(m.id); // NeoXA: the column beside the chat
-  return (
-    <div className="msg-row ai">
-      <div className="msg-avatar"></div>
+  const acent = useLook() === "acentxe";
+  const card = (
       <div className="search-card">
-        <div className="search-card-label"><Icon icon={Search} size={13} className="ico-inline" />Web search</div>
+        {acent ? <div className="ax-head"><h3>Answer</h3></div> : <div className="search-card-label"><Icon icon={Search} size={13} className="ico-inline" />Web search</div>}
         {warning && (
           <div className={`search-warning ${warning.strong ? "strong" : ""}`} role="note">
             <Icon icon={TriangleAlert} size={15} className="search-warning-icon" />
@@ -111,7 +112,7 @@ export default function SearchCard({ message, models }) {
             ))}
           </div>
         )}
-        {!record.inColumn && <WroteIt provider={m.provider} models={models} did="answered from these web results." />}
+        {!record.inColumn && !acent && <WroteIt provider={m.provider} models={models} did="answered from these web results." />}
         <AnswerRecord
           record={record}
           provider={m.provider}
@@ -119,6 +120,16 @@ export default function SearchCard({ message, models }) {
           rows={[["Source", "Web pages", "good"], ["Web search", "Used"], ["Pages", m.sources?.length], ["Warning", warning?.title, "warn"]]}
         />
       </div>
+  );
+  return (
+    <div className="msg-row ai">
+      <div className="msg-avatar"></div>
+      {acent ? (
+        <div className="ai-response-stack">
+          {card}
+          <AcentFacts sources={["Memory", "Web"]} used="Web" note={`Written from ${m.sources?.length || 0} web page${m.sources?.length === 1 ? "" : "s"}.`} provider={m.provider} models={models} />
+        </div>
+      ) : card}
     </div>
   );
 }
