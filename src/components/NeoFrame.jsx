@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity, Clock, CornerDownLeft, Download, FilePlus2, Image as ImageIcon, MessageSquare, Package, Palette, Plus, Search, SquareCode,
-  Timer, User, VenetianMask, X,
+  User, VenetianMask, X,
 } from "lucide-react";
 import Icon from "./Icon";
 import { listBoxes } from "../api";
@@ -32,7 +32,7 @@ function NavItem({ id, page, icon, word, hint, onClick }) {
   );
 }
 
-// `recent`: the newest chats that are not open as a tab already
+// `recent`: the newest chats that are not open as a tab already, and none while the list of all chats is shown
 export function NeoNav({ page, recent, onOpenChat, onNew, onHistory, onWorkforces, onIncognito, onUsage, onAccount, importFileRef, onImportFile }) {
   return (
     <nav className="nx-nav" aria-label="Main">
@@ -44,7 +44,7 @@ export function NeoNav({ page, recent, onOpenChat, onNew, onHistory, onWorkforce
         <Icon icon={Download} size={17} /><span className="nx-word">Import</span>
         <input ref={importFileRef} type="file" className="sr-only" accept=".mchat,.txt" onChange={onImportFile} />
       </label>
-      {recent.length > 0 && (
+      {page !== "history" && recent.length > 0 && (
         <div className="nx-recent">
           <div className="nx-label">Recent</div>
           {recent.map((c) => (
@@ -86,7 +86,7 @@ export function NeoCommand({ chats, go, onClose }) {
 
   useEffect(() => {
     let left = false;
-    ref.current.showModal(); // the browser keeps the focus inside and closes it with Escape
+    if (!ref.current.open) ref.current.showModal(); // the browser keeps the focus inside and closes it with Escape
     listBoxes().then((all) => !left && setBoxes(all || [])).catch((err) => console.warn("Workforces for the search unavailable:", err.message));
     return () => { left = true; };
   }, []);
@@ -108,9 +108,8 @@ export function NeoCommand({ chats, go, onClose }) {
         { id: "work", icon: FilePlus2, label: "All workforces", run: go.workforces },
         { id: "inc", icon: VenetianMask, label: "Incognito chat", run: go.incognito },
         { id: "look", icon: Palette, label: "Look", also: "settings appearance aesthetic text size", run: () => go.settings("appearance") },
-        { id: "usage", icon: Activity, label: "Usage", also: "settings", run: () => go.settings("usage") },
-        { id: "limits", icon: Timer, label: "Limits", also: "settings rate", run: () => go.settings("limits") },
-        { id: "account", icon: User, label: "Account", also: "settings log out", run: () => go.settings("account") },
+        { id: "usage", icon: Activity, label: "Usage", also: "settings limits rate", run: () => go.settings("usage") },
+        { id: "account", icon: User, label: "Account", also: "settings log out about version", run: () => go.settings("account") },
       ]],
     ];
     return groups

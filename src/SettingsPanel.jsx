@@ -21,6 +21,7 @@ import AppearanceSection from "./AppearanceSection";
 import { getUsage, getRateLimits } from "./api";
 import Icon from "./components/Icon";
 import { BUILD_ID } from "./version";
+import AcentUsage from "./components/AcentUsage";
 import PageStyle from "./components/PageStyle";
 import { press } from "./press";
 
@@ -57,7 +58,7 @@ const SETTINGS_SECTIONS = [
   { id: "about", label: "About", icon: Info },
 ];
 
-// KashirAX and NeoXA: a sheet with tabs, Look first
+// KashirAX: a sheet with tabs, Look first
 const TAB_SECTIONS = [
   { ...SETTINGS_SECTIONS[2], label: "Look" },
   SETTINGS_SECTIONS[0],
@@ -66,10 +67,17 @@ const TAB_SECTIONS = [
   SETTINGS_SECTIONS[4],
 ];
 
+// NeoXA and AcentXE have Look, Usage and Account in their own menu, so a page has tabs only on a phone.
+// Usage holds the limits too, and Account ends with About.
+const PAGE_SECTIONS = [TAB_SECTIONS[0], TAB_SECTIONS[1], TAB_SECTIONS[3]];
+
 export default function SettingsPanel({ open, onClose, initialSection = "usage", onSection }) {
   const look = useLook();
-  const sections = look === "redrosex" ? SETTINGS_SECTIONS : TAB_SECTIONS;
-  const [activeSection, setActiveSection] = useState(initialSection);
+  const acent = look === "acentxe";
+  const joined = look === "neoxa" || acent;
+  const sections = joined ? PAGE_SECTIONS : look === "redrosex" ? SETTINGS_SECTIONS : TAB_SECTIONS;
+  const [pickedSection, setActiveSection] = useState(initialSection);
+  const activeSection = joined ? { limits: "usage", about: "account" }[pickedSection] || pickedSection : pickedSection;
   const [usage, setUsage] = useState(null);
   const [usageLoading, setUsageLoading] = useState(false);
   const [usageError, setUsageError] = useState("");
@@ -86,10 +94,10 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage",
     if (open && activeSection === "usage") {
       fetchUsage();
     }
-    if (open && activeSection === "limits") {
+    if (open && (activeSection === "limits" || (joined && activeSection === "usage"))) {
       fetchLimits();
     }
-  }, [open, activeSection]);
+  }, [open, activeSection, joined]);
 
   async function fetchLimits() {
     setLimitsLoading(true);
@@ -119,9 +127,153 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage",
 
   if (!open) return null;
 
+  const usagePart = (
+    <>
+      {usageLoading && (
+        <div className="usage-loading">Loading usage data…</div>
+      )}
+
+      {usageError && (
+        <div className="usage-error">
+          Couldn't load usage data: {usageError}
+          <div className="usage-retry" {...press(fetchUsage)}>Retry</div>
+        </div>
+      )}
+
+      {usage && !usageLoading && (
+        <>
+          <div className="usage-summary-grid">
+            <div className="usage-stat-card">
+              <div className="usage-stat-value">{usage.total_requests.toLocaleString()}</div>
+              <div className="usage-stat-label">Total requests</div>
+            </div>
+            <div className="usage-stat-card">
+              <div className="usage-stat-value">{usage.total_tokens.toLocaleString()}</div>
+              <div className="usage-stat-label">Total tokens</div>
+            </div>
+            <div className="usage-stat-card">
+              <div className="usage-stat-value">{usage.total_prompt_tokens.toLocaleString()}</div>
+              <div className="usage-stat-label">Prompt tokens</div>
+            </div>
+            <div className="usage-stat-card">
+              <div className="usage-stat-value">{usage.total_completion_tokens.toLocaleString()}</div>
+              <div className="usage-stat-label">Response tokens</div>
+            </div>
+          </div>
+
+          <div className="usage-section-label">By provider</div>
+          <div className="usage-provider-list">
+            {Object.entries(usage.by_provider).map(([provider, stats]) => (
+              <div key={provider} className="usage-provider-row">
+                <div className="usage-provider-name">{provider}</div>
+                <div className="usage-provider-bar-track">
+                  <div
+                    className="usage-provider-bar-fill"
+                    style={{
+                      width: `${percentOf(stats.requests, usage.total_requests)}%`,
+                    }}
+                  ></div>
+                </div>
+                <div className="usage-provider-stats">
+                  {stats.requests} req · {stats.tokens.toLocaleString()} tok
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="usage-section-label">By feature</div>
+          <div className="usage-provider-list">
+            {Object.entries(usage.by_endpoint).map(([endpoint, stats]) => (
+              <div key={endpoint} className="usage-provider-row">
+                <div className="usage-provider-name">
+                  {ENDPOINT_ICONS[endpoint] && <Icon icon={ENDPOINT_ICONS[endpoint]} size={13} className="ico-inline" />}{ENDPOINT_LABELS[endpoint] || endpoint}
+                </div>
+                <div className="usage-provider-bar-track">
+                  <div
+                    className="usage-provider-bar-fill alt"
+                    style={{
+                      width: `${percentOf(stats.requests, usage.total_requests)}%`,
+                    }}
+                  ></div>
+                </div>
+                <div className="usage-provider-stats">
+                  {stats.requests} req · {stats.tokens.toLocaleString()} tok
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="usage-note">
+            These numbers are your own usage across all providers (Groq and
+            OpenRouter). Only token counts and the thinking level are recorded — never the text of your
+            messages.{!joined && <> The app&apos;s daily limits start again at midnight UTC.</>}
+          </div>
+        </>
+      )}
+    </>
+  );
+
+  const limitsPart = (
+    <>
+      {limitsLoading && <div className="usage-loading">Loading rate limits…</div>}
+
+      {limitsError && (
+        <div className="usage-error">
+          Couldn't load rate limits: {limitsError}
+          <div className="usage-retry" {...press(fetchLimits)}>Retry</div>
+        </div>
+      )}
+
+      {limits && !limitsLoading && (
+        <>
+          <div className="usage-note" style={{ marginTop: 0, marginBottom: 20 }}>
+            {limits.reset_note}. These are the app&apos;s daily limits for each AI model,
+            shared by everyone. When one is full, normal chat moves on to the next one.
+          </div>
+
+          <div className="limits-list">
+            {Object.entries(limits.providers).map(([provider, stats]) => {
+              const isHigh = stats.percent_used >= 80;
+              const isMid = stats.percent_used >= 50 && stats.percent_used < 80;
+              return (
+                <div key={provider} className="limit-card">
+                  <div className="limit-card-header">
+                    <span className="limit-provider-name">{provider}</span>
+                    <span className={`limit-percent ${isHigh ? "high" : isMid ? "mid" : "low"}`}>
+                      {stats.percent_used}%
+                    </span>
+                  </div>
+                  <div className="limit-bar-track">
+                    <div
+                      className={`limit-bar-fill ${isHigh ? "high" : isMid ? "mid" : "low"}`}
+                      style={{ width: `${Math.min(stats.percent_used, 100)}%` }}
+                    ></div>
+                  </div>
+                  <div className="limit-card-footer">
+                    <span>{stats.used.toLocaleString()} used</span>
+                    <span>{stats.remaining.toLocaleString()} remaining of {stats.cap.toLocaleString()}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </>
+  );
+
+  const about = (
+    <div className="settings-placeholder">
+      IsahiriAI — built by Isahiri Enterprise.<br />
+      Powered by Groq and OpenRouter with automatic fallback.<br />
+      <span style={{ opacity: 0.7 }}>Build: {BUILD_ID}</span><br />
+      <small>Picture credit: SRTM elevation data, courtesy of the U.S. Geological Survey.</small>
+    </div>
+  );
+
   return (
     <div className="settings-overlay" onClick={onClose}>
-      <div className="settings-panel" onClick={(e) => e.stopPropagation()}>
+      <div className={`settings-panel ${joined ? "as-page" : ""}`} data-section={activeSection} onClick={(e) => e.stopPropagation()}>
         <div className="settings-sidebar">
           <div className="settings-title">Settings</div>
           {sections.map((s) => (
@@ -140,13 +292,13 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage",
         <div className="settings-content">
           <div className="settings-content-header">
             <div className="settings-content-title">
-              {SETTINGS_SECTIONS.find((s) => s.id === activeSection)?.label}
+              {(joined ? sections : SETTINGS_SECTIONS).find((s) => s.id === activeSection)?.label}
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               {(activeSection === "usage" || activeSection === "limits") && (
                 <button type="button"
                   className="btn-bare settings-close"
-                  onClick={activeSection === "usage" ? fetchUsage : fetchLimits}
+                  onClick={() => { if (activeSection === "usage") fetchUsage(); if (activeSection === "limits" || joined) fetchLimits(); }}
                   title="Refresh"
                 >
                   <Icon icon={RefreshCw} size={14} />
@@ -156,155 +308,21 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage",
             </div>
           </div>
 
-          {activeSection === "usage" && (
+          {activeSection === "usage" && !joined && <div className="settings-body">{usagePart}</div>}
+          {activeSection === "limits" && <div className="settings-body">{limitsPart}</div>}
+          {activeSection === "usage" && joined && (
             <div className="settings-body">
-              {usageLoading && (
-                <div className="usage-loading">Loading usage data…</div>
-              )}
-
-              {usageError && (
-                <div className="usage-error">
-                  Couldn't load usage data: {usageError}
-                  <div className="usage-retry" {...press(fetchUsage)}>Retry</div>
-                </div>
-              )}
-
-              {usage && !usageLoading && (
-                <>
-                  <div className="usage-summary-grid">
-                    <div className="usage-stat-card">
-                      <div className="usage-stat-value">{usage.total_requests.toLocaleString()}</div>
-                      <div className="usage-stat-label">Total requests</div>
-                    </div>
-                    <div className="usage-stat-card">
-                      <div className="usage-stat-value">{usage.total_tokens.toLocaleString()}</div>
-                      <div className="usage-stat-label">Total tokens</div>
-                    </div>
-                    <div className="usage-stat-card">
-                      <div className="usage-stat-value">{usage.total_prompt_tokens.toLocaleString()}</div>
-                      <div className="usage-stat-label">Prompt tokens</div>
-                    </div>
-                    <div className="usage-stat-card">
-                      <div className="usage-stat-value">{usage.total_completion_tokens.toLocaleString()}</div>
-                      <div className="usage-stat-label">Response tokens</div>
-                    </div>
-                  </div>
-
-                  <div className="usage-section-label">By provider</div>
-                  <div className="usage-provider-list">
-                    {Object.entries(usage.by_provider).map(([provider, stats]) => (
-                      <div key={provider} className="usage-provider-row">
-                        <div className="usage-provider-name">{provider}</div>
-                        <div className="usage-provider-bar-track">
-                          <div
-                            className="usage-provider-bar-fill"
-                            style={{
-                              width: `${percentOf(stats.requests, usage.total_requests)}%`,
-                            }}
-                          ></div>
-                        </div>
-                        <div className="usage-provider-stats">
-                          {stats.requests} req · {stats.tokens.toLocaleString()} tok
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="usage-section-label">By feature</div>
-                  <div className="usage-provider-list">
-                    {Object.entries(usage.by_endpoint).map(([endpoint, stats]) => (
-                      <div key={endpoint} className="usage-provider-row">
-                        <div className="usage-provider-name">
-                          {ENDPOINT_ICONS[endpoint] && <Icon icon={ENDPOINT_ICONS[endpoint]} size={13} className="ico-inline" />}{ENDPOINT_LABELS[endpoint] || endpoint}
-                        </div>
-                        <div className="usage-provider-bar-track">
-                          <div
-                            className="usage-provider-bar-fill alt"
-                            style={{
-                              width: `${percentOf(stats.requests, usage.total_requests)}%`,
-                            }}
-                          ></div>
-                        </div>
-                        <div className="usage-provider-stats">
-                          {stats.requests} req · {stats.tokens.toLocaleString()} tok
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="usage-note">
-                    These numbers are your own usage across all providers (Groq and
-                    OpenRouter). Only token counts and the thinking level are recorded — never the text of your
-                    messages. The app&apos;s daily limits start again at midnight UTC.
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-
-          {activeSection === "limits" && (
-            <div className="settings-body">
-              {limitsLoading && <div className="usage-loading">Loading rate limits…</div>}
-
-              {limitsError && (
-                <div className="usage-error">
-                  Couldn't load rate limits: {limitsError}
-                  <div className="usage-retry" {...press(fetchLimits)}>Retry</div>
-                </div>
-              )}
-
-              {limits && !limitsLoading && (
-                <>
-                  <div className="usage-note" style={{ marginTop: 0, marginBottom: 20 }}>
-                    {limits.reset_note}. These are the app&apos;s daily limits for each AI model,
-                    shared by everyone. When one is full, normal chat moves on to the next one.
-                  </div>
-
-                  <div className="limits-list">
-                    {Object.entries(limits.providers).map(([provider, stats]) => {
-                      const isHigh = stats.percent_used >= 80;
-                      const isMid = stats.percent_used >= 50 && stats.percent_used < 80;
-                      return (
-                        <div key={provider} className="limit-card">
-                          <div className="limit-card-header">
-                            <span className="limit-provider-name">{provider}</span>
-                            <span className={`limit-percent ${isHigh ? "high" : isMid ? "mid" : "low"}`}>
-                              {stats.percent_used}%
-                            </span>
-                          </div>
-                          <div className="limit-bar-track">
-                            <div
-                              className={`limit-bar-fill ${isHigh ? "high" : isMid ? "mid" : "low"}`}
-                              style={{ width: `${Math.min(stats.percent_used, 100)}%` }}
-                            ></div>
-                          </div>
-                          <div className="limit-card-footer">
-                            <span>{stats.used.toLocaleString()} used</span>
-                            <span>{stats.remaining.toLocaleString()} remaining of {stats.cap.toLocaleString()}</span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
+              {acent && usage && limits && !usageLoading && !limitsLoading
+                ? <AcentUsage usage={usage} limits={limits} featureNames={ENDPOINT_LABELS} />
+                : <>{usagePart}<div className="usage-section-label usage-today">What is left today</div>{limitsPart}</>}
             </div>
           )}
 
           {activeSection === "appearance" && <AppearanceSection />}
 
-          {activeSection === "account" && <AccountSection />}
+          {activeSection === "account" && <AccountSection about={joined ? about : null} />}
 
-          {activeSection === "about" && (
-            <div className="settings-body">
-              <div className="settings-placeholder">
-                IsahiriAI — built by Isahiri Enterprise.<br />
-                Powered by Groq and OpenRouter with automatic fallback.<br />
-                Mountain outlines from SRTM elevation data, courtesy of the U.S. Geological Survey.<br />
-                <span style={{ opacity: 0.7 }}>Build: {BUILD_ID}</span>
-              </div>
-            </div>
-          )}
+          {activeSection === "about" && <div className="settings-body">{about}</div>}
         </div>
       </div>
       {look === "neoxa" && activeSection === "appearance" && (

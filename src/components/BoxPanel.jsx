@@ -28,6 +28,8 @@ import { press } from "../press";
 import { useLook } from "../useLook";
 import PapierBox from "./PapierBox";
 import NeoAccess from "./NeoAccess";
+import { AccessTiles, PartTile, RoomTile } from "./AcentWorkforce";
+import { Units } from "./AcentParts";
 
 const PLAN_NAMES = { trial: "Trial", subscriber: "Subscriber" };
 const MAX_INSTRUCTIONS = 2000;
@@ -66,8 +68,10 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
   const look = useLook();
   const kashir = look === "kashirax";
   const neo = look === "neoxa"; // one part at a time, as tabs, with the access record in the column beside it
-  const sheet = kashir || neo; // these have their own menu, so no bar with Back and Close
-  const mark = (id) => (kashir ? <PapierBox id={id} /> : <span className="nx-mark" aria-hidden="true" />);
+  const acent = look === "acentxe"; // every part is a tile that shows what is inside
+  const Part = acent ? PartTile : Card;
+  const sheet = kashir || neo || acent; // these have their own menu, so no bar with Back and Close
+  const mark = (id) => (kashir ? <PapierBox id={id} /> : neo ? <span className="nx-mark" aria-hidden="true" /> : <b className="ax-num">{boxes.findIndex((b) => b.id === id) + 1 || ""}</b>);
   const [boxes, setBoxes] = useState([]);
   const [plan, setPlan] = useState(null); // IM-5b: { plan, caps, used }; null until loaded (the server checks the cap anyway)
   const [loading, setLoading] = useState(false);
@@ -358,6 +362,182 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
     </>
   );
 
+  // The parts of a workforce. Without `detail` nothing of this is drawn.
+  const linesForm = detail && (
+    <BoxLines
+    boxId={detail.box.id}
+    version={filesVersion}
+    onError={setError}
+    onOpenGraph={sideHost || acent ? undefined : () => setGraphOpen(true)}
+    onProposalsChange={setWaiting}
+    followAi={!!detail.box.follow_ai_lines}
+    onFollowAiChange={async (on) => {
+      const box = await updateBox(detail.box.id, { follow_ai_lines: on }); // IM-5a
+      setDetail((d) => (d && d.box.id === box.id ? { ...d, box } : d));
+    }}
+  />
+  );
+  const instructionsCard = detail && (
+    <Part
+      title="Instructions"
+      action="Edit"
+      tone="m"
+      peek={<p className="ax-text">{savedInstr || "No instructions yet."}</p>}
+      sub={instrPreview}
+      open={isOpen("instructions")}
+      onToggle={() => toggleCard("instructions")}
+    >
+      <div className="bx-section-label" style={{ marginTop: 0 }}>Name</div>
+      <input
+        className="bx-input"
+        value={titleDraft}
+        maxLength={100}
+        onChange={(e) => setTitleDraft(e.target.value)}
+      />
+      <div className="bx-section-label">
+        Instructions <span className="bx-counter-inline">{instrDraft.length} / {MAX_INSTRUCTIONS}</span>
+      </div>
+      <div className="bx-hint">How the AI should behave in chats that use this workforce.</div>
+      <textarea
+        className="bx-textarea"
+        rows={6}
+        maxLength={MAX_INSTRUCTIONS}
+        placeholder='e.g. "Answer in two sentences. Use simple English."'
+        value={instrDraft}
+        onChange={(e) => setInstrDraft(e.target.value)}
+      />
+      <div className="bx-save-row">
+        <button className="bx-btn primary" disabled={!dirty || saving} onClick={handleSaveBox}>
+          {saving ? "Saving…" : "Save"}
+        </button>
+        {savedFlash && <span className="bx-saved"><Icon icon={Check} size={12} className="ico-inline" />Saved</span>}
+      </div>
+    </Part>
+  );
+  const notesCard = detail && (
+    <Part
+      title={acent ? `Notes, ${detail.notes.length} of ${MAX_NOTES}` : "Notes"}
+      action="Add or edit"
+      peek={detail.notes.length ? <ul className="ax-list">{detail.notes.slice(-4).map((n) => <li key={n.id}>{n.content}</li>)}</ul> : <p>Short facts the AI should know.</p>}
+      sub={`${detail.notes.length} / ${MAX_NOTES} short facts the AI should know`}
+      open={isOpen("notes")}
+      onToggle={() => toggleCard("notes")}
+    >
+      <div className="bx-hint">No passwords, keys, or personal numbers.</div>
+
+      {detail.notes.length === 0 && <div className="bx-muted">No notes yet.</div>}
+
+      {detail.notes.map((n) => (
+        <div key={n.id} className="bx-note">
+          {editingNoteId === n.id ? (
+            <>
+              <textarea
+                className="bx-textarea"
+                rows={3}
+                maxLength={MAX_NOTE}
+                value={editingText}
+                onChange={(e) => setEditingText(e.target.value)}
+              />
+              <div className="bx-save-row">
+                <button className="bx-btn primary small" disabled={noteBusy} onClick={() => handleSaveNote(n.id)}>
+                  Save
+                </button>
+                <button className="bx-btn ghost small" onClick={() => setEditingNoteId(null)}>
+                  Cancel
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="bx-note-text">{n.content}</div>
+              <div className="bx-note-actions">
+                {n.source === "ai" && <span className="bx-badge">AI</span>}
+                <span
+                  className="bx-link"
+                  {...press(() => { setEditingNoteId(n.id); setEditingText(n.content); })}
+                >
+                  Edit
+                </span>
+                <span className="bx-link danger" {...press(() => handleDeleteNote(n.id))}>
+                  Delete
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+      ))}
+
+      <textarea
+        className="bx-textarea"
+        rows={3}
+        maxLength={MAX_NOTE}
+        placeholder="Add a note…"
+        value={noteDraft}
+        onChange={(e) => setNoteDraft(e.target.value)}
+      />
+      <div className="bx-save-row">
+        <button
+          className="bx-btn primary"
+          disabled={!noteDraft.trim() || noteBusy || detail.notes.length >= MAX_NOTES}
+          onClick={handleAddNote}
+        >
+          {noteBusy ? "…" : "+ Add note"}
+        </button>
+        <span className="bx-counter-inline">{noteDraft.length} / {MAX_NOTE}</span>
+      </div>
+    </Part>
+  );
+  const githubCard = detail && repo && (repo.ready || repo.connected) && (
+    <Part
+      title="GitHub"
+      action={repo.connected ? "Show" : "Connect"}
+      peek={<p>{repo.connected ? `${repo.connected.full_name}, ${repo.connected.branch}` : "Connect a repository. You approve what the AI sees."}</p>}
+      sub={repo.connected ? `${repo.connected.full_name} · ${repo.connected.branch}` : "Connect a repository. You approve what the AI sees"}
+      open={isOpen("github")}
+      onToggle={() => toggleCard("github")}
+    >
+      <BoxRepo
+        key={detail.box.id}
+        boxId={detail.box.id}
+        repo={repo}
+        onRepo={setRepo}
+        back={githubBack?.boxId === detail.box.id ? githubBack : null}
+        onBackDone={onGithubBackDone}
+        onError={setError}
+        onChanged={() => { setRepoVersion((v) => v + 1); setFilesVersion((v) => v + 1); }}
+      />
+    </Part>
+  );
+  const filesCard = detail && (
+    <Part
+      title={acent ? "Files, by size" : "Files"}
+      sub="Text, code and PDFs the AI can search"
+      open={isOpen("files")}
+      onToggle={() => toggleCard("files")}
+    >
+      <BoxFiles boxId={detail.box.id} version={repoVersion} onError={setError} onOpenFile={onOpenFile} onChanged={() => setFilesVersion((v) => v + 1)} onAiOff={() => setAccessVersion((v) => v + 1)} />
+    </Part>
+  );
+  const linesCard = detail && (
+    <Part
+      title="Lines"
+      sub={
+        waiting > 0
+          ? `${waiting} group proposal${waiting === 1 ? "" : "s"} waiting for your approval`
+          : "Connect files, and group them by name or by hand"
+      }
+      open={isOpen("lines")}
+      onToggle={() => toggleCard("lines")}
+    >
+      {linesForm}
+    </Part>
+  );
+  const deleteRow = (
+    <div className="bx-danger-zone">
+      <button className="bx-btn danger" onClick={handleDeleteBox}>Delete this workforce</button>
+    </div>
+  );
+
   return (
     <section className="wf-page" aria-label="Workforce">
       {!sheet && <div className="bx-header">
@@ -379,13 +559,14 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
       {error && <div className="bx-error">{error}</div>}
 
       <div className="bx-body">
-        <div className={`wf-inner ${openBoxId ? "wide" : ""}`}>
+        <div className={`wf-inner ${openBoxId ? "wide" : ""} ${acent && !openBoxId ? "ax-list-page" : ""}`}>
           {!openBoxId && (
             <>
               {sheet && (
                 <div className="kx-head">
-                  <h1>{neo ? "Workforces" : "Your workforces"}</h1>
-                  <span className="kx-soft">{boxes.length}{plan ? ` of ${plan.caps.boxes}` : ""}</span>
+                  <h1>{kashir ? "Your workforces" : "Workforces"}</h1>
+                  {!acent && <span className="kx-soft">{boxes.length}{plan ? ` of ${plan.caps.boxes}` : ""}</span>}
+                  {acent && createRow}
                 </div>
               )}
               <div className="bx-intro">
@@ -401,7 +582,7 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
 
               {loading && <div className="bx-muted">Loading workforces…</div>}
               {!loading && boxes.length === 0 && (
-                <div className="bx-muted">No workforces yet. Create one {sheet ? "below" : "above"}.</div>
+                <div className="bx-muted">No workforces yet. Create one {sheet && !acent ? "below" : "above"}.</div>
               )}
 
               {boxes.map((b) => (
@@ -411,13 +592,15 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                     <div className="bx-row-title">{b.title}</div>
                     <div className="bx-row-meta">
                       {b.has_instructions ? "Instructions set" : "No instructions"} · {b.note_count} note
-                      {b.note_count === 1 ? "" : "s"}
+                      {b.note_count === 1 ? "" : "s"}{acent && b.updated_at ? ` · changed ${timeAgo(b.updated_at)}` : ""}
                     </div>
                   </div>
                   {activeBoxId === b.id && <span className="bx-badge">In use</span>}
+                  {acent && <Units total={MAX_NOTES} on={b.note_count} per={25} label={`${b.note_count} of ${MAX_NOTES} notes`} />}
                 </div>
               ))}
-              {sheet && createRow}
+              {sheet && !acent && createRow}
+              {acent && plan && !loading && <RoomTile plan={plan} count={boxes.length} />}
             </>
           )}
 
@@ -429,11 +612,11 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
               <div className="wf-left">
                 {sheet && (
                   <div className="kx-head">
-                    {neo && <button type="button" className="btn-bare bx-icon-btn" onClick={backToList} title="All workforces"><Icon icon={ArrowLeft} size={18} /></button>}
+                    {(neo || acent) && <button type="button" className="btn-bare bx-icon-btn" onClick={backToList} title="All workforces"><Icon icon={ArrowLeft} size={18} /></button>}
                     {mark(detail.box.id)}
                     <div className="kx-head-text">
                       <h1>{detail.box.title}</h1>
-                      <div className="kx-soft">{instrPreview}</div>
+                      <div className="kx-soft">{acent ? [`${detail.notes.length} note${detail.notes.length === 1 ? "" : "s"}`, `${recent.length}${recent.length === 8 ? " newest" : ""} chat${recent.length === 1 ? "" : "s"}`].join(", ") : instrPreview}</div>
                     </div>
                     {kashir && <button type="button" className="bx-btn ghost" onClick={backToList}>All workforces</button>}
                   </div>
@@ -466,8 +649,8 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
                   </div>
                 </div>
 
-                {!neo && <div className="bx-section-label">Recent chats in this workforce</div>}
-                {!neo && recentChats}
+                {!neo && !acent && <div className="bx-section-label">Recent chats in this workforce</div>}
+                {!neo && !acent && recentChats}
                 {neo && (
                   <div className="nx-parts" role="group" aria-label="Parts of this workforce">
                     {[
@@ -487,165 +670,27 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
               {/* ---------- Right: project cards ---------- */}
               <div className="wf-right">
                 {neo && tab === "chats" && <div className="wf-card open"><div className="wf-card-body">{recentChats}</div></div>}
-                <Card
-                  title="Instructions"
-                  sub={instrPreview}
-                  open={isOpen("instructions")}
-                  onToggle={() => toggleCard("instructions")}
-                >
-                  <div className="bx-section-label" style={{ marginTop: 0 }}>Name</div>
-                  <input
-                    className="bx-input"
-                    value={titleDraft}
-                    maxLength={100}
-                    onChange={(e) => setTitleDraft(e.target.value)}
-                  />
-                  <div className="bx-section-label">
-                    Instructions <span className="bx-counter-inline">{instrDraft.length} / {MAX_INSTRUCTIONS}</span>
-                  </div>
-                  <div className="bx-hint">How the AI should behave in chats that use this workforce.</div>
-                  <textarea
-                    className="bx-textarea"
-                    rows={6}
-                    maxLength={MAX_INSTRUCTIONS}
-                    placeholder='e.g. "Answer in two sentences. Use simple English."'
-                    value={instrDraft}
-                    onChange={(e) => setInstrDraft(e.target.value)}
-                  />
-                  <div className="bx-save-row">
-                    <button className="bx-btn primary" disabled={!dirty || saving} onClick={handleSaveBox}>
-                      {saving ? "Saving…" : "Save"}
-                    </button>
-                    {savedFlash && <span className="bx-saved"><Icon icon={Check} size={12} className="ico-inline" />Saved</span>}
-                  </div>
-                </Card>
-
-                <Card
-                  title="Notes"
-                  sub={`${detail.notes.length} / ${MAX_NOTES} short facts the AI should know`}
-                  open={isOpen("notes")}
-                  onToggle={() => toggleCard("notes")}
-                >
-                  <div className="bx-hint">No passwords, keys, or personal numbers.</div>
-
-                  {detail.notes.length === 0 && <div className="bx-muted">No notes yet.</div>}
-
-                  {detail.notes.map((n) => (
-                    <div key={n.id} className="bx-note">
-                      {editingNoteId === n.id ? (
-                        <>
-                          <textarea
-                            className="bx-textarea"
-                            rows={3}
-                            maxLength={MAX_NOTE}
-                            value={editingText}
-                            onChange={(e) => setEditingText(e.target.value)}
-                          />
-                          <div className="bx-save-row">
-                            <button className="bx-btn primary small" disabled={noteBusy} onClick={() => handleSaveNote(n.id)}>
-                              Save
-                            </button>
-                            <button className="bx-btn ghost small" onClick={() => setEditingNoteId(null)}>
-                              Cancel
-                            </button>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <div className="bx-note-text">{n.content}</div>
-                          <div className="bx-note-actions">
-                            {n.source === "ai" && <span className="bx-badge">AI</span>}
-                            <span
-                              className="bx-link"
-                              {...press(() => { setEditingNoteId(n.id); setEditingText(n.content); })}
-                            >
-                              Edit
-                            </span>
-                            <span className="bx-link danger" {...press(() => handleDeleteNote(n.id))}>
-                              Delete
-                            </span>
-                          </div>
-                        </>
-                      )}
+                {!acent && <>{instructionsCard}{notesCard}{githubCard}{filesCard}{linesCard}</>}
+                {(kashir || !sheet || tab === "instructions") && !acent && deleteRow}
+                {acent && (
+                  <>
+                    <div className="ax-stack">{filesCard}{instructionsCard}{notesCard}{deleteRow}</div>
+                    <div className="ax-stack">
+                      <AccessTiles
+                        boxId={detail.box.id}
+                        version={`${filesVersion}-${accessVersion}-${isOpen("lines")}`}
+                        waiting={waiting}
+                        open={isOpen("lines")}
+                        onToggle={() => toggleCard("lines")}
+                        onOpenMap={() => setGraphOpen(true)}
+                      >
+                        {linesForm}
+                      </AccessTiles>
+                      {githubCard}
+                      <section className="ax-tile"><div className="ax-head"><h2>Newest chats</h2></div>{recentChats}</section>
                     </div>
-                  ))}
-
-                  <textarea
-                    className="bx-textarea"
-                    rows={3}
-                    maxLength={MAX_NOTE}
-                    placeholder="Add a note…"
-                    value={noteDraft}
-                    onChange={(e) => setNoteDraft(e.target.value)}
-                  />
-                  <div className="bx-save-row">
-                    <button
-                      className="bx-btn primary"
-                      disabled={!noteDraft.trim() || noteBusy || detail.notes.length >= MAX_NOTES}
-                      onClick={handleAddNote}
-                    >
-                      {noteBusy ? "…" : "+ Add note"}
-                    </button>
-                    <span className="bx-counter-inline">{noteDraft.length} / {MAX_NOTE}</span>
-                  </div>
-                </Card>
-
-                {repo && (repo.ready || repo.connected) && (
-                  <Card
-                    title="GitHub"
-                    sub={repo.connected ? `${repo.connected.full_name} · ${repo.connected.branch}` : "Connect a repository. You approve what the AI sees"}
-                    open={isOpen("github")}
-                    onToggle={() => toggleCard("github")}
-                  >
-                    <BoxRepo
-                      key={detail.box.id}
-                      boxId={detail.box.id}
-                      repo={repo}
-                      onRepo={setRepo}
-                      back={githubBack?.boxId === detail.box.id ? githubBack : null}
-                      onBackDone={onGithubBackDone}
-                      onError={setError}
-                      onChanged={() => { setRepoVersion((v) => v + 1); setFilesVersion((v) => v + 1); }}
-                    />
-                  </Card>
+                  </>
                 )}
-
-                <Card
-                  title="Files"
-                  sub="Text, code and PDFs the AI can search"
-                  open={isOpen("files")}
-                  onToggle={() => toggleCard("files")}
-                >
-                  <BoxFiles boxId={detail.box.id} version={repoVersion} onError={setError} onOpenFile={onOpenFile} onChanged={() => setFilesVersion((v) => v + 1)} onAiOff={() => setAccessVersion((v) => v + 1)} />
-                </Card>
-
-                <Card
-                  title="Lines"
-                  sub={
-                    waiting > 0
-                      ? `${waiting} group proposal${waiting === 1 ? "" : "s"} waiting for your approval`
-                      : "Connect files, and group them by name or by hand"
-                  }
-                  open={isOpen("lines")}
-                  onToggle={() => toggleCard("lines")}
-                >
-                  <BoxLines
-                    boxId={detail.box.id}
-                    version={filesVersion}
-                    onError={setError}
-                    onOpenGraph={sideHost ? undefined : () => setGraphOpen(true)}
-                    onProposalsChange={setWaiting}
-                    followAi={!!detail.box.follow_ai_lines}
-                    onFollowAiChange={async (on) => {
-                      const box = await updateBox(detail.box.id, { follow_ai_lines: on }); // IM-5a
-                      setDetail((d) => (d && d.box.id === box.id ? { ...d, box } : d));
-                    }}
-                  />
-                </Card>
-
-                {(!neo || tab === "instructions") && <div className="bx-danger-zone">
-                  <button className="bx-btn danger" onClick={handleDeleteBox}>Delete this workforce</button>
-                </div>}
               </div>
               {neo && sideHost && (
                 <NeoAccess host={sideHost} boxId={detail.box.id} version={`${filesVersion}-${accessVersion}`} notes={detail.notes.length} maxNotes={MAX_NOTES} onOpenMap={() => setGraphOpen(true)} />

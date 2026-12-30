@@ -12,6 +12,7 @@ import HeroMark from "./HeroMark";
 import MessageActions from "./MessageActions";
 import StarterPills from "./StarterPills";
 import CanvasProgress from "./CanvasProgress";
+import { useLook } from "../useLook";
 import { stripMarks } from "../answerTrace";
 import { linksIn } from "../inlineText";
 import { linkKey } from "../linkMarks";
@@ -49,6 +50,17 @@ function userTextBefore(messages, index) {
   return "";
 }
 
+// "picture" or "video" when the question before the reply at `index` came with one.
+function sentBefore(messages, index) {
+  for (let i = index - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (m.role !== "user") continue;
+    if (m.videoStills?.length || m.videoNotStored) return "video";
+    return m.pictures?.length || m.picturesNotStored ? "picture" : null;
+  }
+  return null;
+}
+
 export default function MessageList({
   messages,
   streamingMsgId,
@@ -73,13 +85,22 @@ export default function MessageList({
 }) {
   const bottomRef = useRef(null);
 
+  // AcentXE: tiles follow under every answer, so the view goes to the newest question, not to the end.
+  const acent = useLook() === "acentxe";
+  const newest = messages.findLast((m) => m.role === "user")?.id;
   useEffect(() => {
+    const at = acent && newest && document.getElementById(`msg-${newest}`);
+    if (at) {
+      if (at.getBoundingClientRect().top > at.parentElement.getBoundingClientRect().top + 4) at.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, displayed, busy, streamingMsgId]); // when an answer is complete its card appears under it
+  }, [messages, displayed, busy, streamingMsgId, acent, newest]); // when an answer is complete its card appears under it
 
   // For the links box: the links the person typed, and whether an answer may quote a file.
   const givenLinks = useMemo(() => new Set(messages.filter((m) => m.role === "user").flatMap((m) => linksIn(m.content)).map(linkKey)), [messages]);
-  const hasFiles = Boolean(boxId) || messages.some((m) => m.type === "doc-card");
+  // From the first document on: one added later says nothing about the answers before it.
+  const firstDoc = messages.findIndex((m) => m.type === "doc-card");
 
   const lastReplyId = lastAssistantTextId(messages);
   // UP-1a: an empty chat (only the greeting) shows the starter pills.
@@ -138,7 +159,8 @@ export default function MessageList({
               displayed={displayed}
               onShowInGraph={onShowInGraph}
               givenLinks={givenLinks}
-              hasFiles={hasFiles}
+              hasFiles={Boolean(boxId) || (firstDoc >= 0 && firstDoc < index)}
+              sent={m.role === "assistant" ? sentBefore(messages, index) : null}
               models={models}
             />
             {showActions && (

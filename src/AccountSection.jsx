@@ -6,7 +6,8 @@ import Icon from "./components/Icon";
 import PageStyle from "./components/PageStyle";
 import { press } from "./press";
 
-export default function AccountSection() {
+// about: the text of About, where it has no page of its own (NeoXA, AcentXE)
+export default function AccountSection({ about }) {
   const { user, signOut } = useAuth();
   const [summary, setSummary] = useState(null);
   const [summaryLoading, setSummaryLoading] = useState(true);
@@ -100,7 +101,7 @@ export default function AccountSection() {
                 write replies, the text of your messages is sent to third-party AI
                 providers — see "AI & search providers" below. When you press Regenerate, the
                 new answer is saved below the old one, so both stay in the chat. When the AI suggests a
-                chart, table or flow for an answer (the "B" choice under it), the data of that visual and
+                chart, table or flow for an answer (the second choice under it), the data of that visual and
                 the app's check of its numbers against the answer are saved with that answer and deleted
                 with it. The visual is drawn in your browser, no extra AI request is made for it, and
                 Download saves the file only on your device.
@@ -548,6 +549,8 @@ export default function AccountSection() {
           </div>
         )}
       </div>
+
+      {about && <div className="acc-section"><div className="acc-section-title">About</div>{about}</div>}
 
       <PageStyle css={`
         .acc-section { margin-bottom: 26px; }

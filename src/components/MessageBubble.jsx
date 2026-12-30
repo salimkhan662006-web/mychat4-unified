@@ -21,6 +21,8 @@ import CanvasCard from "./CanvasCard";
 import LinkBox from "./LinkBox";
 import WroteIt from "./WroteIt";
 import AnswerRecord from "./AnswerRecord";
+import { AcentFacts } from "./AcentParts";
+import { useLook } from "../useLook";
 import { useRecord } from "../recordContext";
 import { citeMap } from "../answerTrace";
 import { linksIn } from "../inlineText";
@@ -75,7 +77,7 @@ function Pictures({ message }) {
 
 const NOT_CHECKED = new Map();
 
-export default function MessageBubble({ message, isStreaming, displayed, onShowInGraph, givenLinks, hasFiles, models }) {
+export default function MessageBubble({ message, isStreaming, displayed, onShowInGraph, givenLinks, hasFiles, sent, models }) {
   const m = message;
   const shownText = isStreaming ? displayed : m.content;
   const cursor = isStreaming ? <span className="stream-cursor"></span> : null;
@@ -89,13 +91,35 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
   const record = useRecord(m.id); // NeoXA: the column beside the chat
   const long = m.role === "user" && (m.content.length > 110 || m.content.includes("\n"));
 
+  const acent = useLook() === "acentxe"; // tiles under the answer
+  // What the answer was written from. `sent` = "picture" or "video", when the question came with one.
+  // null = the chat has files or a workforce, but nothing says that this answer used them: then no source is marked.
+  const used = m.canvas ? "Canvas" : m.trace ? "Workforce" : sent ? (sent === "video" ? "Video" : "Picture") : m.fromDoc ? "Files" : hasFiles ? null : "Memory";
+  const NOTES = {
+    Canvas: "Written from the text of this canvas.",
+    Workforce: "Written with parts of your workforce. The web was not searched.",
+    Video: "The AI saw stills of your video. The web was not searched.",
+    Picture: "The AI saw your picture. The web was not searched.",
+    Files: "Written from your document. The web was not searched.",
+    Memory: "Nothing was looked up. Check facts before you rely on them.",
+  };
+
   const linkBox = <LinkBox links={links} given={givenLinks} hasFiles={hasFiles || Boolean(m.trace)} results={linkResults} onResults={setLinkResults} />;
 
+  // The A / B choice and the drawing. AcentXE shows them right under the answer, before its tiles.
+  const visual = !isStreaming && m.structure && (
+    <>
+      <ViewPills spec={m.structure} view={view} onChange={setView} />
+      {view === "B" && (isNewVisual(m.structure) ? <VisualCard spec={m.structure} /> : <StructuredResponse structure={m.structure} />)}
+    </>
+  );
+
   return (
-    <div className={`msg-row ${m.role === "user" ? "user" : "ai"} ${long ? "long" : ""}`}>
+    <div id={`msg-${m.id}`} className={`msg-row ${m.role === "user" ? "user" : "ai"} ${long ? "long" : ""}`}>
       {m.role === "assistant" && <div className="msg-avatar"></div>}
       <div className="ai-response-stack">
         <div className="msg-bubble">
+          {acent && m.role === "assistant" && !m.isGreeting && <div className="ax-head"><h3>Answer</h3></div>}
           {m.role === "assistant" ? (
             <Markdown text={shownText} streaming={isStreaming} tail={cursor} cites={cites} linkResults={linkResults} />
           ) : (
@@ -112,7 +136,7 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
             </>
           )}
           {m.canvas && !isStreaming && <CanvasCard card={m.canvas} />}
-          {!isStreaming && !record.inColumn && (
+          {!isStreaming && !record.inColumn && !acent && (
             <WroteIt
               provider={m.provider}
               models={models}
@@ -125,14 +149,27 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
             Line, pie, table and flow are app-drawn cards; the old tree and bar chart are unchanged.
             The pills only appear after the typing ends, and the JSON never reaches the screen (the server cuts it off). */}
         {!isStreaming && m.role === "assistant" && m.trace && <AnswerTrace trace={m.trace} onShowInGraph={onShowInGraph} />}
-        {links.length > 0 && !record.inColumn && linkBox}
+        {links.length > 0 && !record.inColumn && !acent && linkBox}
+        {acent && visual}
+        {acent && !isStreaming && m.role === "assistant" && (
+          <AcentFacts
+            sources={["Memory", !used || used === "Memory" ? "Files" : used, "Web"]}
+            used={used}
+            note={used ? NOTES[used] : "From memory, or from your files or workforce. The web was not searched."}
+            provider={m.provider}
+            models={models}
+            regenerated={m.regenerated}
+          >
+            {links.length > 0 && linkBox}
+          </AcentFacts>
+        )}
         {!isStreaming && m.role === "assistant" && (
           <AnswerRecord
             record={record}
             provider={m.provider}
             models={models}
             rows={m.canvas ? [["Worked on", "The canvas"]] : m.provider ? [
-              ["Source", m.trace ? "Your workforce" : hasFiles ? "Memory or your files" : "Memory", m.trace ? "good" : "warn"],
+              ["Source", m.trace ? "Your workforce" : sent ? `Your ${sent}` : m.fromDoc ? "Your document" : hasFiles ? "Memory or your files" : "Memory", m.trace || sent || m.fromDoc ? "good" : "warn"],
               ["Web search", "Not used"],
               ["Asked again", m.regenerated ? "Yes" : null],
             ] : []}
@@ -140,10 +177,7 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
             {links.length > 0 && linkBox}
           </AnswerRecord>
         )}
-        {!isStreaming && m.structure && <ViewPills spec={m.structure} view={view} onChange={setView} />}
-        {!isStreaming && m.structure && view === "B" && (
-          isNewVisual(m.structure) ? <VisualCard spec={m.structure} /> : <StructuredResponse structure={m.structure} />
-        )}
+        {!acent && visual}
       </div>
     </div>
   );

@@ -169,14 +169,22 @@
 }
 [data-look="neoxa"] :is(.settings-overlay .settings-panel, .history-sidebar-overlay .history-sidebar) { position: relative; display: flex; flex-direction: column; width: auto; max-width: none; height: auto; max-height: calc(100vh - 104px); border: 0; border-radius: 0; box-shadow: none; clip-path: var(--cut); background: var(--panel); }
 [data-look="neoxa"] .settings-sidebar { display: flex; flex-shrink: 0; gap: 2px; width: auto; padding: 0 60px 0 16px; background: none; border: 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-[data-look="neoxa"] :is(.settings-title, .settings-content-title, .settings-sidebar svg) { display: none; }
+[data-look="neoxa"] :is(.settings-title, .settings-sidebar svg) { display: none; }
 [data-look="neoxa"] .app-root .settings-nav-item, [data-look="neoxa"] .app-root .settings-nav-item.active { min-height: 50px; margin: 0; padding: 2px 14px 0; border-radius: 0; border: 0; border-bottom: 2px solid transparent; background: none; box-shadow: none; font-size: 15px; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
 [data-look="neoxa"] .app-root .settings-nav-item.active { color: var(--text-strong); font-weight: 600; border-color: var(--accent); }
 [data-look="neoxa"] .settings-content { min-height: 0; }
-[data-look="neoxa"] .settings-content-header { position: absolute; top: 3px; right: 8px; padding: 0; border: 0; }
+@media (min-width: 721px) {
+  [data-look="neoxa"] .settings-sidebar { display: none; } /* Look is in the header, Usage and Account in the menu */
+  [data-look="neoxa"] .settings-content-title { font-size: 21px; }
+}
+@media (max-width: 720px) {
+  [data-look="neoxa"] .settings-content-title { display: none; }
+}
+[data-look="neoxa"] .settings-content-header { padding: 8px 8px 0 24px; border: 0; }
 [data-look="neoxa"] :is(.settings-close, .hs-close, .preview-modal-close) { width: 44px; height: 44px; border: 0; border-radius: 0; color: var(--text); }
 [data-look="neoxa"] .settings-sidebar:has(+ .settings-content .settings-close + .settings-close) { padding-right: 110px; }
-[data-look="neoxa"] .settings-body { padding: 18px 24px 20px; }
+[data-look="neoxa"] .settings-body { padding: 10px 24px 20px; }
+[data-look="neoxa"] .usage-today { margin-top: 24px; }
 [data-look="neoxa"] .app-section { margin-bottom: 16px; }
 [data-look="neoxa"] .app-section-title { font-size: 15px; font-weight: 600; }
 [data-look="neoxa"] .app-section-desc { font-size: 14px; }
@@ -350,7 +358,7 @@
   [data-look="neoxa"] .settings-overlay .settings-sidebar { gap: 0; padding: 0; margin-right: 48px; }
   [data-look="neoxa"] .settings-overlay .settings-panel:has([title="Refresh"]) .settings-sidebar { margin-right: 92px; }
   [data-look="neoxa"] .app-root .settings-overlay .settings-nav-item { padding: 2px 9px 0; }
-  [data-look="neoxa"] .settings-content-header { top: calc(3px + env(safe-area-inset-top, 0px)); right: 2px; }
+  [data-look="neoxa"] .settings-content-header { position: absolute; padding: 0; top: calc(3px + env(safe-area-inset-top, 0px)); right: 2px; }
   [data-look="neoxa"] .settings-overlay .settings-body { padding: 16px; }
   [data-look="neoxa"] .look-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   [data-look="neoxa"] .app-choice { grid-template-columns: minmax(0, 1fr); padding: 12px 0; }
