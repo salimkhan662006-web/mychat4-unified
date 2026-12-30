@@ -8,6 +8,7 @@ import {
 import Icon from "./components/Icon";
 import VaultStrip from "./components/VaultStrip";
 import { confirmDialog } from "./confirm";
+import { useLook } from "./useLook";
 import PageStyle from "./components/PageStyle";
 import { press, pressRow } from "./press";
 
@@ -30,6 +31,7 @@ export default function HistorySidebar({
   importFileRef,
   onImportFile,
 }) {
+  const look = useLook(); // NeoXA and AcentXE show the limits under Usage
   const [conversations, setConversations] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -185,7 +187,7 @@ export default function HistorySidebar({
           <div className="hs-foot">
             <button type="button" className="btn-bare" onClick={() => onOpenSettings("appearance")}><Icon icon={Palette} size={18} />Look</button>
             <button type="button" className="btn-bare" onClick={() => onOpenSettings("usage")}><Icon icon={Activity} size={18} />Usage</button>
-            <button type="button" className="btn-bare" onClick={() => onOpenSettings("limits")}><Icon icon={Timer} size={18} />Limits</button>
+            {look === "redrosex" && <button type="button" className="btn-bare" onClick={() => onOpenSettings("limits")}><Icon icon={Timer} size={18} />Limits</button>}
             <button type="button" className="btn-bare" onClick={() => onOpenSettings("account")}><Icon icon={User} size={18} />Account</button>
           </div>
         )}
@@ -205,7 +207,7 @@ export default function HistorySidebar({
           box-shadow: 30px 0 60px rgb(var(--shade-rgb) / 0.5);
         }
 
-        .hs-foot { display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
+        .hs-foot { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
         .hs-foot button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; font-size: 12px; color: var(--text-soft); }
 
         .hs-header {

@@ -25,7 +25,9 @@ import { appliesAtOnce, setAppliesAtOnce, suggestsText } from "../canvasAsk";
 import { checkCode } from "../codeCheck";
 import { findSecret } from "../secretCheck";
 import { forgetSaver, leaveSaver, saverFor } from "../canvasSaver";
+import { AcentVersions } from "./AcentParts";
 import { useIsMobile } from "../useIsMobile";
+import { useLook } from "../useLook";
 
 const lookedAt = new Set(); // canvases whose first look was closed with OK; it doesn't come back on every opening
 
@@ -63,6 +65,7 @@ function Status({ save, onRetry }) {
 // result in words, for phones, where the chat is covered.
 export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, onDeleted, job, aiBusy, onAsk, onStop, changes, aiNote, onAiNoteRead, suggestion, onSuggestionDone }) {
   const full = useIsMobile("(max-width: 980px)");
+  const columns = useLook() === "acentxe" && !full; // the versions are columns under the code, not a menu
   const [doc, setDoc] = useState(null); // as loaded; the text being edited lives in the saver and the editor
   const [opened, setOpened] = useState(null); // its saver, once loaded
   const [loadError, setLoadError] = useState("");
@@ -217,6 +220,15 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
     return () => clearTimeout(start);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [changes, editorState]);
+
+  // The columns show every saved version, so the list is read again when there is a new one.
+  const missingVersion = columns && doc && save.status === "saved" && save.version !== doc.versions[0]?.n;
+  useEffect(() => {
+    if (!missingVersion) return;
+    let left = false;
+    getCanvas(canvasId).then((fresh) => !left && setDoc(fresh)).catch((err) => console.warn("Versions unavailable (non-fatal):", err.message));
+    return () => { left = true; };
+  }, [missingVersion, save.version, canvasId]);
 
   // A change of the AI that waits for Apply. It is kept by App.jsx, so closing the canvas doesn't lose it.
   useEffect(() => {
@@ -591,7 +603,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
           />
         )}
         <span className="cv-space" />
-        <div className="cv-menu-wrap" ref={versionsRef}>
+        {!columns && <div className="cv-menu-wrap" ref={versionsRef}>
           <button type="button" className="cv-btn" aria-expanded={versionsOpen} disabled={!ready || working || !!suggested} onClick={openVersions}>
             {full ? "v" : "Version "}{old ? old.n : save.version} <Icon icon={ChevronDown} size={13} />
           </button>
@@ -605,7 +617,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
               ))}
             </div>
           )}
-        </div>
+        </div>}
         {!full && <CopyButton text={currentText} className="cv-btn" onCopied={copied} />}
         {!full && <button type="button" className="cv-btn" onClick={download}><Icon icon={Download} size={14} /> Download</button>}
         <div className="cv-menu-wrap" ref={moreRef}>
@@ -735,6 +747,15 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
         {editorState === "loading" && <p className="cv-wait">Loading the editor…</p>}
         {editorState === "failed" && <p className="cv-wait">The editor couldn't be loaded. Reload the page to try again. Copy and Download still work.</p>}
       </div>
+      {columns && (
+        <AcentVersions
+          versions={doc.versions}
+          shown={old ? old.n : save.version}
+          waiting={suggested ? suggested.content.length : 0}
+          disabled={!ready || working || !!suggested}
+          onOpen={look}
+        />
+      )}
       {suggested && full && <div className="cv-banner cv-suggest-foot">{decide}</div>}
       {askHost && asked && mayAsk && !working && !aiBusy && createPortal(askBox(null), askHost)}
       {full && (mayAsk || working) && askBox(doc.title)}

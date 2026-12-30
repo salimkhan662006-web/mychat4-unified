@@ -1,6 +1,7 @@
 import { useAppearance } from "./AppearanceContext";
 import { ATMOSPHERES, LOOKS, SCENES, lookOf, matchAtmosphere, widthKey } from "./looks";
 import PageStyle from "./components/PageStyle";
+import { ChoicePicture } from "./components/AcentParts";
 import { press } from "./press";
 
 const FONT_SIZES = [
@@ -24,6 +25,7 @@ export default function AppearanceSection() {
   const look = lookOf(settings.look);
   const kashir = look === "kashirax";
   const neo = look === "neoxa";
+  const acent = look === "acentxe"; // every choice shows what it does
   const width = widthKey(look);
   const active = matchAtmosphere(settings);
 
@@ -74,16 +76,16 @@ export default function AppearanceSection() {
       {!kashir && (
       <div className={`app-section ${neo ? "app-choice" : ""}`}>
         <div className="app-section-header">
-          <div className="app-section-title">Atmosphere</div>
+          <div className="app-section-title">{acent ? "Background" : "Atmosphere"}</div>
           {!active && <div className="app-section-value">Your own mix</div>}
         </div>
         <div className="app-section-desc">
-          {active ? ATMOSPHERES.find((a) => a.id === active).desc : "You changed the sliders under Fine-tune. Pick one of these to go back to a ready mix."}
+          {active ? ATMOSPHERES.find((a) => a.id === active).desc : look !== "redrosex" ? "Pick one of these." : "You changed the sliders under Fine-tune. Pick one of these to go back to a ready mix."}
         </div>
         <div className="app-option-row">
           {ATMOSPHERES.map((a) => (
             <div key={a.id} className={`app-option-btn ${active === a.id ? "active" : ""}`} {...press(() => applyAtmosphere(a.id))} aria-pressed={active === a.id}>
-              {a.label}
+              {acent && <ChoicePicture id={a.id} />}{a.label}
             </div>
           ))}
         </div>
@@ -101,7 +103,7 @@ export default function AppearanceSection() {
               {...press(() => updateSetting("fontSize", opt.id))}
               aria-pressed={settings.fontSize === opt.id}
             >
-              {opt.label}
+              {acent && <ChoicePicture id={opt.id} />}{opt.label}
             </div>
           ))}
         </div>
@@ -118,7 +120,7 @@ export default function AppearanceSection() {
               {...press(() => updateSetting("messageSpacing", opt.id))}
               aria-pressed={settings.messageSpacing === opt.id}
             >
-              {opt.label}
+              {acent && <ChoicePicture id={opt.id} />}{opt.label}
             </div>
           ))}
         </div>
@@ -135,7 +137,7 @@ export default function AppearanceSection() {
               {...press(() => updateSetting(width, opt.id))}
               aria-pressed={settings[width] === opt.id}
             >
-              {opt.label}
+              {acent && <ChoicePicture id={opt.id} />}{opt.label}
             </div>
           ))}
         </div>
@@ -160,7 +162,7 @@ export default function AppearanceSection() {
         </div>
       )}
 
-      {!kashir && !neo && (
+      {!kashir && !neo && !acent && (
       <details className="fine-tune">
         <summary>Fine-tune the background</summary>
       <div className="app-section">
@@ -282,6 +284,15 @@ export default function AppearanceSection() {
       </details>
       )}
 
+      {acent && (
+        <div className="app-section ax-preview">
+          <div className="app-section-title">Preview</div>
+          <div className="msg-row user"><div className="msg-bubble">How do I start with Python?</div></div>
+          <div className="msg-row ai"><div className="msg-bubble"><ol className="md-list"><li>Install Python from python.org</li><li>Write a script of one line</li><li>Run it, then follow a short course</li></ol></div></div>
+          <div className="app-section-desc">Changes show at once and are kept on this device.</div>
+        </div>
+      )}
+
       <div className="app-reset-row" {...press(resetToDefaults)}>
         Reset to defaults
       </div>
@@ -373,7 +384,7 @@ export default function AppearanceSection() {
         .look-redrosex { background: url("/scale-wall.svg") center / 32px 48px, radial-gradient(circle at 80% 20%, #7a1515, #0a0304 70%); }
         .look-kashirax { background: url("/kashirax/dal.svg") 80% 70% / cover; }
         .look-neoxa { background: url("/neoxa/city.svg") 55% 72% / 210%; }
-        .look-acentxe { background: linear-gradient(#c9d2dc 1px, transparent 1px) 0 0 / 100% 12px, linear-gradient(90deg, #c9d2dc 1px, transparent 1px) 0 0 / 12px 100%, #f6f8fa; }
+        .look-acentxe { background: url("/acentxe/chart.svg") 100% 0 / cover; }
 
         .scene-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
         .scene-dal { background: url("/kashirax/dal.svg") 85% 75% / cover; }

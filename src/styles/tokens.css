@@ -298,3 +298,103 @@
   --cut: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
   --cut-small: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
+
+/* AcentXE: a chart on squared paper. A light one: white tiles with one coloured edge, near-black bands, yellow numbers on them.
+   Blue, orange, green and magenta tell the tiles apart; magenta also means "never sent". Green and magenta never stand alone. */
+[data-look="acentxe"] {
+  --scheme: light;
+  --font-ui: 'Barlow', sans-serif;
+  --font-display: 'Barlow', sans-serif;
+  --font-number: 'Barlow Condensed', 'Barlow', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --ground: #e7ecf2;
+  --panel: #ffffff;
+  --raised: #eaf0fc;
+  --raised-2: #dfe5ec;
+  --selected: #eaf0fc;
+  --card-rgb: 255 255 255;
+  --line: #c5cfda;
+
+  --white: #FFFFFF;
+  --text-strong: #13202e;
+  --text: #13202e;
+  --text-soft: #2b3b4c;
+  --text-muted: #475667;
+
+  --accent: #1f5fd6;
+  --accent-soft: #1f5fd6;
+  --accent-mid: #1f5fd6;
+  --accent-deep: #17479f;
+  --on-accent: #FFFFFF;
+  --accent-ink: #1a52bb;
+  --accent-ink-strong: #17479f;
+  --accent-ink-dim: #2b3b4c;
+  --accent-rgb: 31 95 214;
+  --deep-rgb: 23 71 159;
+
+  --tint-rgb: 19 32 46;
+  --shade-rgb: 19 32 46;
+
+  --good: #0a6f66;
+  --good-ink: #0a5a53;
+  --good-rgb: 10 111 102;
+  --warn: #a84e00;
+  --warn-ink: #8a4000;
+  --warn-rgb: 168 78 0;
+  --bad: #b01c61;
+  --bad-rgb: 176 28 97;
+  --good-panel: #d9efec;
+  --warn-panel: #fdf0dc;
+  --warn-edge: #dfae72;
+  --hover-ink: #17479f;
+
+  --code-tag: #b01c61;
+  --code-string: #a84e00;
+  --code-name: #1a52bb;
+  --code-call: #0a6f66;
+
+  --chart-surface: #ffffff;
+  --chart-ink: #13202e;
+  --chart-ink-2: #475667;
+  --chart-grid: rgba(19,32,46,0.14);
+  --chart-node: #eaf0fc;
+  --chart-node-edge: #6f7f90;
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-6: #008a17;
+  --chart-7: #6a4ce2;
+  --chart-8: #ec4647;
+
+  --graph-ground: #ffffff;
+  --graph-node: #13202e;
+  --graph-core: #f2b705;
+  --graph-lonely: #6f7f90;
+  --graph-lonely-core: #ffffff;
+  --graph-line: #1f5fd6;
+  --graph-line-on: #a84e00;
+  --graph-label: #13202e;
+
+  --ai-import: #b01c61;
+  --ai-mention: #a84e00;
+  --ai-shared: #5a6675;
+  --group-1: #1a52bb;
+  --group-2: #0a6f66;
+  --group-3: #7a5a00;
+  --group-4: #7a3fa8;
+  --group-5: #a84e00;
+  --group-6: #0b6670;
+  --group-7: #b01c61;
+  --group-8: #4f6414;
+
+  /* Only here: the dark bands, the yellow of the numbers on them, and what is not used yet */
+  --band: #13202e;
+  --on-band: #ffffff;
+  --on-band-soft: #d3dce6;
+  --number: #f2b705;
+  --unused: #dfe5ec;
+  --edge-dark: #6f7f90;
+}
