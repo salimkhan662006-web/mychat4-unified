@@ -349,7 +349,7 @@ export default function AccountSection({ about }) {
                 code, we keep which code it was and when. Delete account deletes your plan and removes you from the code.
                 Without a running plan you can still read, download and delete everything you have.
                 The workforce map: when you ask about the workforce itself (its lines, groups, links or how
-                many files it has), or use Ask about this map on the graph page, the AI provider is also sent
+                many files it has), or use Ask about this graph (on a phone: map) on the graph page, the AI provider is also sent
                 a short map: the file names, which files are linked and by what kind of line, the line labels,
                 the names and files of your active groups, and the names and files of your pinned routes. Labels and names that look like secrets or
                 personal numbers are left out, and it never holds ids, notes or file text. Other questions
