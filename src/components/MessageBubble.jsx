@@ -20,6 +20,7 @@ import AnswerTrace from "./AnswerTrace";
 import CanvasCard from "./CanvasCard";
 import LinkBox from "./LinkBox";
 import WroteIt from "./WroteIt";
+import MessageTools from "./MessageTools";
 import AnswerRecord from "./AnswerRecord";
 import { useRecord } from "../recordContext";
 import { citeMap } from "../answerTrace";
@@ -75,7 +76,7 @@ function Pictures({ message }) {
 
 const NOT_CHECKED = new Map();
 
-export default function MessageBubble({ message, isStreaming, displayed, onShowInGraph, givenLinks, hasFiles, models }) {
+export default function MessageBubble({ message, isStreaming, displayed, onShowInGraph, givenLinks, hasFiles, models, onEdit, onVersion, quietEdit }) {
   const m = message;
   const shownText = isStreaming ? displayed : m.content;
   const cursor = isStreaming ? <span className="stream-cursor"></span> : null;
@@ -117,10 +118,11 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
               provider={m.provider}
               models={models}
               did={m.canvas ? "worked on this canvas." : `answered${m.trace ? " with parts of your workforce" : ""}. The web was not searched.`}
-              regenerated={m.regenerated}
+              regenerated={m.regenerated && !m.versions}
             />
           )}
         </div>
+        {!isStreaming && <MessageTools message={m} quiet={quietEdit} onEdit={onEdit} onVersion={onVersion} />}
         {/* UP-1b: when the AI attached a visual, you choose: A (the answer) or B (the answer plus the visual).
             Line, pie, table and flow are app-drawn cards; the old tree and bar chart are unchanged.
             The pills only appear after the typing ends, and the JSON never reaches the screen (the server cuts it off). */}

@@ -371,3 +371,4 @@
   [data-look="neoxa"] .wf-graphpage { clip-path: none; }
   .nx-command { margin-top: calc(14px + env(safe-area-inset-top, 0px)); }
 }
+[data-look="neoxa"] .msg-editor { border-radius: 0; }
