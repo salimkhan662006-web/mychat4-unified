@@ -73,3 +73,42 @@
   .ra-file input { width: 20px; height: 20px; }
   .app-root .ra-card .bx-btn.bx-btn.bx-btn { min-height: 44px; }
 }
+
+/* Step 3: a change that waits for approval (.ra-card), its lines, and the window that sends an own file */
+.rc-code { max-height: 340px; margin-top: 12px; overflow: auto; border: 1px solid var(--edge); border-radius: var(--r-md); background: var(--ground); }
+.rc-code:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+.rc-lines { width: max-content; min-width: 100%; font-family: var(--mono); font-size: 12px; line-height: 1.6; }
+.rc-place + .rc-place { border-top: 1px dashed var(--edge-strong); }
+.rc-line { display: flex; white-space: pre; padding-right: 12px; color: var(--text-soft); }
+.rc-line.add { background: rgb(var(--good-rgb) / 0.14); color: var(--good-ink); }
+.rc-line.out { background: rgb(var(--accent-rgb) / 0.14); color: var(--accent-ink); }
+.rc-no { flex-shrink: 0; width: 44px; padding-right: 8px; text-align: right; color: var(--text-muted); user-select: none; }
+.rc-sign { flex-shrink: 0; width: 18px; user-select: none; }
+.rc-facts { margin: 14px 0 0; font-size: 12.5px; line-height: 1.5; }
+.rc-facts > div { display: flex; justify-content: space-between; gap: 4px 16px; padding: 7px 0; border-top: 1px solid var(--edge); }
+.rc-facts dt { flex-shrink: 0; color: var(--text-soft); }
+.rc-facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; color: var(--text); }
+.rc-facts dd.good { color: var(--good-ink); }
+.rc-flag { margin-top: 8px; padding: 7px 10px; font-size: 12.5px; line-height: 1.5; color: var(--warn-ink); background: var(--warn-panel); border: 1px solid var(--warn-edge); border-radius: var(--r-md); }
+.rc-flag.stop { color: var(--accent-ink); background: rgb(var(--accent-rgb) / 0.1); border-color: rgb(var(--accent-rgb) / 0.45); }
+.rc-list { max-height: none; }
+.rc-row { display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+.rc-row input { flex-shrink: 0; margin: 0; accent-color: var(--accent); }
+.rc-file { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; padding: 9px 0; text-align: left; font-size: 12.5px; color: var(--text); cursor: pointer; }
+.rc-size { margin-left: auto; font-size: 11.5px; color: var(--text-muted); }
+.rc-size.stop { color: var(--accent-ink); }
+.rc-open { padding: 0 12px 12px; }
+.rc-open .rc-code { margin-top: 0; }
+.rc-more { margin-top: 8px; }
+.rc-edit textarea { display: block; width: 100%; box-sizing: border-box; min-height: 260px; margin-top: 12px; padding: 10px 12px; resize: vertical; font-family: var(--mono); font-size: 12px; line-height: 1.6; white-space: pre; overflow: auto; color: var(--text); background: var(--ground); border: 1px solid var(--edge-strong); border-radius: var(--r-md); }
+.rc-card a.bx-btn, .rc-link { text-decoration: none; }
+.cv-dialog.rc-dialog { width: min(640px, calc(100vw - 28px)); }
+.rc-dialog .rc-card { max-width: none; margin: 0; padding: 0; border: 0; background: none; }
+.rc-end { margin-top: 14px; }
+@media (max-width: 720px) {
+  .rc-row input { width: 20px; height: 20px; }
+  .rc-file, .app-root .rc-more .bx-link.bx-link { min-height: 44px; }
+  .rc-edit textarea { font-size: 16px; }
+  .rc-facts > div { flex-direction: column; }
+  .rc-facts dd { text-align: left; }
+}

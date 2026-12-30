@@ -91,6 +91,8 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
       // Exodus 2c: files the person just approved for this message come first in what the AI reads
       // Exodus 2d: the AI gets the names of files that wait for approval and may answer { need } instead of a reply
       ...(mayAsk && boxId ? { may_ask: true } : {}),
+      // Exodus step 3: the AI may answer { change } when the person asks for a change to the connected repository
+      ...(boxId ? { may_change: true } : {}),
       ...(focusFiles.length && boxId ? { focus_files: focusFiles } : {}),
     }),
   });
@@ -99,7 +101,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
     throw await failed(res);
   }
 
-  return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note, images, images_note, stills, trace } or { need: { files, near, commit, full_name }, trial_left }
+  return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note, images, images_note, stills, trace } or { need: { files, near, commit, full_name }, trial_left } or { change: { paths, title, task, full_name }, provider, trial_left }
 }
 
 /**
@@ -606,9 +608,18 @@ export const getCanvasUse = () => boxRequest("GET", "/canvas-ai", null, "Could n
  * way, and the last one ("done") is returned. Aborting `signal` stops the work on the server too.
  * An error has .fromServer when the server itself said what went wrong; without it the connection was lost.
  */
-export async function askCanvas(body, signal, onStep) {
+export const askCanvas = (body, signal, onStep) => askSteps("/canvas-ai", body, signal, onStep);
+
+// Exodus step 3: changes to the connected repository. The AI writes them, the person approves them, and they go to GitHub
+// as a pull request. suggestChange is read like askCanvas.
+export const suggestChange = (boxId, body, signal, onStep) => askSteps(`/boxes/${boxId}/repo/suggest`, body, signal, onStep);
+export const lookAtChange = (boxId, body) => boxRequest("POST", `/boxes/${boxId}/repo/look`, body, "Not ready to send");
+export const sendChange = (boxId, body) => boxRequest("POST", `/boxes/${boxId}/repo/send`, body, "Not sent");
+export const mayChangeRepo = (boxId) => boxRequest("GET", `/boxes/${boxId}/repo/may-change`, null, "Could not load the GitHub connection");
+
+async function askSteps(path, body, signal, onStep) {
   const told = (message, status) => Object.assign(new Error(message), { fromServer: true, status });
-  const res = await send(`${BACKEND_URL}/canvas-ai`, {
+  const res = await send(`${BACKEND_URL}${path}`, {
     method: "POST",
     signal,
     headers: await authHeaders({ "Content-Type": "application/json" }),

@@ -4,6 +4,7 @@
 
 import { cardFrom } from "./canvasAsk";
 import { checkFrom } from "./answerCheck";
+import { sentFrom } from "./repoChange";
 
 export function messageFromRow(row) {
   const meta = row.meta && typeof row.meta === "object" ? row.meta : null;
@@ -46,5 +47,7 @@ export function messageFromRow(row) {
     ...(meta?.video === 1 ? { videoNotStored: true } : {}),
     // Canvas C3: which canvas this answer built or changed (ids and counts only).
     ...(cardFrom(meta?.canvas) ? { canvas: cardFrom(meta.canvas) } : {}),
+    // Exodus step 3: the pull request this answer tells about.
+    ...(sentFrom(meta?.sent) ? { sent: sentFrom(meta.sent) } : {}),
   };
 }

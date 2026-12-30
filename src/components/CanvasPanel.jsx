@@ -18,6 +18,7 @@ import CanvasAsk from "./CanvasAsk";
 import CanvasProgress from "./CanvasProgress";
 import CodeWarnings from "./CodeWarnings";
 import { FileBar, SaveToWorkforce } from "./CanvasFile";
+import SendToGithub from "./SendToGithub";
 import { confirmDialog } from "../confirm";
 import { applyCanvasSuggestion, deleteCanvas, getCanvas, getCanvasVersion, loadCanvasFromFile, renameCanvas, restoreCanvas, saveCanvasToFile } from "../api";
 import { canPreview, canRunPython, fileNameFor, kindLabel, sourceLabel, timeLabel, workforceNameFor } from "../canvasKinds";
@@ -28,6 +29,7 @@ import { forgetSaver, leaveSaver, saverFor } from "../canvasSaver";
 import { AcentVersions } from "./AcentParts";
 import { useIsMobile } from "../useIsMobile";
 import { useLook } from "../useLook";
+import { useRepoName } from "../useRepoName";
 
 const lookedAt = new Set(); // canvases whose first look was closed with OK; it doesn't come back on every opening
 
@@ -91,6 +93,8 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
   const [warn, setWarn] = useState(null); // { lead, found }: what codeCheck.js found
   const [atOnce, setAtOnce] = useState(appliesAtOnce);
   const [saveTo, setSaveTo] = useState(false); // the "Save to a workforce" window
+  const [sending, setSending] = useState(false); // Exodus step 3: the "Send to GitHub" window
+  const repoName = useRepoName(doc?.file?.box_id);
   const [naming, setNaming] = useState(null);
   const [tab, setTab] = useState("code"); // code | preview. Always code first: nothing runs before the person asks
   const [shown, setShown] = useState(0); // goes up when another text is put on the screen, so the preview starts again
@@ -552,6 +556,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
       short={full}
       disabled={!ready || busy || working || !!old || save.status === "conflict"}
       onSave={() => (file ? updateFile() : setSaveTo(true))}
+      onSend={file && repoName ? () => setSending(true) : null}
     />
   );
   const decide = suggested && (
@@ -767,6 +772,7 @@ export default function CanvasPanel({ ref, canvasId, boxId, onClose, onChanged, 
           onClose={() => setSaveTo(false)}
         />
       )}
+      {sending && file && <SendToGithub boxId={file.box_id} file={file} repoName={repoName} onClose={() => setSending(false)} />}
     </section>
   );
 }
