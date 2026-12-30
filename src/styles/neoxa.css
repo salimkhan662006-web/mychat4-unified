@@ -380,3 +380,7 @@
   .nx-command { margin-top: calc(14px + env(safe-area-inset-top, 0px)); }
 }
 [data-look="neoxa"] .msg-editor { border-radius: 0; }
+
+/* How it thought: in the answer record there is room for more of it */
+.nx-side-body .th-text { max-height: 320px; }
+[data-look="neoxa"] :is(.th-knob, .th-knob i) { border-radius: 0; }

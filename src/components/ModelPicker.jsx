@@ -11,6 +11,7 @@ import { useState, useEffect, useRef } from "react";
 import { ChevronDown, Lock, Eye, Code, Brain, Gauge } from "lucide-react";
 import Icon from "./Icon";
 import { press } from "../press";
+import { canSwitch, levelsOf } from "../thinking";
 
 const LEVELS = [
   ["low", "Low"],
@@ -80,7 +81,7 @@ function ThinkingControl({ offered, value, onChange, disabled, maxLockedReason, 
   );
 }
 
-export default function ModelPicker({ models, frontierInfo, value, onChange, disabled, thinking = "low", onThinking }) {
+export default function ModelPicker({ models, frontierInfo, value, onChange, disabled, thinking = "low", onThinking, shows = false, onShows }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
 
@@ -101,8 +102,16 @@ export default function ModelPicker({ models, frontierInfo, value, onChange, dis
   const trialTotal = frontierInfo?.trial_total ?? 0;
   const frontierReady = !!frontierInfo?.available && trialLeft > 0;
   const isFrontier = current.tier === "frontier";
-  const offered = Array.isArray(current.thinking) && current.thinking.length ? current.thinking : ["low"];
+  const offered = levelsOf(current, shows);
   const showThinking = !!onThinking && offered.length > 1;
+  const switchable = !!onShows && canSwitch(models);
+  const shown = !shows
+    ? "What the AI wrote before its answer"
+    : !current.shown_levels?.length
+    ? `Not with ${current.label}. Qwen4 and Kimi can.`
+    : current.id === "auto"
+    ? "Auto asks Qwen4 first, because it can show it"
+    : "One closed line with each answer";
   const maxLockedReason = isFrontier && !frontierReady ? "Your free trial messages are used up." : "";
 
   const hint =
@@ -177,10 +186,16 @@ export default function ModelPicker({ models, frontierInfo, value, onChange, dis
               </div>
             );
           })}
-          {showThinking && (
+          {(showThinking || switchable) && (
             <div className="md-menu-think">
-              {control("in-menu")}
-              {hint && <div className="md-think-hint">{hint}</div>}
+              {showThinking && control("in-menu")}
+              {showThinking && hint && <div className="md-think-hint">{hint}</div>}
+              {switchable && (
+                <button type="button" className="btn-bare th-switch" role="switch" aria-checked={shows} aria-label="Show the thinking" disabled={disabled} onClick={() => onShows(!shows)}>
+                  <span>Show the thinking<small>{shown}</small></span>
+                  <span className="th-knob"><i /></span>
+                </button>
+              )}
             </div>
           )}
         </div>
