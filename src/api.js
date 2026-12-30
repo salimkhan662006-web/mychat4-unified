@@ -63,7 +63,7 @@ async function failed(res) {
  * Sends a chat message and returns the AI's reply plus which provider
  * answered. Works whether or not the user is logged in.
  */
-export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null, askMap = false, focusFiles = [], mayAsk = false, showThinking = false) {
+export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null, askMap = false, focusFiles = [], mayAsk = false, showThinking = false, changeNow = false) {
   // Only real conversation turns go to the AI: skip document cards, generated-file
   // cards, and the app's own greeting/status messages (isGreeting).
   const formattedHistory = history
@@ -94,6 +94,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
       ...(mayAsk && boxId ? { may_ask: true } : {}),
       // Exodus step 3: the AI may answer { change } when the person asks for a change to the connected repository
       ...(boxId ? { may_change: true } : {}),
+      ...(boxId && changeNow ? { change_now: true } : {}), // "Change files" was pressed for this message
       ...(focusFiles.length && boxId ? { focus_files: focusFiles } : {}),
     }),
   });

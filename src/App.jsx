@@ -22,6 +22,7 @@ import {
   openBoxFileInCanvas,
 } from "./api";
 import { changeAnswer } from "./repoChange";
+import { useLinkedRepo } from "./useRepoName";
 import { baseName } from "./repoPick";
 import { preparePicture, MAX_PICTURES } from "./pictureEncode";
 import { sortPicks, kindLabel, isPlainText } from "./uploadRoute"; // UP-3: the one Upload button
@@ -411,8 +412,20 @@ export default function App() {
   // (canvasAsk.js) while you type.
   const canvasTitle = canvases.find((c) => c.id === canvasId)?.title;
   const suggestCanvas = !canvasOff && !effectiveBoxId && !activeDoc && !pictures.length && !video && input.length <= MAX_REQUEST && canvasKindFor(input);
+  // Exodus step 3b: "Change files" stays on until a change was written, so a question back from the AI can be answered.
+  const linkedRepo = useLinkedRepo(isIncognito ? null : effectiveBoxId);
+  const [changeFor, setChangeFor] = useState(null); // the chat and workforce it was pressed in
+  const changeKey = `${conversationId || ""}\n${effectiveBoxId || ""}`;
+  const changeMode = !!linkedRepo && changeFor === changeKey;
+  function toggleChange() {
+    if (changeMode) return setChangeFor(null);
+    setSearchMode(false);
+    setNewCanvas(false);
+    setChangeFor(changeKey);
+    focusInput();
+  }
   let canvasTarget = null;
-  if (!isIncognito && !searchMode && !boxPanelOpen) {
+  if (!isIncognito && !searchMode && !boxPanelOpen && !changeMode) {
     if (newCanvas) canvasTarget = { kind: "new", lang: canvasKindFor(input, true) };
     else if (canvasId && canvasOff !== canvasId) canvasTarget = { kind: "change", title: canvasTitle || "Untitled" };
     else if (suggestCanvas) canvasTarget = { kind: "new", lang: suggestCanvas };
@@ -427,6 +440,7 @@ export default function App() {
   function toggleNewCanvas() {
     if (canvasTarget?.kind === "new") return dropCanvasTarget();
     setSearchMode(false);
+    setChangeFor(null);
     setNewCanvas(true);
     focusInput();
   }
@@ -1034,7 +1048,7 @@ export default function App() {
     // UP-3 (Salim: yes): while a document is attached, a typed question goes WITH the document to the
     // document assistant, like the Summarise / Key points chips. A message with pictures or a video goes to the
     // chat instead, and the note below says the document was not used for it.
-    if (activeDoc && !hasVisual) {
+    if (activeDoc && !hasVisual && !changeMode) {
       return handlePresetTask(text, text, { typed: true });
     }
 
@@ -1071,7 +1085,7 @@ export default function App() {
           { isStatus: true }
         ));
       }
-      await requestReply(text, messages, convId, {}, pictureIds, videoInfo);
+      await requestReply(text, messages, convId, {}, pictureIds, videoInfo, null, changeMode);
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -1153,7 +1167,7 @@ export default function App() {
   // Asks /chat for a reply to `text` (with `history` before it), shows it and saves it.
   // Shared by Send and (UP-1a) Regenerate. Stop aborts the wait: the server still
   // finishes and the message still counts, so the note says so plainly. Answers true when there is a reply.
-  async function requestReply(text, history, convId, extra = {}, pictureIds = [], videoInfo = null, swap = null) {
+  async function requestReply(text, history, convId, extra = {}, pictureIds = [], videoInfo = null, swap = null, changeNow = false) {
     const askMap = askMapNextRef.current;
     askMapNextRef.current = false;
     const controller = new AbortController();
@@ -1172,7 +1186,7 @@ export default function App() {
     };
     const askTheAi = async (mayAsk) => {
       const got = await withWakeDetection(
-        sendMessage(history, text, boxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap, approvedForRef.current.get(askedKey), mayAsk, showThinking)
+        sendMessage(history, text, boxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap, approvedForRef.current.get(askedKey), mayAsk, showThinking, changeNow)
       );
       if (got.trial_left !== null && got.trial_left !== undefined) {
         setFrontierInfo((f) => (f ? { ...f, trial_left: got.trial_left } : f));
@@ -1206,6 +1220,7 @@ export default function App() {
       }
       if (data.change) {
         stage = "changing";
+        setChangeFor(null);
         const provider = providerTag(data);
         const done = await handleChange(data.change, text, boxId, convId, controller.signal, ({ sent, items }, failed) => {
           persistMessage(convId, "assistant", changeAnswer({ outcome: "sent", items, failed, sent }), { type: "text", provider, sent });
@@ -1215,6 +1230,7 @@ export default function App() {
         deliverAnswer(convId, { content: done.content, provider, ...card, ...extra }, { provider, ...card, ...(extra.regenerated ? { regenerated: true } : {}) }, swap);
         return true;
       }
+      if (changeNow) setChangeFor(`${convId}\n${boxId}`); // the AI asked something back: the chat may only now have its id
       deliverAnswer(convId, {
         content: data.reply,
         provider: providerTag(data),
@@ -2024,7 +2040,10 @@ export default function App() {
             onKeyDown={handleKeyDown}
             onSend={handleSend}
             onGenerate={handleGenerateDocument}
-            onToggleSearch={() => setSearchMode(!searchMode)}
+            onToggleSearch={() => { setChangeFor(null); setSearchMode(!searchMode); }}
+            repoName={linkedRepo}
+            changeMode={changeMode}
+            onToggleChange={toggleChange}
             isIncognito={isIncognito}
             imageOpen={imageOpen}
             onToggleImage={() => setImageOpen((o) => !o)}
