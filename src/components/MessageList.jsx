@@ -63,6 +63,7 @@ export default function MessageList({
   streamingMsgId,
   displayed,
   busy,
+  fileAsk = null,
   wakingBackend,
   errorMsg,
   importError,
@@ -180,15 +181,6 @@ export default function MessageList({
                 onRegenerate={onRegenerate && canRegenerate(messages, index) ? () => onRegenerate(m.id) : null}
               />
             )}
-            {showActions && m.askBox && m.askBox === boxId && (
-              <RepoAsk
-                key={`ra-${m.id}`}
-                boxId={boxId}
-                question={userTextBefore(messages, index)}
-                answer={stripMarks(m.content)}
-                onAskAgain={onRegenerate && canRegenerate(messages, index) ? () => onRegenerate(m.id) : null}
-              />
-            )}
             {showSuggest && (
               <SuggestChip
                 key={`sg-${m.id}`}
@@ -203,7 +195,9 @@ export default function MessageList({
 
       {pills}
 
-      {busy && (
+      {fileAsk && <RepoAsk ask={fileAsk} />}
+
+      {busy && !fileAsk && (
         <div className="msg-row ai">
           <div className="msg-avatar"></div>
           <div className="msg-bubble typing-bubble">

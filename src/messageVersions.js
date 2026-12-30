@@ -5,9 +5,9 @@
 
 const isAnswer = (m) => m?.role === "assistant" && m.type === "text" && !m.isGreeting && !m.canvas;
 
-// `gone` = what is replaced. Notes of the app are dropped; "Approve this file" cards belong to fresh answers only.
+// `gone` = what is replaced. Notes of the app are dropped.
 function withOlder(message, gone) {
-  const [first, ...rest] = gone.filter((m) => !m.isGreeting).map((m) => ({ ...m, askBox: undefined }));
+  const [first, ...rest] = gone.filter((m) => !m.isGreeting);
   if (!first) return message;
   const { older = [], ...plain } = first;
   return { ...message, older: [...older, [plain, ...rest]] };

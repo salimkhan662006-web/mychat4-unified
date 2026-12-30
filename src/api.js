@@ -63,7 +63,7 @@ async function failed(res) {
  * Sends a chat message and returns the AI's reply plus which provider
  * answered. Works whether or not the user is logged in.
  */
-export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null, askMap = false) {
+export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null, askMap = false, focusFiles = []) {
   // Only real conversation turns go to the AI: skip document cards, generated-file
   // cards, and the app's own greeting/status messages (isGreeting).
   const formattedHistory = history
@@ -88,6 +88,8 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
       ...(video && imageIds && imageIds.length ? { video: { seconds: video.seconds, at: video.at } } : {}),
       // IM-5a: "Ask about this map": the workforce map goes with this one message
       ...(askMap && boxId ? { ask_map: true } : {}),
+      // Exodus 2c: files the person just approved for this message come first in what the AI reads
+      ...(focusFiles.length && boxId ? { focus_files: focusFiles } : {}),
     }),
   });
 
@@ -540,9 +542,9 @@ export const listRepoBranches = (boxId) => boxRequest("POST", `/boxes/${boxId}/r
 export const checkRepo = (boxId) => boxRequest("POST", `/boxes/${boxId}/repo/check`, null, "Could not read the repository");
 export const copyRepoFiles = (boxId, commit, paths, hide = false) =>
   boxRequest("POST", `/boxes/${boxId}/repo/copy`, { commit, paths, hide }, "Could not copy the files");
-// Step 2b: files that still wait for approval and would have helped with an answer
-export const wantedRepoFiles = (boxId, question, answer) =>
-  boxRequest("POST", `/boxes/${boxId}/repo/wanted`, { question: question.slice(0, 20000), answer: answer.slice(0, 60000) }, "Could not look for more files");
+// Step 2c: files that still wait for approval and would help with this question
+export const wantedRepoFiles = (boxId, question, signal) =>
+  boxRequest("POST", `/boxes/${boxId}/repo/wanted`, { question }, "Could not look for more files", signal);
 export const denyRepoFiles = (boxId, paths) => boxRequest("POST", `/boxes/${boxId}/repo/deny`, { paths }, "Could not save your answer");
 export const askRepoFilesAgain = (boxId) => boxRequest("POST", `/boxes/${boxId}/repo/deny`, { forget: true }, "Could not save this");
 
