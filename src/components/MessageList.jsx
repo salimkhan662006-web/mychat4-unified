@@ -1,6 +1,6 @@
 // The scrolling conversation: picks the right card for each message type,
-// shows the typing indicator, and keeps the view scrolled to the newest message.
-import { Fragment, useEffect, useMemo, useRef } from "react";
+// shows the typing indicator. useFollowChat.js keeps the newest message in view.
+import { Fragment, useMemo, useRef } from "react";
 import MessageBubble from "./MessageBubble";
 import SearchCard from "./SearchCard";
 import DocCard from "./DocCard";
@@ -13,6 +13,7 @@ import MessageActions from "./MessageActions";
 import MessageEditor from "./MessageEditor";
 import StarterPills from "./StarterPills";
 import CanvasProgress from "./CanvasProgress";
+import { useFollowChat } from "../useFollowChat";
 import { useLook } from "../useLook";
 import { stripMarks } from "../answerTrace";
 import { linksIn } from "../inlineText";
@@ -100,19 +101,8 @@ export default function MessageList({
   canvasJob,
   canvasJobHere = true,
 }) {
-  const bottomRef = useRef(null);
-
-  // AcentXE: tiles follow under every answer, so the view goes to the newest question, not to the end.
-  const acent = useLook() === "acentxe";
-  const newest = messages.findLast((m) => m.role === "user")?.id;
-  useEffect(() => {
-    const at = acent && newest && document.getElementById(`msg-${newest}`);
-    if (at) {
-      if (at.getBoundingClientRect().top > at.parentElement.getBoundingClientRect().top + 4) at.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [scrollKey, displayed, busy, streamingMsgId, acent, newest]); // when an answer is complete its card appears under it
+  const listRef = useRef(null);
+  const onScroll = useFollowChat(listRef, { messages, scrollKey, displayed, busy, streamingMsgId, toQuestion: useLook() === "acentxe" });
 
   // For the links box: the links the person typed, and whether an answer may quote a file.
   const givenLinks = useMemo(() => new Set(messages.filter((m) => m.role === "user").flatMap((m) => linksIn(m.content)).map(linkKey)), [messages]);
@@ -133,7 +123,7 @@ export default function MessageList({
 
   if (heroText) {
     return (
-      <div className="messages">
+      <div className="messages" ref={listRef} onScroll={onScroll}>
         <HeroMark text={heroText} />
         {pills}
         {errorMsg && <div className="error-box">{errorMsg}</div>}
@@ -143,7 +133,7 @@ export default function MessageList({
   }
 
   return (
-    <div className="messages">
+    <div className="messages" ref={listRef} onScroll={onScroll}>
       {messages.map((m, index) => {
         if (m.type === "doc-card") {
           return <DocCard key={m.id} message={m} onPresetTask={onPresetTask} />;
@@ -243,7 +233,7 @@ export default function MessageList({
       {errorMsg && <div className="error-box">{errorMsg}</div>}
       {importError && <div className="error-box">Import failed: {importError}</div>}
 
-      <div ref={bottomRef} />
+      <div />{/* the gap under the newest message */}
     </div>
   );
 }
