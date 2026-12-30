@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import {
   sendMessage,
+  asksForChange,
   wantedRepoFiles,
   suggestChange,
   uploadDocument,
@@ -206,6 +207,8 @@ export default function App() {
   const abortRef = useRef(null);
   // Exodus 2c: a question that needs files the AI may not see yet waits here for the person: Approve, Deny or the list.
   const [fileAsk, setFileAsk] = useState(null); // { files, near, commit, full_name, boxId, chat, finish }
+  const [changeOk, setChangeOk] = useState(null); // Exodus step 3b: "Change README.md?", see ChangeAsk.jsx
+  const agreedRef = useRef(null); // { key, paths }: they said yes, and the AI asked something back
   const [changeAsk, setChangeAsk] = useState(null); // Exodus step 3: a change that waits for approval, see RepoChange.jsx
   const [changeJob, setChangeJob] = useState(null); // words while the AI writes a change
   const hereRef = useRef({});
@@ -256,10 +259,10 @@ export default function App() {
   // Exodus 2c: the card belongs to one chat and one workforce. Leaving either one ends the question unanswered.
   hereRef.current = { chat: conversationId, boxId: effectiveBoxId };
   useEffect(() => {
-    for (const ask of [fileAsk, changeAsk]) {
+    for (const ask of [fileAsk, changeOk, changeAsk]) {
       if (ask && (ask.chat !== conversationId || ask.boxId !== effectiveBoxId)) ask.finish(null);
     }
-  }, [fileAsk, changeAsk, conversationId, effectiveBoxId]);
+  }, [fileAsk, changeOk, changeAsk, conversationId, effectiveBoxId]);
 
   // PRIVACY: when the logged-in person changes (logout, or someone else logs in),
   // wipe everything the previous person had on screen — messages, incognito chats,
@@ -1098,16 +1101,26 @@ export default function App() {
   async function chooseFiles(got, boxId, chat, signal) {
     if (hereRef.current.chat !== chat || hereRef.current.boxId !== boxId) return null;
     if (!got.files.length) return { approved: [], notes: [] };
+    return waitForCard(setFileAsk, { ...got, boxId, chat }, signal);
+  }
+
+  async function waitForCard(show, ask, signal) {
     try {
       return await new Promise((resolve, reject) => {
         const stop = () => reject(new DOMException("Stopped", "AbortError"));
         if (signal.aborted) return stop();
         signal.addEventListener("abort", stop, { once: true });
-        setFileAsk({ ...got, boxId, chat, finish: resolve });
+        show({ ...ask, finish: resolve });
       });
     } finally {
-      setFileAsk(null);
+      show(null);
     }
+  }
+
+  // Exodus step 3b: "Change README.md?" Resolves to true, false, or null when they left the chat. Stop rejects it.
+  async function askForChange({ paths, full_name, new: fresh = [] }, boxId, chat, signal) {
+    if (hereRef.current.chat !== chat || hereRef.current.boxId !== boxId) return null;
+    return waitForCard(setChangeOk, { paths, full_name, fresh, boxId, chat }, signal);
   }
 
   // Exodus step 3: the AI wants to change files of the connected repository. It writes the change, the card shows every
@@ -1161,6 +1174,7 @@ export default function App() {
     setStoppable(true);
     const boxId = effectiveBoxId;
     const askedKey = `${boxId}\n${text}`;
+    const change = { agreed: [], refused: false }; // step 3b: the files they said yes to, or a no
     let stage = "before"; // then "sent", "asking" while the card shows what the AI asked for, "changing" while a change is written or waits
     const stoppedEarly = () => pushMessage(systemMessage("Stopped before the AI was asked, so this message doesn't count toward your limits.", { isStatus: true }));
     const stoppedAsking = () => pushMessage(systemMessage("Stopped before an answer. The AI had read your message to ask for files, so it counts toward your daily limits.", { isStatus: true }));
@@ -1172,7 +1186,7 @@ export default function App() {
     };
     const askTheAi = async (mayAsk) => {
       const got = await withWakeDetection(
-        sendMessage(history, text, boxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap, approvedForRef.current.get(askedKey), mayAsk, showThinking)
+        sendMessage(history, text, boxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap, approvedForRef.current.get(askedKey), mayAsk, showThinking, change)
       );
       if (got.trial_left !== null && got.trial_left !== undefined) {
         setFrontierInfo((f) => (f ? { ...f, trial_left: got.trial_left } : f));
@@ -1188,6 +1202,30 @@ export default function App() {
           return;
         }
         keepChoice(choice);
+        // Step 3b: a message that asks for a change gets the question "Change README.md?" before the AI reads it.
+        const before = agreedRef.current?.key === `${convId}\n${boxId}` ? agreedRef.current.paths : [];
+        agreedRef.current = null;
+        let wants = { paths: [] };
+        try {
+          wants = await asksForChange(boxId, text, controller.signal);
+        } catch (err) {
+          if (controller.signal.aborted) throw err;
+          console.warn("Looking for a change failed (non-fatal):", err.message); // the AI can still ask for it itself
+        }
+        if (wants.off) {
+          pushMessage(systemMessage(wants.off, { isStatus: true }));
+          return;
+        }
+        if (wants.paths.every((p) => before.includes(p))) change.agreed = before; // the answer to what the AI asked back
+        else {
+          const yes = await askForChange(wants, boxId, convId, controller.signal);
+          if (yes === null) {
+            if (hereRef.current.chat === convId) stoppedEarly();
+            return;
+          }
+          if (yes) change.agreed = wants.paths;
+          else change.refused = true;
+        }
       }
       stage = "sent";
       // Exodus 2d: once per question the AI may ask for files instead of answering. Then the person chooses, and the
@@ -1204,6 +1242,17 @@ export default function App() {
         stage = "sent";
         data = await askTheAi(false);
       }
+      // The AI asks for a change they have not said yes to: a new file, or words the app does not recognise.
+      if (data.change && !data.change.paths.every((p) => change.agreed.includes(p))) {
+        stage = "changing";
+        const yes = await askForChange(data.change, boxId, convId, controller.signal);
+        if (yes === null) return;
+        if (!yes) {
+          Object.assign(change, { agreed: [], refused: true });
+          stage = "sent";
+          data = await askTheAi(false);
+        }
+      }
       if (data.change) {
         stage = "changing";
         const provider = providerTag(data);
@@ -1215,6 +1264,7 @@ export default function App() {
         deliverAnswer(convId, { content: done.content, provider, ...card, ...extra }, { provider, ...card, ...(extra.regenerated ? { regenerated: true } : {}) }, swap);
         return true;
       }
+      if (change.agreed.length && /\?\s*$/.test(data.reply)) agreedRef.current = { key: `${convId}\n${boxId}`, paths: change.agreed };
       deliverAnswer(convId, {
         content: data.reply,
         provider: providerTag(data),
@@ -1992,6 +2042,7 @@ export default function App() {
             displayed={displayed}
             busy={loading || searching || generating}
             fileAsk={fileAsk}
+            changeOk={changeOk}
             changeAsk={changeAsk}
             changeJob={changeJob}
             wakingBackend={wakingBackend}
