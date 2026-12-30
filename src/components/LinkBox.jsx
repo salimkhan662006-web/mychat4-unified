@@ -5,6 +5,8 @@
 import { useState } from "react";
 import { Link2 } from "lucide-react";
 import Icon from "./Icon";
+import { LinkRing } from "./AcentParts";
+import { useLook } from "../useLook";
 import { checkLinks } from "../api";
 import { MAX_AT_ONCE, addressParts, isDead, linkCount, linkKey, linkMark } from "../linkMarks";
 
@@ -34,6 +36,7 @@ export default function LinkBox({ links, given, hasFiles, results, onResults }) 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [all, setAll] = useState(false);
+  const acent = useLook() === "acentxe";
   const left = links.filter((u) => !results.has(u));
   const some = results.size > 0;
   const folded = !all && !some && links.length > SHOWN + 1;
@@ -68,6 +71,7 @@ export default function LinkBox({ links, given, hasFiles, results, onResults }) 
           The AI wrote {fromAI === 1 ? "this" : "these"} {source}. It did not look {fromAI === 1 ? "it" : "them"} up{some ? "." : ", so a page may not exist."}
         </div>
       )}
+      {acent && <LinkRing links={links} results={results} />}
       <ul className="link-rows">
         {(folded ? links.slice(0, SHOWN) : links).map((u) => <Row key={u} url={u} result={results.get(u)} yours={isYours(u)} />)}
       </ul>

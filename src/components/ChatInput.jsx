@@ -137,6 +137,7 @@ export default function ChatInput({
   pictures = [], pictureBusy = false, preparing = false, onRemovePicture, video = null, onRemoveVideo,
   modelSees = false, visionModel = null, onUseVisionModel,
   canvasTarget = null, canvasUse = null, onDropCanvasTarget, onToggleNewCanvas,
+  number, // AcentXE: the number your next question gets
 }) {
   const isMobile = useIsMobile();
   const look = useLook();
@@ -276,7 +277,7 @@ export default function ChatInput({
     ? canvasTarget.kind === "new" ? canvasTarget.lang === "python" ? "Describe the script to build…" : "Describe the page to build…" : "Ask for a change…"
     : activeDoc && !pictures.length && !video
     ? `Ask about ${activeDoc.fileName}…`
-    : neo ? "Ask, or type / for a tool" : "Message IsahiriAI…";
+    : neo ? "Ask, or type / for a tool" : look === "acentxe" ? number > 1 ? "Your next question" : "Your question" : "Message IsahiriAI…";
 
   const textarea = (
     <textarea
@@ -381,7 +382,7 @@ export default function ChatInput({
 
       {uploadInput}
       {oneRow ? (
-        <div className={`input-shell ${targetRow ? "has-target" : ""}`}>
+        <div data-number={number} className={`input-shell ${targetRow ? "has-target" : ""}`}>
           {targetRow}
           <div className="tools-wrap" ref={toolsRef}>
             <button type="button"
@@ -429,7 +430,7 @@ export default function ChatInput({
           {sendBtn}
         </div>
       ) : (
-        <div className={`input-shell wide ${targetRow ? "has-target" : ""}`}>
+        <div data-number={number} className={`input-shell wide ${targetRow ? "has-target" : ""}`}>
           {targetRow}
           {textarea}
           <div className="tool-row">
