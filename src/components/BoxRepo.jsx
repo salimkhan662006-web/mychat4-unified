@@ -9,7 +9,7 @@ import { rememberBox } from "../githubReturn";
 import { roomFor } from "../boxUpload";
 import { baseName, byFolder, canPick, copyAll, keptAway, startsTicked, STATE_TEXT } from "../repoPick";
 import {
-  startGithub, finishGithub, connectRepo, changeRepo, disconnectRepo, listRepoBranches, checkRepo, copyRepoFiles, askRepoFilesAgain,
+  startGithub, finishGithub, connectRepo, changeRepo, disconnectRepo, listRepoBranches, checkRepo, mayChangeRepo, copyRepoFiles, askRepoFilesAgain,
   listBoxFiles, deleteBoxFile, rescanBoxLines,
 } from "../api";
 
@@ -31,6 +31,16 @@ function Tick({ checked, some, label, ...rest }) {
 
 export default function BoxRepo({ boxId, repo, onRepo, back, onBackDone, onError, onChanged }) {
   const linked = repo.connected;
+  const [off, setOff] = useState(null); // why the AI can't send changes to this repository at the moment (step 3b)
+  const isLinked = !!linked;
+  useEffect(() => {
+    if (!isLinked) return undefined;
+    let left = false;
+    mayChangeRepo(boxId)
+      .then((d) => !left && setOff(d.off || null))
+      .catch((err) => console.warn("Could not ask whether changes are on (non-fatal):", err.message));
+    return () => { left = true; };
+  }, [boxId, isLinked]);
   const [busy, setBusy] = useState(""); // what is happening right now, in words
   const [choice, setChoice] = useState(null); // { repos, more, login, install_url } after the GitHub sign-in
   const [find, setFind] = useState("");
@@ -291,6 +301,7 @@ export default function BoxRepo({ boxId, repo, onRepo, back, onBackDone, onError
       <div className="rp-head">
         <div className="rp-repo-name">{linked.full_name}{linked.private && <Icon icon={Lock} size={11} className="ico-inline" />}</div>
         <div className="bx-row-meta">Connected as {linked.github_login}. IsahiriAI can only read it.</div>
+        {off && <div className="rp-gone">{off}</div>}
         <div className="rp-branch">
           <span className="bx-row-meta">Branch</span>
           {branches ? (

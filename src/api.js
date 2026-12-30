@@ -63,7 +63,7 @@ async function failed(res) {
  * Sends a chat message and returns the AI's reply plus which provider
  * answered. Works whether or not the user is logged in.
  */
-export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null, askMap = false, focusFiles = [], mayAsk = false, showThinking = false, changeNow = false) {
+export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null, askMap = false, focusFiles = [], mayAsk = false, showThinking = false, change = {}) {
   // Only real conversation turns go to the AI: skip document cards, generated-file
   // cards, and the app's own greeting/status messages (isGreeting).
   const formattedHistory = history
@@ -93,8 +93,8 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
       // Exodus 2d: the AI gets the names of files that wait for approval and may answer { need } instead of a reply
       ...(mayAsk && boxId ? { may_ask: true } : {}),
       // Exodus step 3: the AI may answer { change } when the person asks for a change to the connected repository
-      ...(boxId ? { may_change: true } : {}),
-      ...(boxId && changeNow ? { change_now: true } : {}), // "Change files" was pressed for this message
+      ...(boxId && !change.refused ? { may_change: true } : {}),
+      ...(boxId && change.agreed?.length ? { change_files: change.agreed } : {}), // 3b: the person said yes to changing these
       ...(focusFiles.length && boxId ? { focus_files: focusFiles } : {}),
     }),
   });
@@ -617,6 +617,9 @@ export const askCanvas = (body, signal, onStep) => askSteps("/canvas-ai", body, 
 export const suggestChange = (boxId, body, signal, onStep) => askSteps(`/boxes/${boxId}/repo/suggest`, body, signal, onStep);
 export const lookAtChange = (boxId, body) => boxRequest("POST", `/boxes/${boxId}/repo/look`, body, "Not ready to send");
 export const sendChange = (boxId, body) => boxRequest("POST", `/boxes/${boxId}/repo/send`, body, "Not sent");
+// Step 3b: does this message ask for a change to a file? { paths, full_name, off }, off = why changes don't work now. No AI reads it.
+export const asksForChange = (boxId, message, signal) =>
+  boxRequest("POST", `/boxes/${boxId}/repo/asks-change`, { message }, "Could not check for a change", signal);
 export const mayChangeRepo = (boxId) => boxRequest("GET", `/boxes/${boxId}/repo/may-change`, null, "Could not load the GitHub connection");
 
 async function askSteps(path, body, signal, onStep) {

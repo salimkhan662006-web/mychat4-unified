@@ -8,6 +8,7 @@ import GenCard from "./GenCard";
 import ImageCard from "./ImageCard";
 import SuggestChip from "./SuggestChip";
 import RepoAsk from "./RepoAsk";
+import ChangeAsk from "./ChangeAsk";
 import RepoChange from "./RepoChange";
 import HeroMark from "./HeroMark";
 import MessageActions from "./MessageActions";
@@ -80,6 +81,7 @@ export default function MessageList({
   displayed,
   busy,
   fileAsk = null,
+  changeOk = null,
   changeAsk = null,
   changeJob = null,
   wakingBackend,
@@ -214,9 +216,10 @@ export default function MessageList({
       {pills}
 
       {fileAsk && <RepoAsk ask={fileAsk} />}
+      {changeOk && <ChangeAsk ask={changeOk} />}
       {changeAsk && <RepoChange ask={changeAsk} />}
 
-      {busy && !fileAsk && !changeAsk && (
+      {busy && !fileAsk && !changeOk && !changeAsk && (
         <div className="msg-row ai">
           <div className="msg-avatar"></div>
           <div className="msg-bubble typing-bubble">

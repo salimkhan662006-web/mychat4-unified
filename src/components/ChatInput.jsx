@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useLook } from "../useLook";
-import { Paperclip, Presentation, Table, Search, ArrowUp, Plus, X, Check, Square, Image as ImageIcon, SquareCode, GitPullRequest, FileText, FileCode2, Film, Upload } from "lucide-react";
+import { Paperclip, Presentation, Table, Search, ArrowUp, Plus, X, Check, Square, Image as ImageIcon, SquareCode, FileText, FileCode2, Film, Upload } from "lucide-react";
 import ModelPicker from "./ModelPicker";
 import ImagePanel from "./ImagePanel";
 import Icon from "./Icon";
@@ -123,7 +123,6 @@ const SLASH = [
   { id: "search", icon: Search, does: "Search the web" },
   { id: "upload", icon: Paperclip, does: "Upload a file" },
   { id: "canvas", icon: SquareCode, does: "Build a web page or a Python script", saves: true },
-  { id: "change", icon: GitPullRequest, does: "Change files of the repository", repo: true },
   { id: "image", icon: ImageIcon, does: "Create an image", saves: true },
   { id: "sheet", icon: Table, does: "Make a spreadsheet (Excel)", makes: "xlsx" },
   { id: "slides", icon: Presentation, does: "Make a presentation (PowerPoint)", makes: "pptx" },
@@ -138,7 +137,6 @@ export default function ChatInput({
   pictures = [], pictureBusy = false, preparing = false, onRemovePicture, video = null, onRemoveVideo,
   modelSees = false, visionModel = null, onUseVisionModel,
   canvasTarget = null, canvasUse = null, onDropCanvasTarget, onToggleNewCanvas,
-  repoName = null, changeMode = false, onToggleChange, // Exodus step 3b: the connected repository, and "Change files"
   number, // AcentXE: the number your next question gets
 }) {
   const isMobile = useIsMobile();
@@ -229,7 +227,7 @@ export default function ChatInput({
   const canGenerate = !!input.trim() && !generating;
   // NeoXA: "/" at the start of a message lists the tools. Nothing is sent until a normal message is.
   const typed = neo && !slashOff && /^\/([a-z]*)$/i.exec(input);
-  const slash = typed ? SLASH.filter((c) => c.id.startsWith(typed[1].toLowerCase()) && !(c.saves && isIncognito) && !(c.repo && !repoName)) : [];
+  const slash = typed ? SLASH.filter((c) => c.id.startsWith(typed[1].toLowerCase()) && !(c.saves && isIncognito)) : [];
   const slashOn = slash[Math.min(slashAt, slash.length - 1)];
   const makeNow = neo && making;
   function pickSlash(c) {
@@ -239,7 +237,6 @@ export default function ChatInput({
     if (c.id === "search" && !searchMode) onToggleSearch();
     if (c.id === "upload") pickFiles();
     if (c.id === "canvas" && canvasTarget?.kind !== "new") onToggleNewCanvas();
-    if (c.id === "change" && !changeMode) onToggleChange();
     if (c.id === "image" && !imageOpen) onToggleImage?.();
   }
   function send() {
@@ -276,8 +273,6 @@ export default function ChatInput({
     ? "Search the web…"
     : generating
     ? "Planning your document…"
-    : changeMode
-    ? "What should change, and in which file?"
     : canvasTarget
     ? canvasTarget.kind === "new" ? canvasTarget.lang === "python" ? "Describe the script to build…" : "Describe the page to build…" : "Ask for a change…"
     : activeDoc && !pictures.length && !video
@@ -314,14 +309,6 @@ export default function ChatInput({
         <Icon icon={makeNow === "xlsx" ? Table : Presentation} size={13} />
         <span>{makeNow === "xlsx" ? "New spreadsheet" : "New presentation"}</span>
         <button type="button" aria-label="Send as a normal message instead" title="Send as a normal message instead" onClick={() => setMaking(null)}><Icon icon={X} size={13} /></button>
-      </span>
-    </div>
-  ) : changeMode ? (
-    <div className="cv-target-row">
-      <span className="cv-target">
-        <Icon icon={GitPullRequest} size={13} />
-        <span>Change files: {repoName}</span>
-        <button type="button" aria-label="Send as a normal message instead" title="Send as a normal message instead" onClick={onToggleChange}><Icon icon={X} size={13} /></button>
       </span>
     </div>
   ) : canvasTarget && <CanvasTarget target={canvasTarget} use={canvasUse} onRemove={onDropCanvasTarget} />;
@@ -435,12 +422,6 @@ export default function ChatInput({
                     {newCanvas && <Icon icon={Check} size={14} className="tools-check" />}
                   </button>
                 )}
-                {repoName && (
-                  <button type="button" className={`btn-bare tools-item ${changeMode ? "on" : ""}`} onClick={() => { setToolsOpen(false); onToggleChange(); }}>
-                    <Icon icon={GitPullRequest} size={16} />Change files of the repository
-                    {changeMode && <Icon icon={Check} size={14} className="tools-check" />}
-                  </button>
-                )}
                 {imageItem}
                 <div className="tools-hint">Upload takes documents, PDFs, code, Word, PowerPoint, Excel, up to {MAX_PICTURES} pictures or 1 video.</div>
               </div>
@@ -478,16 +459,6 @@ export default function ChatInput({
                 onClick={onToggleNewCanvas}
               >
                 <Icon icon={SquareCode} size={16} /><span>Canvas</span>
-              </button>
-            )}
-            {repoName && (
-              <button type="button"
-                className={`btn-bare tool-btn ${changeMode ? "on" : ""}`}
-                aria-pressed={changeMode}
-                title={changeMode ? "Your next message asks for a change. Press to turn off" : `The AI changes files of ${repoName}. You approve every line before it is sent`}
-                onClick={onToggleChange}
-              >
-                <Icon icon={GitPullRequest} size={16} /><span>Change files</span>
               </button>
             )}
             <div className="tools-wrap" ref={toolsRef}>
