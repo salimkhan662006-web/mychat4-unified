@@ -1,7 +1,7 @@
 // The words of "Check this answer". The backend decides WHICH mark a sentence gets (verify_check.py); the sentences
 // live here, so a reopened chat shows today's wording.
 
-const list = (value) => (Array.isArray(value) ? value : []);
+export const list = (value) => (Array.isArray(value) ? value : []);
 
 /** The facts of a sentence, each with its quotes: [{ text, proof }]. A check saved before the facts came has one part without a text. */
 export function partsOf(claim) {
@@ -56,15 +56,18 @@ export function markOf(claim) {
   }
 }
 
-const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+export const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** "Checked 28 Dec 2026, 20:50" */
+export function checkedAt(check) {
+  const at = new Date(check.at || "");
+  if (Number.isNaN(at.getTime())) return "Checked";
+  return `Checked ${at.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}`;
+}
 
 /** "Checked 28 Dec 2026, 20:50 · 3 of 4 cited pages opened" */
 export function checkedLine(check) {
-  const at = new Date(check.at || "");
-  const when = Number.isNaN(at.getTime())
-    ? "Checked"
-    : `Checked ${at.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}`;
-  return `${when} · ${check.opened} of ${count(check.tried, "cited page", "cited pages")} opened`;
+  return `${checkedAt(check)} · ${check.opened} of ${count(check.tried, "cited page", "cited pages")} opened`;
 }
 
 const AI_NAMES = { qwen4: "Qwen4 35B", groq: "GPT-OSS 120B" };

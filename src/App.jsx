@@ -1132,6 +1132,7 @@ export default function App() {
       try {
         got = await suggestChange(boxId, { paths: change.paths, task: change.task, message: text }, signal, (step) => {
           if (step.type === "file") setChangeJob(`Writing the change to ${baseName(step.path)}${step.total > 1 ? ` (${step.n} of ${step.total})` : ""}…`);
+          if (step.type === "compare") setChangeJob("Comparing the description with the changed lines…");
         });
       } finally {
         setChangeJob(null);
@@ -2060,6 +2061,7 @@ export default function App() {
             onEditSend={handleEditSend}
             onVersion={(owner, at) => setVersionPicks((prev) => ({ ...prev, [owner]: at }))}
             onShowInGraph={showAnswerInGraph}
+            savedIdOf={isIncognito ? null : savedIdOf}
             starters={ownPages && !isMobile ? starters.filter((s) => s.example) : starters}
             starterHint={starterHint}
             canvasJob={canvasJob}

@@ -80,7 +80,7 @@ function Pictures({ message }) {
 
 const NOT_CHECKED = new Map();
 
-export default function MessageBubble({ message, thoughts, isStreaming, displayed, onShowInGraph, givenLinks, hasFiles, sent, models, onEdit, onVersion, quietEdit }) {
+export default function MessageBubble({ message, thoughts, isStreaming, displayed, onShowInGraph, savedIdOf, givenLinks, hasFiles, sent, models, onEdit, onVersion, quietEdit }) {
   const m = message;
   const shownText = isStreaming ? displayed : m.content;
   const cursor = isStreaming ? <span className="stream-cursor"></span> : null;
@@ -157,7 +157,7 @@ export default function MessageBubble({ message, thoughts, isStreaming, displaye
         {/* UP-1b: when the AI attached a visual, you choose: A (the answer) or B (the answer plus the visual).
             Line, pie, table and flow are app-drawn cards; the old tree and bar chart are unchanged.
             The pills only appear after the typing ends, and the JSON never reaches the screen (the server cuts it off). */}
-        {!isStreaming && m.role === "assistant" && m.trace && <AnswerTrace trace={m.trace} onShowInGraph={onShowInGraph} />}
+        {!isStreaming && m.role === "assistant" && m.trace && <AnswerTrace message={m} onShowInGraph={onShowInGraph} savedIdOf={savedIdOf} />}
         {links.length > 0 && !record.inColumn && !acent && linkBox}
         {acent && visual}
         {acent && !isStreaming && m.role === "assistant" && (

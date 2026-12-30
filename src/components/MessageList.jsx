@@ -104,6 +104,7 @@ export default function MessageList({
   hero,
   models,
   onShowInGraph,
+  savedIdOf,
   canvasJob,
   canvasJobHere = true,
 }) {
@@ -189,6 +190,7 @@ export default function MessageList({
               isStreaming={streamingMsgId === m.id}
               displayed={displayed}
               onShowInGraph={onShowInGraph}
+              savedIdOf={savedIdOf}
               givenLinks={givenLinks}
               hasFiles={Boolean(boxId) || (firstDoc >= 0 && firstDoc < index)}
               sent={m.role === "assistant" ? sentBefore(messages, index) : null}
