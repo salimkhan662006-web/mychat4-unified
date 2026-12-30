@@ -19,6 +19,7 @@ import {
   GitBranch,
 } from "lucide-react";
 import AccountSection from "./AccountSection";
+import NeoGlobe from "./components/NeoGlobe";
 import { useLook } from "./useLook";
 import AppearanceSection from "./AppearanceSection";
 import { getUsage, getRateLimits } from "./api";
@@ -283,6 +284,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage",
   return (
     <div className="settings-overlay" onClick={onClose}>
       <div className={`settings-panel ${joined ? "as-page" : ""}`} data-section={activeSection} onClick={(e) => e.stopPropagation()}>
+        <NeoGlobe />
         <div className="settings-sidebar">
           <div className="settings-title">Settings</div>
           {sections.map((s) => (

@@ -1922,7 +1922,7 @@ export default function App() {
 
   return (
     <div className="app-root" data-page={page}>
-      <Backdrop />
+      <Backdrop busy={loading || searching || generating} />
 
       <div className={`app-shell ${canvasId ? "cv-open" : ""}`}>
         {!isMobile && neo && <NeoHead page={page} onSearch={() => setCommandOpen(true)} onLook={kashirNav.onLook} />}
@@ -2033,7 +2033,7 @@ export default function App() {
             }}
           >
           <MessageList
-            hero={isMobile}
+            hero={isMobile || neo}
             models={models}
             messages={shown}
             thoughts={thoughts}

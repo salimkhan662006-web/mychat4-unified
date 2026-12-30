@@ -1,21 +1,27 @@
 // NeoXA: the header with the search box, the menu on the left and the tabs of the open chats.
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Activity, Clock, CornerDownLeft, Download, FilePlus2, Image as ImageIcon, MessageSquare, Package, Palette, Plus, Search, SquareCode,
-  User, VenetianMask, X,
+  Activity, Clock, CornerDownLeft, Download, FilePlus2, Image as ImageIcon, MessageSquare, Moon, Orbit, Package, Palette, Plus, Search, SquareCode,
+  Sun, User, VenetianMask, X,
 } from "lucide-react";
 import Icon from "./Icon";
 import { listBoxes } from "../api";
 import { MAC } from "../useNeoKeys";
+import { useAppearance } from "../AppearanceContext";
 
 const keyName = (letter) => (MAC ? `⌘ ${letter}` : `Ctrl ${letter}`);
 
 export function NeoHead({ onSearch, onLook, page }) {
+  const { settings, updateSetting } = useAppearance();
+  const next = settings.neoTone === "light" ? "dark" : "light";
   return (
     <header className="nx-head">
-      <div className="brand-mark">Isahiri<span>AI</span></div>
+      <div className="nx-brand"><i><Icon icon={Orbit} size={17} /></i><div className="brand-mark">Isahiri<span>AI</span></div></div>
       <button type="button" className="btn-bare nx-search" onClick={onSearch} aria-haspopup="dialog">
         <Icon icon={Search} size={16} /><span>Go to a chat, a workforce or a command</span><kbd>{keyName("K")}</kbd>
+      </button>
+      <button type="button" className="btn-bare nx-tone" title={`Switch to ${next}`} aria-label={`Switch to ${next}`} onClick={() => updateSetting("neoTone", next)}>
+        <Icon icon={next === "light" ? Sun : Moon} size={17} />
       </button>
       <button type="button" className="btn-bare nx-look" aria-current={page === "look" ? "page" : undefined} onClick={onLook}>
         <Icon icon={Palette} size={17} />Look
@@ -24,9 +30,9 @@ export function NeoHead({ onSearch, onLook, page }) {
   );
 }
 
-function NavItem({ id, page, icon, word, hint, onClick }) {
+function NavItem({ id, page, icon, word, hint, main, onClick }) {
   return (
-    <button type="button" className="btn-bare nx-item" title={word} aria-current={id && page === id ? "page" : undefined} onClick={onClick}>
+    <button type="button" className={`btn-bare nx-item ${main ? "nx-new" : ""}`} title={word} aria-current={id && page === id ? "page" : undefined} onClick={onClick}>
       <Icon icon={icon} size={17} /><span className="nx-word">{word}</span>{hint && <kbd>{hint}</kbd>}
     </button>
   );
@@ -36,14 +42,16 @@ function NavItem({ id, page, icon, word, hint, onClick }) {
 export function NeoNav({ page, recent, onOpenChat, onNew, onHistory, onWorkforces, onIncognito, onUsage, onAccount, importFileRef, onImportFile }) {
   return (
     <nav className="nx-nav" aria-label="Main">
-      <NavItem icon={Plus} word="New chat" hint={keyName("J")} onClick={onNew} />
-      <NavItem id="history" page={page === "chat" ? "history" : page} icon={MessageSquare} word="Chats" onClick={onHistory} />
+      <NavItem icon={Plus} word="New chat" main hint={keyName("J")} onClick={onNew} />
+      <div className="nx-three">
       <NavItem id="workforces" page={page} icon={Package} word="Workforces" onClick={onWorkforces} />
       <NavItem id="incognito" page={page} icon={VenetianMask} word="Incognito" onClick={onIncognito} />
       <label className="nx-item" title="Import a saved .mchat file">
         <Icon icon={Download} size={17} /><span className="nx-word">Import</span>
         <input ref={importFileRef} type="file" className="sr-only" accept=".mchat,.txt" onChange={onImportFile} />
       </label>
+      </div>
+      <NavItem id="history" page={page === "chat" ? "history" : page} icon={MessageSquare} word="Chats" onClick={onHistory} />
       {page !== "history" && recent.length > 0 && (
         <div className="nx-recent">
           <div className="nx-label">Recent</div>

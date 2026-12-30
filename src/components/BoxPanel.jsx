@@ -25,6 +25,7 @@ import {
   getBoxRepo,
 } from "../api";
 import { press } from "../press";
+import NeoGlobe from "./NeoGlobe";
 import { useLook } from "../useLook";
 import PapierBox from "./PapierBox";
 import NeoAccess from "./NeoAccess";
@@ -560,6 +561,7 @@ export default function BoxPanel({ open, onClose, activeBoxId, onUse, onOpenChat
 
       <div className="bx-body">
         <div className={`wf-inner ${openBoxId ? "wide" : ""} ${acent && !openBoxId ? "ax-list-page" : ""}`}>
+          <NeoGlobe />
           {!openBoxId && (
             <>
               {sheet && (
