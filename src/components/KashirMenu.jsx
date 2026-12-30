@@ -21,7 +21,7 @@ export default function KashirMenu({ page, onNew, onChat, onHistory, onWorkforce
         <MenuItem id="history" page={page} title="Chat history" onClick={onHistory}>My chats</MenuItem>
         <MenuItem id="workforces" page={page} title="Workforces" onClick={onWorkforces}>Workforces</MenuItem>
         <MenuItem id="incognito" page={page} title="Incognito chat" onClick={onIncognito}>Incognito</MenuItem>
-        <MenuItem id="look" page={page} title="Settings" onClick={onLook}>Look</MenuItem>
+        <MenuItem id="look" page={page} title="Look" onClick={onLook}>Look</MenuItem>
         <MenuItem id="account" page={page} title="Account" onClick={onAccount}>Account</MenuItem>
       </nav>
     </header>

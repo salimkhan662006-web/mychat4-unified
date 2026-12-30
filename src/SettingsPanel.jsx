@@ -14,6 +14,9 @@ import {
   Lightbulb,
   Layers,
   Image as ImageIcon,
+  PenLine,
+  ShieldCheck,
+  GitBranch,
 } from "lucide-react";
 import AccountSection from "./AccountSection";
 import { useLook } from "./useLook";
@@ -24,8 +27,9 @@ import { BUILD_ID } from "./version";
 import AcentUsage from "./components/AcentUsage";
 import PageStyle from "./components/PageStyle";
 import { press } from "./press";
+import { aiName, requests } from "./aiNames";
 
-// Friendly names for each feature in the "By feature" list.
+// Friendly names for each feature in the "What you used" list.
 const ENDPOINT_LABELS = {
   chat: "Chat",
   agent: "Documents",
@@ -34,6 +38,9 @@ const ENDPOINT_LABELS = {
   box_suggest: "Workforce suggestions",
   group_suggest: "Group suggestions",
   image_prompt: "Image prompts",
+  "/canvas-ai": "Canvas",
+  "/verify": "Answer checks",
+  "/exodus-change": "Changes for GitHub",
 };
 const ENDPOINT_ICONS = {
   chat: MessageSquare,
@@ -43,6 +50,9 @@ const ENDPOINT_ICONS = {
   box_suggest: Lightbulb,
   group_suggest: Layers,
   image_prompt: ImageIcon,
+  "/canvas-ai": PenLine,
+  "/verify": ShieldCheck,
+  "/exodus-change": GitBranch,
 };
 
 // Bar width as a percentage — safe when the total is zero.
@@ -52,17 +62,17 @@ function percentOf(part, total) {
 
 const SETTINGS_SECTIONS = [
   { id: "usage", label: "Usage", icon: Activity },
-  { id: "limits", label: "Rate Limits", icon: Timer },
-  { id: "appearance", label: "Appearance", icon: Palette },
+  { id: "limits", label: "Limits", icon: Timer },
+  { id: "appearance", label: "Look", icon: Palette },
   { id: "account", label: "Account", icon: User },
   { id: "about", label: "About", icon: Info },
 ];
 
 // KashirAX: a sheet with tabs, Look first
 const TAB_SECTIONS = [
-  { ...SETTINGS_SECTIONS[2], label: "Look" },
+  SETTINGS_SECTIONS[2],
   SETTINGS_SECTIONS[0],
-  { ...SETTINGS_SECTIONS[1], label: "Limits" },
+  SETTINGS_SECTIONS[1],
   SETTINGS_SECTIONS[3],
   SETTINGS_SECTIONS[4],
 ];
@@ -145,27 +155,27 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage",
           <div className="usage-summary-grid">
             <div className="usage-stat-card">
               <div className="usage-stat-value">{usage.total_requests.toLocaleString()}</div>
-              <div className="usage-stat-label">Total requests</div>
+              <div className="usage-stat-label">Requests answered</div>
             </div>
             <div className="usage-stat-card">
               <div className="usage-stat-value">{usage.total_tokens.toLocaleString()}</div>
-              <div className="usage-stat-label">Total tokens</div>
+              <div className="usage-stat-label">Tokens in total</div>
             </div>
             <div className="usage-stat-card">
               <div className="usage-stat-value">{usage.total_prompt_tokens.toLocaleString()}</div>
-              <div className="usage-stat-label">Prompt tokens</div>
+              <div className="usage-stat-label">Tokens for your questions, files and chat so far</div>
             </div>
             <div className="usage-stat-card">
               <div className="usage-stat-value">{usage.total_completion_tokens.toLocaleString()}</div>
-              <div className="usage-stat-label">Response tokens</div>
+              <div className="usage-stat-label">Tokens for the answers</div>
             </div>
           </div>
 
-          <div className="usage-section-label">By provider</div>
+          <div className="usage-section-label">Which AI answered</div>
           <div className="usage-provider-list">
             {Object.entries(usage.by_provider).map(([provider, stats]) => (
               <div key={provider} className="usage-provider-row">
-                <div className="usage-provider-name">{provider}</div>
+                <div className="usage-provider-name">{aiName(provider)}</div>
                 <div className="usage-provider-bar-track">
                   <div
                     className="usage-provider-bar-fill"
@@ -175,13 +185,13 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage",
                   ></div>
                 </div>
                 <div className="usage-provider-stats">
-                  {stats.requests} req · {stats.tokens.toLocaleString()} tok
+                  {requests(stats.requests)}, {stats.tokens.toLocaleString()} tokens
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="usage-section-label">By feature</div>
+          <div className="usage-section-label">What you used</div>
           <div className="usage-provider-list">
             {Object.entries(usage.by_endpoint).map(([endpoint, stats]) => (
               <div key={endpoint} className="usage-provider-row">
@@ -197,15 +207,14 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage",
                   ></div>
                 </div>
                 <div className="usage-provider-stats">
-                  {stats.requests} req · {stats.tokens.toLocaleString()} tok
+                  {requests(stats.requests)}, {stats.tokens.toLocaleString()} tokens
                 </div>
               </div>
             ))}
           </div>
 
           <div className="usage-note">
-            These numbers are your own usage across all providers (Groq and
-            OpenRouter). Only token counts and the thinking level are recorded — never the text of your
+            These are your own numbers. Only counts and the thinking level are kept, never the text of your
             messages.{!joined && <> The app&apos;s daily limits start again at midnight UTC.</>}
           </div>
         </>
@@ -238,7 +247,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage",
               return (
                 <div key={provider} className="limit-card">
                   <div className="limit-card-header">
-                    <span className="limit-provider-name">{provider}</span>
+                    <span className="limit-provider-name">{aiName(provider)}</span>
                     <span className={`limit-percent ${isHigh ? "high" : isMid ? "mid" : "low"}`}>
                       {stats.percent_used}%
                     </span>
@@ -452,7 +461,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage",
 
         .usage-provider-name {
           width: 130px; flex-shrink: 0; font-size: 12.5px; font-weight: 500;
-          color: var(--accent-ink-dim); text-transform: capitalize;
+          color: var(--accent-ink-dim);
         }
 
         .usage-provider-bar-track {
@@ -471,7 +480,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage",
 
         .usage-provider-stats {
           font-size: 11px; color: var(--text-muted); font-family: monospace;
-          white-space: nowrap; width: 130px; text-align: right; flex-shrink: 0;
+          white-space: nowrap; min-width: 190px; text-align: right; flex-shrink: 0;
         }
 
         .usage-note {
@@ -494,7 +503,7 @@ export default function SettingsPanel({ open, onClose, initialSection = "usage",
 
         .limit-provider-name {
           font-family: var(--font-display); font-weight: 600;
-          font-size: 14px; color: var(--text); text-transform: capitalize;
+          font-size: 14px; color: var(--text);
         }
 
         .limit-percent { font-size: 13px; font-weight: 600; font-family: monospace; }

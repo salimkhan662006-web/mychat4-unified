@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Waypoints } from "lucide-react";
 import Icon from "./Icon";
 import { useBoxAccess } from "../useBoxAccess";
+import { useIsMobile } from "../useIsMobile";
 
 const MAP_FILES = 24; // more than this is only readable in the big graph
 const W = 270, H = 170;
@@ -30,6 +31,7 @@ function SmallMap({ files, lines }) {
 
 export default function NeoAccess({ host, boxId, version, notes, maxNotes, onOpenMap }) {
   const { files, lines } = useBoxAccess(boxId, version);
+  const isMobile = useIsMobile();
   const off = (files || []).filter((f) => f.ai_off).length;
   const hidden = (files || []).filter((f) => !f.ai_off).reduce((sum, f) => sum + (f.hidden_lines || 0), 0);
   const count = (n) => `${n} file${n === 1 ? "" : "s"}`;
@@ -48,13 +50,13 @@ export default function NeoAccess({ host, boxId, version, notes, maxNotes, onOpe
       </dl>
       {files?.length >= 2 && files.length <= MAP_FILES && (
         <>
-          <h2>Map</h2>
+          <h2>How the files connect</h2>
           <SmallMap files={files} lines={lines} />
           <div className="nx-legend"><span className="yours">Your line</span><span>Found by AI</span></div>
         </>
       )}
       <span className="nx-gap" />
-      {files?.length >= 2 && <button type="button" className="bx-btn ghost" onClick={onOpenMap}><Icon icon={Waypoints} size={16} />Open the map</button>}
+      {files?.length >= 2 && <button type="button" className="bx-btn ghost" onClick={onOpenMap}><Icon icon={Waypoints} size={16} />Open the {isMobile ? "map" : "graph"}</button>}
     </>,
     host
   );

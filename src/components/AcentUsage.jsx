@@ -1,15 +1,16 @@
 // AcentXE: usage and limits as one page of tiles.
 import { Bar, Units } from "./AcentParts";
+import { aiName, requests } from "../aiNames";
 
 const short = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString());
 
-function Rows({ of, name = (id) => id }) {
+function Rows({ of, name }) {
   const rows = Object.entries(of).sort((a, b) => b[1].requests - a[1].requests);
   const most = Math.max(1, ...rows.map(([, s]) => s.requests));
   if (!rows.length) return <p>Nothing yet.</p>;
   return rows.map(([id, s]) => (
     <div key={id} className="ax-line">
-      <b>{name(id)}</b><span>{s.requests.toLocaleString()} request{s.requests === 1 ? "" : "s"}, {short(s.tokens)} tokens</span>
+      <b>{name(id)}</b><span>{requests(s.requests)}, {short(s.tokens)} tokens</span>
       <Bar part={s.requests} total={most} />
     </div>
   ));
@@ -33,7 +34,7 @@ export default function AcentUsage({ usage, limits, featureNames }) {
       </section>
       <section className="ax-tile g">
         <div className="ax-head"><h2>Which AI answered</h2></div>
-        <Rows of={usage.by_provider} />
+        <Rows of={usage.by_provider} name={aiName} />
       </section>
       <section className="ax-tile o">
         <div className="ax-head"><h2>What you used</h2></div>
@@ -46,7 +47,7 @@ export default function AcentUsage({ usage, limits, featureNames }) {
           {Object.entries(limits.providers).map(([id, s]) => (
             <div key={id} className={s.percent_used >= 80 ? "m" : s.percent_used >= 50 ? "o" : "g"}>
               <Units total={100} on={Math.min(100, s.percent_used)} per={10} label={`${s.percent_used}% used`} />
-              <div><strong>{id}</strong><b>{s.remaining.toLocaleString()}</b>left of {s.cap.toLocaleString()}</div>
+              <div><strong>{aiName(id)}</strong><b>{s.remaining.toLocaleString()}</b>left of {s.cap.toLocaleString()}</div>
             </div>
           ))}
         </div>

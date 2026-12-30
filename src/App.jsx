@@ -1371,7 +1371,7 @@ export default function App() {
           id: "image",
           icon: "image",
           label: "Create an image",
-          title: "Opens the Image Meter",
+          title: "Opens the picture settings next to the message box",
           onClick: () => startWith("image"),
         }]
       : []),

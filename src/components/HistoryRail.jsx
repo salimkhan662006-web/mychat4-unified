@@ -32,9 +32,9 @@ export default function HistoryRail({
         </label>
       </div>
       <div className="history-rail-bottom">
-        <RailButton icon={Timer} word="Limits" title="Rate limits" onClick={() => onOpenSettings("limits")} />
+        <RailButton icon={Timer} word="Limits" title="Limits" onClick={() => onOpenSettings("limits")} />
         <RailButton icon={Activity} word="Usage" title="Usage" onClick={() => onOpenSettings("usage")} />
-        <RailButton icon={Palette} word="Look" title="Settings" onClick={() => onOpenSettings("appearance")} />
+        <RailButton icon={Palette} word="Look" title="Look" onClick={() => onOpenSettings("appearance")} />
         <RailButton icon={User} word="Account" title="Account" onClick={() => onOpenSettings("account")} />
       </div>
     </div>
