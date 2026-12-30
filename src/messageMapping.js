@@ -7,7 +7,8 @@ import { checkFrom } from "./answerCheck";
 
 export function messageFromRow(row) {
   const meta = row.meta && typeof row.meta === "object" ? row.meta : null;
-  const base = { id: row.id, role: row.role, content: row.content };
+  // `replaces` = the row this one stands in for (a regenerated answer, an edited message); see messageVersions.js.
+  const base = { id: row.id, role: row.role, content: row.content, ...(meta?.replaces ? { replaces: meta.replaces } : {}) };
 
   if (meta?.type === "search-card") {
     return {
