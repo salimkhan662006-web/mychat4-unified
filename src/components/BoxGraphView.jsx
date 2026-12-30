@@ -402,12 +402,12 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
             value={mapQuestion}
             maxLength={2000}
             onChange={(e) => setMapQuestion(e.target.value)}
-            placeholder="Ask about this map, e.g. how many AI lines are there?"
-            aria-label="Ask about this map"
+            placeholder={isMobile ? "How many AI lines are there?" : "Ask about this graph, e.g. how many AI lines are there?"}
+            aria-label={`Ask about this ${isMobile ? "map" : "graph"}`}
           />
           <button className="bx-btn primary small" type="submit" disabled={!mapQuestion.trim()}
-            title="Opens a new chat with this workforce. The map (file names, lines with their labels, groups) goes with the question.">
-            Ask about this map
+            title="Opens a new chat with this workforce. An outline of it (file names, lines with their labels, groups) goes with the question.">
+            Ask about this {isMobile ? "map" : "graph"}
           </button>
         </form>
       )}
