@@ -102,6 +102,7 @@
 .rc-more { margin-top: 8px; }
 .rc-edit textarea { display: block; width: 100%; box-sizing: border-box; min-height: 260px; margin-top: 12px; padding: 10px 12px; resize: vertical; font-family: var(--mono); font-size: 12px; line-height: 1.6; white-space: pre; overflow: auto; color: var(--text); background: var(--ground); border: 1px solid var(--edge-strong); border-radius: var(--r-md); }
 .rc-card a.bx-btn, .rc-link { text-decoration: none; }
+.app-root .rc-card a.bx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .cv-dialog.rc-dialog { width: min(640px, calc(100vw - 28px)); }
 .rc-dialog .rc-card { max-width: none; margin: 0; padding: 0; border: 0; background: none; }
 .rc-end { margin-top: 14px; }
