@@ -380,3 +380,6 @@
   [data-look="kashirax"] .app-root:has(.cv-panel, .img-panel) .kx-tabs { display: none; }
   [data-look="kashirax"] .app-root:has(.cv-panel) .mobile-top { visibility: hidden; }
 }
+[data-look="kashirax"] .msg-row.user .msg-tools { justify-content: flex-start; }
+[data-look="kashirax"] .msg-tools.quiet { right: auto; left: 0; }
+[data-look="kashirax"] .msg-editor { max-width: 100%; }

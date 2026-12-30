@@ -72,6 +72,21 @@ async function decompressFromBase64(base64) {
   return JSON.parse(json);
 }
 
+// A message with the earlier versions behind its arrows (`older`, see messageVersions.js): only who said what is kept.
+const isText = (m) => m && m.type === "text" && !m.isGreeting;
+function packMessage({ role, content, older }) {
+  const versions = (older || []).map((v) => v.filter(isText).map(packMessage)).filter((v) => v.length);
+  return { role, content, ...(versions.length ? { older: versions } : {}) };
+}
+
+// Back to messages for the screen. The file may have been changed by hand, so anything odd is left out.
+export function unpackMessage({ role, content, older }, nextId) {
+  const versions = (Array.isArray(older) ? older : [])
+    .map((v) => (Array.isArray(v) ? v : []).filter((m) => m && typeof m.content === "string").map((m) => unpackMessage(m, nextId)))
+    .filter((v) => v.length);
+  return { id: nextId(), role, type: "text", content, ...(versions.length ? { older: versions } : {}) };
+}
+
 /**
  * Builds the full dual-purpose .mchat file content: a human-readable
  * header and transcript, followed by an embedded compressed block for
@@ -92,16 +107,17 @@ export async function buildCompressedSaveFile(chatTitle, messages) {
     magic: MCHAT_MAGIC,
     title: chatTitle,
     savedAt: timestamp,
-    messages: messages.map((m) => ({ role: m.role, content: m.content })),
+    messages: messages.map(packMessage),
   };
 
   const compressedBlock = await compressToBase64(payload);
+  const earlier = payload.messages.some((m) => m.older) ? "# Earlier versions of edited or regenerated messages are not in the text\n# below; they come back when the file is opened in IsahiriAI.\n" : "";
 
   const fileContent = `# IsahiriAI — Enhanced Incognito Save
 # Title: ${chatTitle}
 # Saved: ${timestamp}
 # Messages: ${messageCount}
-#
+${earlier}#
 # This file is readable as plain text below, and can also be dragged
 # back into IsahiriAI to resume this exact conversation. Nothing in this
 # chat was ever stored on any server — it lives only in this file now.

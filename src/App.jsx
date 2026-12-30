@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import {
   sendMessage,
+  wantedRepoFiles,
   uploadDocument,
   runAgentTask,
   createConversation,
@@ -28,8 +29,9 @@ import SettingsPanel from "./SettingsPanel";
 import HistorySidebar from "./HistorySidebar";
 import { useAuth } from "./AuthContext";
 import AuthScreen from "./AuthScreen";
-import { buildCompressedSaveFile, downloadSaveFile, parseCompressedSaveFile } from "./eincm";
+import { buildCompressedSaveFile, downloadSaveFile, parseCompressedSaveFile, unpackMessage } from "./eincm";
 import { messageFromRow } from "./messageMapping";
+import { foldRows, replaceMessage, shownMessages } from "./messageVersions";
 import Backdrop from "./components/Backdrop";
 import KashirMenu, { KashirTabs } from "./components/KashirMenu";
 import { useAppearance } from "./AppearanceContext";
@@ -107,6 +109,14 @@ export default function App() {
   const [messages, setMessages] = useState(() => [
     systemMessage("I'm ready when you are. Ask me anything, or upload a file (a document, code, a picture or a video) and I'll read it for you."),
   ]);
+
+  // Earlier versions (messageVersions.js): which one the person looks at, what is being replaced right now, and the
+  // message being edited. `messages` holds only the newest versions; `shown` is what is drawn.
+  const [versionPicks, setVersionPicks] = useState({});
+  const [replacing, setReplacing] = useState(null); // { id, text? }
+  const [editing, setEditing] = useState(null); // { id, text }
+  const shown = useMemo(() => shownMessages(messages, versionPicks, replacing), [messages, versionPicks, replacing]);
+  const savedIdsRef = useRef(new Map()); // message id on this screen -> promise of its id in the database
 
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -186,6 +196,10 @@ export default function App() {
   const { displayed, stream, finish } = useStreamingText();
   // UP-1a Stop button: the open /chat request (if any) and whether Stop can act on it.
   const abortRef = useRef(null);
+  // Exodus 2c: a question that needs files the AI may not see yet waits here for the person: Approve, Deny or the list.
+  const [fileAsk, setFileAsk] = useState(null); // { files, near, commit, full_name, boxId, chat, finish }
+  const hereRef = useRef({});
+  const approvedForRef = useRef(new Map()); // question -> files approved for it, so Regenerate sends them first again
   const askMapNextRef = useRef(false); // IM-5a: the next message came from "Ask about this map"
   const [stoppable, setStoppable] = useState(false);
   const [streamingMsgId, setStreamingMsgId] = useState(null);
@@ -229,6 +243,12 @@ export default function App() {
     });
   }, [vault.restoredSessions]);
 
+  // Exodus 2c: the card belongs to one chat and one workforce. Leaving either one ends the question unanswered.
+  hereRef.current = { chat: conversationId, boxId: effectiveBoxId };
+  useEffect(() => {
+    if (fileAsk && (fileAsk.chat !== conversationId || fileAsk.boxId !== effectiveBoxId)) fileAsk.finish(null);
+  }, [fileAsk, conversationId, effectiveBoxId]);
+
   // PRIVACY: when the logged-in person changes (logout, or someone else logs in),
   // wipe everything the previous person had on screen — messages, incognito chats,
   // attached documents, open dialogs — so nothing leaks between accounts.
@@ -241,6 +261,7 @@ export default function App() {
     setCanvasOpen(null);
     setCanvasList({ chat: null, items: [] });
     incognitoStoreRef.current = {};
+    approvedForRef.current = new Map();
     setMessages([greetingFor(user, "ready when you are. Ask me anything, or upload a file.")]);
     setActiveBoxId(null);
     setConversationId(null);
@@ -279,6 +300,35 @@ export default function App() {
     const withId = { id: nextId(), ...msg };
     setMessages((prev) => [...prev, withId]);
     return withId.id;
+  }
+
+  // The id of a message in the database, or null when it was never saved.
+  async function savedIdOf(m) {
+    if (savedIdsRef.current.has(m.id)) return (await savedIdsRef.current.get(m.id)) || null;
+    return String(m.id).startsWith("m-") ? null : m.id; // a message of a reopened chat has the id of its row
+  }
+
+  // Shows an answer and saves it. `swap` = what it replaces: { ids, replaces, user?, userMeta? }; `user` is the edited
+  // message, which is shown and saved together with its answer, so nothing changes when the AI fails.
+  function deliverAnswer(convId, answer, meta, swap = null) {
+    const msg = { id: nextId(), role: "assistant", type: "text", ...answer };
+    if (swap) {
+      setMessages((prev) => replaceMessage(prev, swap.ids, swap.user ? [swap.user, msg] : [msg]));
+      setReplacing(null);
+    } else {
+      setMessages((prev) => [...prev, msg]);
+    }
+    streamIntoMessage(msg.id, msg.content);
+    const link = swap?.replaces ? { replaces: swap.replaces } : {};
+    const save = (extra) => persistMessage(convId, "assistant", msg.content, { type: "text", ...meta, ...extra });
+    if (!swap?.user) {
+      savedIdsRef.current.set(msg.id, save(link));
+      return;
+    }
+    const userSaved = persistMessage(convId, "user", swap.user.content, { type: "text", ...swap.userMeta, ...link });
+    savedIdsRef.current.set(swap.user.id, userSaved);
+    // One after the other, so the order is right. Without the message its answer would hang under the old one.
+    savedIdsRef.current.set(msg.id, Promise.resolve(userSaved).then((id) => (id ? save({}) : null)));
   }
 
   // Canvas C1: the canvases of the chat on screen (names only).
@@ -866,12 +916,7 @@ export default function App() {
 
       loadSeqRef.current += 1;
       const sessionId = `incognito-${nextId()}`;
-      const restoredMessages = restored.messages.map((m) => ({
-        id: nextId(),
-        role: m.role,
-        type: "text",
-        content: m.content,
-      }));
+      const restoredMessages = restored.messages.map((m) => unpackMessage(m, nextId));
 
       setMessages([
         systemMessage(
@@ -926,7 +971,7 @@ export default function App() {
         setMessages([systemMessage("This chat is empty — say something to get started.")]);
         return;
       }
-      setMessages(msgs.map(messageFromRow));
+      setMessages(foldRows(msgs.map(messageFromRow)));
     } catch (err) {
       if (seq !== loadSeqRef.current) return;
       setMessages([systemMessage("Couldn't load this chat. Please try again.", { isStatus: true })]);
@@ -982,7 +1027,7 @@ export default function App() {
 
     const pictureIds = sendingVideo ? sendingVideo.stills.map((x) => x.id) : sending.map((p) => p.id);
     const videoInfo = sendingVideo ? { seconds: sendingVideo.seconds, at: sendingVideo.at } : null;
-    pushMessage({
+    const sentId = pushMessage({
       role: "user",
       type: "text",
       content: text,
@@ -1001,12 +1046,12 @@ export default function App() {
     try {
       const convId = await ensureConversation(text);
       // Only HOW MANY pictures (or THAT there was a video) is saved: never a picture, still, preview or file name.
-      persistMessage(
+      savedIdsRef.current.set(sentId, persistMessage(
         convId,
         "user",
         text,
         sendingVideo ? { type: "text", video: 1 } : sending.length ? { type: "text", pictures: sending.length } : null
-      );
+      ));
       if (activeDoc && hasVisual) {
         pushMessage(systemMessage(
           `${activeDoc.fileName} wasn't used for this message, because it has a ${sendingVideo ? "video" : "picture"}. Ask about the document in a message of its own.`,
@@ -1021,52 +1066,93 @@ export default function App() {
     }
   }
 
+  // Exodus 2c: before a question goes to the AI, look for files of the connected repository that would help and still
+  // wait for approval. Resolves to { approved, notes } when there is nothing to ask or the person has chosen, and to null
+  // when they left the chat or took the workforce off. Stop rejects it. Names are compared by the server; no AI gets them.
+  async function askForFiles(text, boxId, chat, signal) {
+    let got;
+    try {
+      got = await withWakeDetection(wantedRepoFiles(boxId, text, signal));
+    } catch (err) {
+      if (signal.aborted) throw err;
+      console.warn("Looking for more files failed (non-fatal):", err.message); // the question still goes to the AI
+      return { approved: [], notes: [] };
+    }
+    if (hereRef.current.chat !== chat || hereRef.current.boxId !== boxId) return null;
+    if (!got.files.length) return { approved: [], notes: [] };
+    try {
+      return await new Promise((resolve, reject) => {
+        const stop = () => reject(new DOMException("Stopped", "AbortError"));
+        if (signal.aborted) return stop();
+        signal.addEventListener("abort", stop, { once: true });
+        setFileAsk({ ...got, boxId, chat, finish: resolve });
+      });
+    } finally {
+      setFileAsk(null);
+    }
+  }
+
   // Asks /chat for a reply to `text` (with `history` before it), shows it and saves it.
   // Shared by Send and (UP-1a) Regenerate. Stop aborts the wait: the server still
-  // finishes and the message still counts, so the note says so plainly.
-  async function requestReply(text, history, convId, extra = {}, pictureIds = [], videoInfo = null) {
+  // finishes and the message still counts, so the note says so plainly. Answers true when there is a reply.
+  async function requestReply(text, history, convId, extra = {}, pictureIds = [], videoInfo = null, swap = null) {
     const askMap = askMapNextRef.current;
     askMapNextRef.current = false;
     const controller = new AbortController();
     abortRef.current = controller;
     setStoppable(true);
+    const boxId = effectiveBoxId;
+    const askedKey = `${boxId}\n${text}`;
+    let sent = false;
+    const stoppedEarly = () => pushMessage(systemMessage("Stopped before the AI was asked, so this message doesn't count toward your limits.", { isStatus: true }));
     try {
+      if (boxId) {
+        const choice = await askForFiles(text, boxId, convId, controller.signal);
+        if (!choice) {
+          if (hereRef.current.chat === convId) stoppedEarly();
+          return;
+        }
+        if (choice.approved.length) {
+          approvedForRef.current.set(askedKey, [...new Set([...(approvedForRef.current.get(askedKey) || []), ...choice.approved])]);
+        }
+        choice.notes.forEach((note) => pushMessage(systemMessage(note, { isStatus: true })));
+      }
+      sent = true;
       const data = await withWakeDetection(
-        sendMessage(history, text, effectiveBoxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap)
+        sendMessage(history, text, boxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap, approvedForRef.current.get(askedKey))
       );
       if (data.trial_left !== null && data.trial_left !== undefined) {
         setFrontierInfo((f) => (f ? { ...f, trial_left: data.trial_left } : f));
         if (data.trial_left <= 0) setSelectedModel("auto"); // trial used up: back to the free chain
       }
-      const msgId = pushMessage({
-        role: "assistant",
-        type: "text",
+      deliverAnswer(convId, {
         content: data.reply,
         provider: providerTag(data),
         structure: data.structure || null,
         ...(data.trace ? { trace: data.trace } : {}), // IM-5a: the answer trace
-        ...(effectiveBoxId ? { askBox: effectiveBoxId } : {}), // Exodus 2b: look for waiting files that would help (fresh answers only)
         ...extra,
-      });
-      streamIntoMessage(msgId, data.reply);
-      // A plain note when the answer used a lower level than the one picked (a daily limit, or Max on a free model).
-      // It is a status line: never saved, never sent to the AI.
-      if (data.thinking_note) pushMessage(systemMessage(data.thinking_note, { isStatus: true }));
-      if (data.images_note) pushMessage(systemMessage(data.images_note, { isStatus: true })); // UP-2b: daily picture limit
-      persistMessage(convId, "assistant", data.reply, {
-        type: "text",
+      }, {
         provider: providerTag(data),
         ...(data.structure ? { structure: data.structure } : {}),
         ...(data.trace ? { trace: data.trace } : {}), // IM-5a: saved so a reopened chat shows it too
         ...(extra.regenerated ? { regenerated: true } : {}),
-      });
+      }, swap);
+      // A plain note when the answer used a lower level than the one picked (a daily limit, or Max on a free model).
+      // It is a status line: never saved, never sent to the AI.
+      if (data.thinking_note) pushMessage(systemMessage(data.thinking_note, { isStatus: true }));
+      if (data.images_note) pushMessage(systemMessage(data.images_note, { isStatus: true })); // UP-2b: daily picture limit
+      return true;
     } catch (err) {
+      if (err?.name === "AbortError" && !sent) {
+        stoppedEarly();
+        return;
+      }
       if (err?.name === "AbortError") {
         pushMessage(systemMessage(
-          "Stopped. The answer was not shown, but this message still counts toward your daily limits (and a trial message, if you picked a trial model).",
+          `Stopped. ${swap ? "Nothing was replaced" : "The answer was not shown"}, but this message still counts toward your daily limits (and a trial message, if you picked a trial model).`,
           { isStatus: true }
         ));
-        return;
+        return false;
       }
       if (err?.status === 402) {
         // Frontier trial is used up: stop offering it and fall back to the free chain.
@@ -1175,49 +1261,80 @@ export default function App() {
     else if (streamingMsgId) finish();
   }
 
-  // UP-1a Regenerate (option A): ask the same question again. The new answer is added
-  // BELOW the old one and both stay saved, so a reload shows exactly what you saw.
+  // Asks a question again: Regenerate (`edited` left out) replaces the answer `target`, an edit replaces the message
+  // `target` and everything after it. `asked` = the message with the question. Answers true when there is a new answer.
+  async function askAgain(target, asked, edited) {
+    const isEdit = edited !== undefined;
+    const text = isEdit ? edited : asked.content;
+    // UP-3: a question about the attached document is asked again of the document assistant, with the whole document.
+    if (asked.docTask && !activeDoc) {
+      setErrorMsg("Attach the document again to ask this again.");
+      return false;
+    }
+    // UP-2b: a picture is held for 10 minutes, so it can be sent again (it counts again). After that the server says
+    // it has expired. In a reopened chat it is gone, and an answer without it must not replace the good one.
+    if (asked.picturesNotStored || asked.videoNotStored) {
+      setErrorMsg("The picture or video of this message isn't stored. Attach it again in a new message.");
+      return false;
+    }
+    const ids = Array.isArray(asked.pictureIds) ? asked.pictureIds : [];
+    if (ids.length && !modelSees) {
+      setErrorMsg(`${currentModel?.label || "This model"} can't read pictures. Pick Qwen4 35B or Kimi K3.1 Pro to ask this again.`);
+      return false;
+    }
+    setLoading(true);
+    setErrorMsg("");
+    setReplacing({ id: target.id, ...(isEdit ? { text } : {}) });
+    try {
+      const at = messages.indexOf(target);
+      // The row to replace. If the message itself was never saved, an edit cuts at the first saved one after it.
+      let saved = await savedIdOf(target);
+      for (let i = at + 1; isEdit && !saved && i < messages.length; i++) {
+        if (!messages[i].isGreeting) saved = await savedIdOf(messages[i]);
+      }
+      const swap = {
+        ids: [target.id, saved],
+        replaces: saved,
+        ...(isEdit
+          ? {
+              user: { ...asked, id: nextId(), content: text, older: undefined, ...(asked.docTask ? { docTask: text } : {}) },
+              userMeta: asked.videoInfo ? { video: 1 } : ids.length ? { pictures: ids.length } : {},
+            }
+          : {}),
+      };
+      const extra = isEdit ? {} : { regenerated: true };
+      const convId = isEdit ? await ensureConversation(text) : isIncognito ? null : conversationId;
+      if (asked.docTask) {
+        await answerFromDocument(convId, isEdit ? text : asked.docTask, null, extra, swap);
+        return true;
+      }
+      return await requestReply(text, messages.slice(0, messages.indexOf(asked)), convId, extra, ids, asked.videoInfo || null, swap);
+    } catch (err) {
+      setErrorMsg(err.message);
+      return false;
+    } finally {
+      setReplacing(null); // after a failure the old one is back
+      setLoading(false);
+    }
+  }
+
+  // UP-1a Regenerate: the new answer takes the place of the old one.
   async function handleRegenerate(replyId) {
     if (loading || searching || generating) return;
     const idx = messages.findIndex((m) => m.id === replyId);
     let u = idx - 1;
     while (u >= 0 && !(messages[u].role === "user" && messages[u].type === "text")) u--;
     if (idx < 0 || u < 0) return;
-    const text = messages[u].content;
-    // UP-3: an answer about the attached document is asked again of the document assistant, with the whole document.
-    if (messages[u].docTask) {
-      if (!activeDoc) {
-        setErrorMsg("Attach the document again to regenerate this answer.");
-        return;
-      }
-      setLoading(true);
-      setErrorMsg("");
-      try {
-        const data = await answerFromDocument(messages[u].docTask, null, { regenerated: true });
-        persistMessage(isIncognito ? null : conversationId, "assistant", data.result, { type: "text", provider: data.provider, regenerated: true });
-      } catch (err) {
-        setErrorMsg(err.message);
-      } finally {
-        setLoading(false);
-      }
-      return;
-    }
-    // UP-2b: a picture is held for 10 minutes, so Regenerate can send it again (it counts again). After that the
-    // server says it has expired, and the person is told to attach it again.
-    const ids = Array.isArray(messages[u].pictureIds) ? messages[u].pictureIds : [];
-    if (ids.length && !modelSees) {
-      setErrorMsg(`${currentModel?.label || "This model"} can't read pictures. Pick Qwen4 35B or Kimi K3.1 Pro to regenerate this answer.`);
-      return;
-    }
-    setLoading(true);
-    setErrorMsg("");
-    try {
-      await requestReply(text, messages.slice(0, u), isIncognito ? null : conversationId, { regenerated: true }, ids, messages[u].videoInfo || null);
-    } catch (err) {
-      setErrorMsg(err.message);
-    } finally {
-      setLoading(false);
-    }
+    await askAgain(messages[idx], messages[u]);
+  }
+
+  async function handleEditSend(id, text) {
+    if (loading || searching || generating) return;
+    const target = messages.find((m) => m.id === id);
+    if (!target || !(await maySend(text))) return;
+    setEditing(null);
+    const worked = await askAgain(target, target, text);
+    if (!worked) setEditing({ id, text }); // the words are not lost
   }
 
   async function handleSearchSend(query) {
@@ -1317,35 +1434,26 @@ export default function App() {
 
   // The document assistant answers `task` about the attached document. `prior` = its last answer, so a follow-up
   // does not resend the whole document (the server asks for it again only when it needs it).
-  async function answerFromDocument(task, prior, extra = {}) {
+  async function answerFromDocument(convId, task, prior, extra = {}, swap = null) {
     const data = await withWakeDetection(runAgentTask(activeDoc.text, task, prior));
     setLastDocAnswer(data.result);
-    const msgId = pushMessage({
-      role: "assistant",
-      type: "text",
-      content: data.result,
-      provider: data.provider,
-      fromDoc: true, // this answer was written from the attached document (not saved)
-      ...extra,
-    });
-    streamIntoMessage(msgId, data.result);
-    return data;
+    // fromDoc: this answer was written from the attached document (not saved)
+    deliverAnswer(convId, { content: data.result, provider: data.provider, fromDoc: true, ...extra }, { provider: data.provider, ...extra }, swap);
   }
 
   // A chip on the document card (Summarise, Key points, ...) or, since UP-3, a question you typed.
   async function handlePresetTask(task, label, { typed = false } = {}) {
     if (!activeDoc || loading) return;
     if (!(await maySend(activeDoc.text, null, activeDoc.fileName))) return;
-    pushMessage({ role: "user", type: "text", content: label, docTask: task });
+    const sentId = pushMessage({ role: "user", type: "text", content: label, docTask: task });
     if (typed) setInput("");
     setLoading(true);
     setErrorMsg("");
 
     try {
       const convId = await ensureConversation(label);
-      persistMessage(convId, "user", label);
-      const data = await answerFromDocument(task, lastDocAnswer);
-      persistMessage(convId, "assistant", data.result, { type: "text", provider: data.provider });
+      savedIdsRef.current.set(sentId, persistMessage(convId, "user", label));
+      await answerFromDocument(convId, task, lastDocAnswer);
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -1653,7 +1761,7 @@ export default function App() {
   }
   const showSide = neo && wide && !canvasId && ["chat", "incognito", "workforces"].includes(page);
   const showRecord = showSide && page !== "workforces" && appearance.answerRecord !== "hidden" && messages.some((m) => m.role === "user");
-  const answers = messages.filter((m) => m.role === "assistant" && !m.isGreeting && m.provider && (m.type === "text" || m.type === "search-card"));
+  const answers = shown.filter((m) => m.role === "assistant" && !m.isGreeting && m.provider && (m.type === "text" || m.type === "search-card"));
   const lastAnswer = answers[answers.length - 1]?.id || null;
   const recordId = recordPick?.last === lastAnswer && answers.some((m) => m.id === recordPick.id) ? recordPick.id : lastAnswer;
   const recordColumn = { host: showRecord ? recordHost : null, shown: recordId, show: (id) => setRecordPick({ id, last: lastAnswer }) };
@@ -1698,7 +1806,7 @@ export default function App() {
             onUsage={goTo(() => openSettings("usage"))}
           />
         )}
-        {acent && roomy && !canvasId && ["chat", "incognito"].includes(page) && <AcentMap messages={messages} />}
+        {acent && roomy && !canvasId && ["chat", "incognito"].includes(page) && <AcentMap messages={shown} />}
         {!isMobile && !kashir && !neo && !acent && (
           <HistoryRail
             isIncognito={isIncognito}
@@ -1784,10 +1892,12 @@ export default function App() {
           <MessageList
             hero={isMobile}
             models={models}
-            messages={messages}
+            messages={shown}
+            scrollKey={messages}
             streamingMsgId={streamingMsgId}
             displayed={displayed}
             busy={loading || searching || generating}
+            fileAsk={fileAsk}
             wakingBackend={wakingBackend}
             errorMsg={errorMsg}
             importError={eincmImportError}
@@ -1797,6 +1907,11 @@ export default function App() {
             onImageSettled={handleImageSettled}
             onDownload={handleDownloadGenerated}
             onRegenerate={handleRegenerate}
+            editing={editing}
+            onEditStart={(id) => setEditing({ id, text: messages.find((m) => m.id === id)?.content || "" })}
+            onEditCancel={() => setEditing(null)}
+            onEditSend={handleEditSend}
+            onVersion={(owner, at) => setVersionPicks((prev) => ({ ...prev, [owner]: at }))}
             onShowInGraph={showAnswerInGraph}
             starters={ownPages && !isMobile ? starters.filter((s) => s.example) : starters}
             starterHint={starterHint}

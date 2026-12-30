@@ -557,3 +557,7 @@
   .ax-see .ax-units { width: 150px; }
   [data-look="acentxe"] .wf-graphpage { margin: 0; border: 0; }
 }
+[data-look="acentxe"] .msg-editor { max-width: 100%; border-radius: 0; }
+[data-look="acentxe"] .msg-editor-foot .bx-btn { min-height: 44px; }
+[data-look="acentxe"] :is(.msg-versions span, .msg-past) { padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); }
+[data-look="acentxe"] .msg-row.editing { counter-increment: question; }

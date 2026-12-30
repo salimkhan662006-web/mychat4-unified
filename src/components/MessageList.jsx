@@ -10,6 +10,7 @@ import SuggestChip from "./SuggestChip";
 import RepoAsk from "./RepoAsk";
 import HeroMark from "./HeroMark";
 import MessageActions from "./MessageActions";
+import MessageEditor from "./MessageEditor";
 import StarterPills from "./StarterPills";
 import CanvasProgress from "./CanvasProgress";
 import { useLook } from "../useLook";
@@ -29,17 +30,25 @@ function lastAssistantTextId(messages) {
 // UP-1a: Regenerate is only offered for normal chat replies. Replies to a document
 // preset, a web search or a presentation/spreadsheet request come from other tools.
 const TOOL_LABELS = new Set(["Summarise", "Key points", "Flag risks", "Action items"]);
+const isToolRequest = (text) => TOOL_LABELS.has(text) || /^(🔍|🎯|📊)/u.test(text);
 function canRegenerate(messages, index) {
+  if (messages[index].past) return false; // an earlier version is only for reading
   if (messages[index].forCanvas || messages[index].canvas) return false; // Canvas C3: asking again would change the canvas again
   for (let i = index - 1; i >= 0; i--) {
     const m = messages[i];
     if (m.isGreeting) continue;
     if (m.role === "assistant" && m.type === "text") continue; // an earlier answer to the same question (Regenerate)
     if (m.role !== "user" || m.type !== "text") return false;
-    const t = String(m.content || "");
-    return !TOOL_LABELS.has(t) && !/^(🔍|🎯|📊)/u.test(t);
+    return !isToolRequest(String(m.content || ""));
   }
   return false;
+}
+
+// Edit is offered for the same questions. A picture or video that is not stored could not be sent along again.
+function canEdit(messages, index) {
+  const m = messages[index];
+  if (m.role !== "user" || m.type !== "text" || m.past || m.forCanvas || m.picturesNotStored || m.videoNotStored) return false;
+  return !isToolRequest(String(m.content || "")) && !messages[index + 1]?.canvas;
 }
 
 // The user message that prompted the reply at `index`.
@@ -66,6 +75,7 @@ export default function MessageList({
   streamingMsgId,
   displayed,
   busy,
+  fileAsk = null,
   wakingBackend,
   errorMsg,
   importError,
@@ -74,6 +84,12 @@ export default function MessageList({
   onDownload,
   onImageSettled,
   onRegenerate,
+  editing,
+  onEditStart,
+  onEditCancel,
+  onEditSend,
+  onVersion,
+  scrollKey,
   starters,
   starterHint,
   boxId,
@@ -95,7 +111,7 @@ export default function MessageList({
       return;
     }
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, displayed, busy, streamingMsgId, acent, newest]); // when an answer is complete its card appears under it
+  }, [scrollKey, displayed, busy, streamingMsgId, acent, newest]); // when an answer is complete its card appears under it
 
   // For the links box: the links the person typed, and whether an answer may quote a file.
   const givenLinks = useMemo(() => new Set(messages.filter((m) => m.role === "user").flatMap((m) => linksIn(m.content)).map(linkKey)), [messages]);
@@ -103,6 +119,7 @@ export default function MessageList({
   const firstDoc = messages.findIndex((m) => m.type === "doc-card");
 
   const lastReplyId = lastAssistantTextId(messages);
+  const lastQuestion = messages.findLastIndex((m) => m.role === "user");
   // UP-1a: an empty chat (only the greeting) shows the starter pills.
   const emptyChat = !busy && messages.every((m) => m.isGreeting && !m.isStatus);
   const pills = emptyChat ? <StarterPills starters={starters} hint={starterHint} /> : null;
@@ -148,12 +165,28 @@ export default function MessageList({
           return <ImageCard key={m.id} message={m} onSettled={onImageSettled} />;
         }
 
-        const showSuggest = m.id === suggestTargetId && !m.canvas && streamingMsgId !== m.id && !busy;
+        const showSuggest = m.id === suggestTargetId && !m.canvas && !m.past && streamingMsgId !== m.id && !busy;
         const showActions = m.id === lastReplyId && streamingMsgId !== m.id && !busy;
+
+        const editable = !busy && !streamingMsgId && onEditStart && canEdit(messages, index);
+        if (editable && editing?.id === m.id) {
+          return (
+            <MessageEditor
+              key={`ed-${m.id}`}
+              text={editing.text}
+              hasMore={messages.slice(index + 1).filter((x) => !x.isGreeting).length > 1}
+              onCancel={onEditCancel}
+              onSend={(text) => onEditSend(m.id, text)}
+            />
+          );
+        }
 
         return (
           <Fragment key={m.id}>
             <MessageBubble
+              onEdit={editable ? () => onEditStart(m.id) : null}
+              quietEdit={index !== lastQuestion}
+              onVersion={onVersion}
               message={m}
               isStreaming={streamingMsgId === m.id}
               displayed={displayed}
@@ -170,15 +203,6 @@ export default function MessageList({
                 onRegenerate={onRegenerate && canRegenerate(messages, index) ? () => onRegenerate(m.id) : null}
               />
             )}
-            {showActions && m.askBox && m.askBox === boxId && (
-              <RepoAsk
-                key={`ra-${m.id}`}
-                boxId={boxId}
-                question={userTextBefore(messages, index)}
-                answer={stripMarks(m.content)}
-                onAskAgain={onRegenerate && canRegenerate(messages, index) ? () => onRegenerate(m.id) : null}
-              />
-            )}
             {showSuggest && (
               <SuggestChip
                 key={`sg-${m.id}`}
@@ -193,7 +217,9 @@ export default function MessageList({
 
       {pills}
 
-      {busy && (
+      {fileAsk && <RepoAsk ask={fileAsk} />}
+
+      {busy && !fileAsk && (
         <div className="msg-row ai">
           <div className="msg-avatar"></div>
           <div className="msg-bubble typing-bubble">

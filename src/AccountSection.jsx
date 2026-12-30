@@ -99,8 +99,9 @@ export default function AccountSection({ about }) {
                 Stored so your chat history persists across devices and sessions. We
                 never sell your data and never use it to train our own models. To
                 write replies, the text of your messages is sent to third-party AI
-                providers — see "AI & search providers" below. When you press Regenerate, the
-                new answer is saved below the old one, so both stay in the chat. When the AI suggests a
+                providers — see "AI & search providers" below. When you press Regenerate or
+                edit a message, the new version takes the place of the old one. The old one is no longer sent to
+                the AI; it stays saved in the chat, behind the small arrows, until you delete the chat. When the AI suggests a
                 chart, table or flow for an answer (the second choice under it), the data of that visual and
                 the app's check of its numbers against the answer are saved with that answer and deleted
                 with it. The visual is drawn in your browser, no extra AI request is made for it, and
