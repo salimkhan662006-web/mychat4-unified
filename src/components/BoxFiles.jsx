@@ -8,8 +8,10 @@ import { fileUseText } from "../routeKinds";
 import { planUploads, roomFor, uploadAll } from "../boxUpload";
 import Icon from "./Icon";
 import FlagList from "./FlagList";
+import SendToGithub from "./SendToGithub";
 import { Bar } from "./AcentParts";
 import { useLook } from "../useLook";
+import { useRepoName } from "../useRepoName";
 import { baseName, folderOf } from "../repoPick";
 import { confirmDialog } from "../confirm";
 
@@ -38,6 +40,8 @@ export default function BoxFiles({ boxId, version = 0, onError, onChanged, onAiO
   const [flagged, setFlagged] = useState([]); // Exodus: { file, name, flags, count, canHide, reason, aiOff }; nothing of them is stored
   const acent = useLook() === "acentxe"; // a bar for every file, its buttons under "..."
   const [openRow, setOpenRow] = useState(null);
+  const repoName = useRepoName(boxId, version); // Exodus step 3: where "Send to GitHub" sends to
+  const [sending, setSending] = useState(null); // the file in that window
   const inputRef = useRef(null);
   const stopRef = useRef(false);
   const shownBoxRef = useRef(boxId); // an upload that outlives this screen must not write into another workforce's list
@@ -235,6 +239,9 @@ export default function BoxFiles({ boxId, version = 0, onError, onChanged, onAiO
           {opening === f.id ? "Opening…" : "Open in canvas"}
         </button>
       )}
+      {repoName && f.github !== "same" && !/\.pdf$/i.test(f.filename) && (
+        <button type="button" className="btn-bare bx-link" onClick={() => setSending(f)}>Send to GitHub</button>
+      )}
       <button type="button" className="btn-bare bx-link danger" onClick={() => handleDelete(f)}>
         Remove
       </button>
@@ -291,6 +298,7 @@ export default function BoxFiles({ boxId, version = 0, onError, onChanged, onAiO
       {acent && files.length > 0 && <div className="ax-keys">{files.some((f) => f.hidden_lines > 0 && !f.ai_off) && <span className="ax-key hid">A line hidden from the AI</span>}<span>Sizes in characters</span></div>}
 
       <FlagList items={flagged} busy={busy} onHide={hideAndAdd} onLeaveOut={leaveOut} />
+      {sending && <SendToGithub boxId={boxId} file={sending} repoName={repoName} onClose={() => setSending(null)} />}
 
       <label className="bx-ai-off bx-new-off">
         <input type="checkbox" checked={newOff} disabled={busy} onChange={(e) => setNewOff(e.target.checked)} />

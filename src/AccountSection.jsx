@@ -274,8 +274,8 @@ export default function AccountSection({ about }) {
                 You sign in at GitHub itself; we never see your GitHub password. With that sign-in we ask GitHub once which
                 repositories you and IsahiriAI may both read, then we give the key back and don&apos;t store it. For the
                 repository you connect to a workforce we store its name, its number, whether it is private, the branch and the
-                version you last looked at, your GitHub user name and number, your &quot;leave out&quot; rules and the names of files you said no to in a chat. IsahiriAI can only read
-                repositories, never change them. The file list shows you names and sizes; a file&apos;s content is only downloaded
+                version you last looked at, your GitHub user name and number, your &quot;leave out&quot; rules and the names of files you said no to in a chat. This connection can only read
+                repositories. The file list shows you names and sizes; a file&apos;s content is only downloaded
                 when you approve it, and no AI sees any of its content before that. Approved files are checked and stored like files you upload,
                 with their folder and their version on GitHub. Names and contents of files you leave out are not
                 stored, unless you write a name as a rule. A file you approve can still mention them, for example a README that lists
@@ -283,8 +283,13 @@ export default function AccountSection({ about }) {
                 When you ask something in a chat with this workforce, the AI provider that answers also gets the names and folders of files that still wait for
                 your approval, so the AI can ask for the ones it needs; a card in the chat then asks you. It never gets
                 names of files you left out or said no to in a chat.
+                If you ask for a change to the repository, the AI gets the names of its files it may see. A second AI step (Qwen4, with hosts
+                that keep nothing) then gets your message, the task and the whole text of each file it changes, with hidden lines still hidden. The suggested
+                change stays in your browser: we don&apos;t store it. Only when you approve it do we send it to GitHub, as a pull request that
+                names your GitHub user name. This needs a second GitHub app, IsahiriAI Changes, that you allow yourself. Its key works for that one
+                repository and is given back right after. In the chat we keep the answer, the repository&apos;s name, the number of the pull request and how many files it has.
                 Disconnect deletes the connection and every file that came from the repository; so do deleting the workforce, Reset data and
-                Delete account. To take away the access at GitHub too, uninstall IsahiriAI Exodus in your GitHub settings.
+                Delete account. To take away the access at GitHub too, uninstall IsahiriAI Exodus, and IsahiriAI Changes if you allowed it, in your GitHub settings.
               </div>
             </div>
           </div>

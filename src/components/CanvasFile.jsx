@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { listBoxes } from "../api";
 
-export function FileBar({ file, changed, short, disabled, onSave }) {
+// onSend: only when the workforce has a repository that takes changes. It sends the saved file, so not while it is changed here.
+export function FileBar({ file, changed, short, disabled, onSave, onSend }) {
   if (!file) {
     return (
       <span className="cv-file">
@@ -20,6 +21,7 @@ export function FileBar({ file, changed, short, disabled, onSave }) {
         {file.ai_off ? "Never sent to AI · " : ""}{changed ? (short ? "Changed · " : "Changed since the last save to the file · ") : ""}{place}
       </span>
       <button type="button" className={`cv-btn ${changed ? "strong" : ""}`} disabled={disabled || !changed} onClick={onSave}>Save to file</button>
+      {onSend && <button type="button" className="cv-btn" disabled={disabled || changed} title={changed ? "Save to file first" : undefined} onClick={onSend}>Send to GitHub</button>}
     </span>
   );
 }

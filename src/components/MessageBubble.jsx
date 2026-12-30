@@ -18,6 +18,7 @@ import Markdown from "./Markdown";
 import Icon from "./Icon";
 import AnswerTrace from "./AnswerTrace";
 import CanvasCard from "./CanvasCard";
+import SentCard from "./SentCard";
 import LinkBox from "./LinkBox";
 import Thinking from "./Thinking";
 import WroteIt from "./WroteIt";
@@ -142,6 +143,7 @@ export default function MessageBubble({ message, thoughts, isStreaming, displaye
             </>
           )}
           {m.canvas && !isStreaming && <CanvasCard card={m.canvas} />}
+          {m.sent && !isStreaming && <SentCard sent={m.sent} />}
           {!isStreaming && !record.inColumn && !acent && (
             <WroteIt
               provider={m.provider}

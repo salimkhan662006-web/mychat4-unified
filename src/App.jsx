@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import {
   sendMessage,
   wantedRepoFiles,
+  suggestChange,
   uploadDocument,
   runAgentTask,
   createConversation,
@@ -20,6 +21,8 @@ import {
   getCanvasUse,
   openBoxFileInCanvas,
 } from "./api";
+import { changeAnswer } from "./repoChange";
+import { baseName } from "./repoPick";
 import { preparePicture, MAX_PICTURES } from "./pictureEncode";
 import { sortPicks, kindLabel, isPlainText } from "./uploadRoute"; // UP-3: the one Upload button
 import { hideSecrets } from "./hideLines"; // Exodus: hide the lines of a document that hold a key
@@ -203,6 +206,8 @@ export default function App() {
   const abortRef = useRef(null);
   // Exodus 2c: a question that needs files the AI may not see yet waits here for the person: Approve, Deny or the list.
   const [fileAsk, setFileAsk] = useState(null); // { files, near, commit, full_name, boxId, chat, finish }
+  const [changeAsk, setChangeAsk] = useState(null); // Exodus step 3: a change that waits for approval, see RepoChange.jsx
+  const [changeJob, setChangeJob] = useState(null); // words while the AI writes a change
   const hereRef = useRef({});
   const approvedForRef = useRef(new Map()); // question -> files approved for it, so Regenerate sends them first again
   const askMapNextRef = useRef(false); // IM-5a: the next message came from "Ask about this map"
@@ -251,8 +256,10 @@ export default function App() {
   // Exodus 2c: the card belongs to one chat and one workforce. Leaving either one ends the question unanswered.
   hereRef.current = { chat: conversationId, boxId: effectiveBoxId };
   useEffect(() => {
-    if (fileAsk && (fileAsk.chat !== conversationId || fileAsk.boxId !== effectiveBoxId)) fileAsk.finish(null);
-  }, [fileAsk, conversationId, effectiveBoxId]);
+    for (const ask of [fileAsk, changeAsk]) {
+      if (ask && (ask.chat !== conversationId || ask.boxId !== effectiveBoxId)) ask.finish(null);
+    }
+  }, [fileAsk, changeAsk, conversationId, effectiveBoxId]);
 
   // PRIVACY: when the logged-in person changes (logout, or someone else logs in),
   // wipe everything the previous person had on screen — messages, incognito chats,
@@ -1103,6 +1110,46 @@ export default function App() {
     }
   }
 
+  // Exodus step 3: the AI wants to change files of the connected repository. It writes the change, the card shows every
+  // line, and the person decides. Resolves to { content, sent }, or to null when they left the chat. Stop rejects it.
+  async function handleChange(change, text, boxId, chat, signal, onLate) {
+    for (;;) {
+      let got;
+      setChangeJob("Preparing the change…");
+      try {
+        got = await suggestChange(boxId, { paths: change.paths, task: change.task, message: text }, signal, (step) => {
+          if (step.type === "file") setChangeJob(`Writing the change to ${baseName(step.path)}${step.total > 1 ? ` (${step.n} of ${step.total})` : ""}…`);
+        });
+      } finally {
+        setChangeJob(null);
+      }
+      if (hereRef.current.chat !== chat || hereRef.current.boxId !== boxId) return null;
+      if (!got.items.length && !got.changed.length) return { content: changeAnswer({ outcome: "failed", failed: got.failed }) };
+      let choice;
+      try {
+        choice = await new Promise((resolve, reject) => {
+          const ask = { ...got, boxId, chat, full_name: change.full_name, title: change.title, byAi: true };
+          const stop = () => { if (!ask.sending) reject(new DOMException("Stopped", "AbortError")); };
+          if (signal.aborted) return stop();
+          signal.addEventListener("abort", stop, { once: true });
+          let left = false;
+          ask.finish = (result) => {
+            if (left && result?.sent) onLate(result, got.failed); // sent while the person left the chat: the chat still says so
+            left = result === null;
+            resolve(result);
+          };
+          setChangeAsk(ask);
+        });
+      } finally {
+        setChangeAsk(null);
+      }
+      if (!choice) return null;
+      if (choice.again) continue;
+      if (choice.denied) return { content: got.items.length ? changeAnswer({ outcome: "denied", items: got.items }) : "Nothing was changed, and nothing was sent to GitHub." };
+      return { content: changeAnswer({ outcome: "sent", items: choice.items, failed: got.failed, sent: choice.sent }), sent: choice.sent };
+    }
+  }
+
   // Asks /chat for a reply to `text` (with `history` before it), shows it and saves it.
   // Shared by Send and (UP-1a) Regenerate. Stop aborts the wait: the server still
   // finishes and the message still counts, so the note says so plainly. Answers true when there is a reply.
@@ -1114,7 +1161,7 @@ export default function App() {
     setStoppable(true);
     const boxId = effectiveBoxId;
     const askedKey = `${boxId}\n${text}`;
-    let stage = "before"; // then "sent", and "asking" while the card shows what the AI asked for
+    let stage = "before"; // then "sent", "asking" while the card shows what the AI asked for, "changing" while a change is written or waits
     const stoppedEarly = () => pushMessage(systemMessage("Stopped before the AI was asked, so this message doesn't count toward your limits.", { isStatus: true }));
     const stoppedAsking = () => pushMessage(systemMessage("Stopped before an answer. The AI had read your message to ask for files, so it counts toward your daily limits.", { isStatus: true }));
     const keepChoice = (choice) => {
@@ -1157,6 +1204,17 @@ export default function App() {
         stage = "sent";
         data = await askTheAi(false);
       }
+      if (data.change) {
+        stage = "changing";
+        const provider = providerTag(data);
+        const done = await handleChange(data.change, text, boxId, convId, controller.signal, ({ sent, items }, failed) => {
+          persistMessage(convId, "assistant", changeAnswer({ outcome: "sent", items, failed, sent }), { type: "text", provider, sent });
+        });
+        if (!done) return;
+        const card = done.sent ? { sent: done.sent } : {};
+        deliverAnswer(convId, { content: done.content, provider, ...card, ...extra }, { provider, ...card, ...(extra.regenerated ? { regenerated: true } : {}) }, swap);
+        return true;
+      }
       deliverAnswer(convId, {
         content: data.reply,
         provider: providerTag(data),
@@ -1177,6 +1235,7 @@ export default function App() {
     } catch (err) {
       if (err?.name === "AbortError" && stage !== "sent") {
         if (stage === "asking") stoppedAsking();
+        else if (stage === "changing") pushMessage(systemMessage("Stopped. Nothing was sent to GitHub. The AI had read your message, so it counts toward your daily limits.", { isStatus: true }));
         else stoppedEarly();
         return;
       }
@@ -1933,6 +1992,8 @@ export default function App() {
             displayed={displayed}
             busy={loading || searching || generating}
             fileAsk={fileAsk}
+            changeAsk={changeAsk}
+            changeJob={changeJob}
             wakingBackend={wakingBackend}
             errorMsg={errorMsg}
             importError={eincmImportError}

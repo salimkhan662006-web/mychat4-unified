@@ -8,6 +8,7 @@ import GenCard from "./GenCard";
 import ImageCard from "./ImageCard";
 import SuggestChip from "./SuggestChip";
 import RepoAsk from "./RepoAsk";
+import RepoChange from "./RepoChange";
 import HeroMark from "./HeroMark";
 import MessageActions from "./MessageActions";
 import MessageEditor from "./MessageEditor";
@@ -34,6 +35,7 @@ const TOOL_LABELS = new Set(["Summarise", "Key points", "Flag risks", "Action it
 const isToolRequest = (text) => TOOL_LABELS.has(text) || /^(🔍|🎯|📊)/u.test(text);
 function canRegenerate(messages, index) {
   if (messages[index].past) return false; // an earlier version is only for reading
+  if (messages[index].sent) return false; // Exodus step 3: the pull request stays; asking again would make a second one
   if (messages[index].forCanvas || messages[index].canvas) return false; // Canvas C3: asking again would change the canvas again
   for (let i = index - 1; i >= 0; i--) {
     const m = messages[i];
@@ -78,6 +80,8 @@ export default function MessageList({
   displayed,
   busy,
   fileAsk = null,
+  changeAsk = null,
+  changeJob = null,
   wakingBackend,
   errorMsg,
   importError,
@@ -210,13 +214,16 @@ export default function MessageList({
       {pills}
 
       {fileAsk && <RepoAsk ask={fileAsk} />}
+      {changeAsk && <RepoChange ask={changeAsk} />}
 
-      {busy && !fileAsk && (
+      {busy && !fileAsk && !changeAsk && (
         <div className="msg-row ai">
           <div className="msg-avatar"></div>
           <div className="msg-bubble typing-bubble">
             {wakingBackend ? (
               <span className="waking-text">Waking up the AI backend, this can take up to a minute on first use…</span>
+            ) : changeJob ? (
+              <span role="status">{changeJob}</span>
             ) : canvasJob ? (
               <CanvasProgress job={canvasJob} elsewhere={!canvasJobHere} />
             ) : (
