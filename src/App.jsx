@@ -29,7 +29,7 @@ import SettingsPanel from "./SettingsPanel";
 import HistorySidebar from "./HistorySidebar";
 import { useAuth } from "./AuthContext";
 import AuthScreen from "./AuthScreen";
-import { buildCompressedSaveFile, downloadSaveFile, parseCompressedSaveFile } from "./eincm";
+import { buildCompressedSaveFile, downloadSaveFile, parseCompressedSaveFile, unpackMessage } from "./eincm";
 import { messageFromRow } from "./messageMapping";
 import { foldRows, replaceMessage, shownMessages } from "./messageVersions";
 import Backdrop from "./components/Backdrop";
@@ -916,12 +916,7 @@ export default function App() {
 
       loadSeqRef.current += 1;
       const sessionId = `incognito-${nextId()}`;
-      const restoredMessages = restored.messages.map((m) => ({
-        id: nextId(),
-        role: m.role,
-        type: "text",
-        content: m.content,
-      }));
+      const restoredMessages = restored.messages.map((m) => unpackMessage(m, nextId));
 
       setMessages([
         systemMessage(
