@@ -73,6 +73,7 @@ function sentBefore(messages, index) {
 
 export default function MessageList({
   messages,
+  thoughts,
   streamingMsgId,
   displayed,
   busy,
@@ -178,6 +179,7 @@ export default function MessageList({
               quietEdit={index !== lastQuestion}
               onVersion={onVersion}
               message={m}
+              thoughts={thoughts?.[m.id]}
               isStreaming={streamingMsgId === m.id}
               displayed={displayed}
               onShowInGraph={onShowInGraph}

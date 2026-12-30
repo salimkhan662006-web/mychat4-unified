@@ -19,6 +19,7 @@ import Icon from "./Icon";
 import AnswerTrace from "./AnswerTrace";
 import CanvasCard from "./CanvasCard";
 import LinkBox from "./LinkBox";
+import Thinking from "./Thinking";
 import WroteIt from "./WroteIt";
 import MessageTools from "./MessageTools";
 import AnswerRecord from "./AnswerRecord";
@@ -78,7 +79,7 @@ function Pictures({ message }) {
 
 const NOT_CHECKED = new Map();
 
-export default function MessageBubble({ message, isStreaming, displayed, onShowInGraph, givenLinks, hasFiles, sent, models, onEdit, onVersion, quietEdit }) {
+export default function MessageBubble({ message, thoughts, isStreaming, displayed, onShowInGraph, givenLinks, hasFiles, sent, models, onEdit, onVersion, quietEdit }) {
   const m = message;
   const shownText = isStreaming ? displayed : m.content;
   const cursor = isStreaming ? <span className="stream-cursor"></span> : null;
@@ -105,6 +106,9 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
     Memory: "Nothing was looked up. Check facts before you rely on them.",
   };
 
+  // Above the answer; NeoXA has it in the column beside the chat, AcentXE as a tile.
+  const thinking = thoughts && <Thinking thoughts={thoughts} provider={m.provider} models={models} tile={acent} />;
+
   const linkBox = <LinkBox links={links} given={givenLinks} hasFiles={hasFiles || Boolean(m.trace)} results={linkResults} onResults={setLinkResults} />;
 
   // The A / B choice and the drawing. AcentXE shows them right under the answer, before its tiles.
@@ -121,6 +125,7 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
       <div className="ai-response-stack">
         <div className="msg-bubble">
           {acent && m.role === "assistant" && !m.isGreeting && <div className="ax-head"><h3>Answer</h3></div>}
+          {!acent && !record.inColumn && thinking}
           {m.role === "assistant" ? (
             <Markdown text={shownText} streaming={isStreaming} tail={cursor} cites={cites} linkResults={linkResults} />
           ) : (
@@ -162,6 +167,7 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
             models={models}
             regenerated={m.regenerated}
           >
+            {thinking}
             {links.length > 0 && linkBox}
           </AcentFacts>
         )}
@@ -176,6 +182,7 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
               ["Asked again", m.regenerated ? "Yes" : null],
             ] : []}
           >
+            {thinking}
             {links.length > 0 && linkBox}
           </AnswerRecord>
         )}

@@ -383,3 +383,6 @@
 [data-look="kashirax"] .msg-row.user .msg-tools { justify-content: flex-start; }
 [data-look="kashirax"] .msg-tools.quiet { right: auto; left: 0; }
 [data-look="kashirax"] .msg-editor { max-width: 100%; }
+
+[data-look="kashirax"] .th-body { border-left-color: var(--accent); }
+[data-look="kashirax"] .app-root .th-text { font-size: 15px; }
