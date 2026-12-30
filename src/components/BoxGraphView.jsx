@@ -422,7 +422,7 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
         {!loading && files.length < 2 && (
           <div className="bx-muted" style={{ padding: 24 }}>Add at least two files to see a graph.</div>
         )}
-        {!loading && files.length >= 2 && !isMobile && <BoxGraph key={look} {...shared} routeProps={routeProps} />}
+        {!loading && files.length >= 2 && !isMobile && <BoxGraph key={look + document.documentElement.dataset.tone} {...shared} routeProps={routeProps} />}
         {!loading && isMobile && routeProps && (
           <div className="bx-tabs" role="tablist">
             <button type="button" role="tab" aria-selected={!showRoutesTab} className={`bx-tab ${showRoutesTab ? "" : "on"}`}

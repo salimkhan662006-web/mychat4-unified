@@ -1,5 +1,6 @@
 // The words of "Check this answer". The backend decides WHICH mark a sentence gets (verify_check.py); the sentences
 // live here, so a reopened chat shows today's wording.
+import { AI_NAMES } from "./aiNames";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 
@@ -67,7 +68,6 @@ export function checkedLine(check) {
   return `${when} · ${check.opened} of ${count(check.tried, "cited page", "cited pages")} opened`;
 }
 
-const AI_NAMES = { qwen4: "Qwen4 35B", groq: "GPT-OSS 120B" };
 
 /** Who compared: " (Qwen4 35B)", or "" for a check that doesn't say it. */
 export const comparedBy = (check) => (Object.hasOwn(AI_NAMES, check?.by || "") ? ` (${AI_NAMES[check.by]})` : "");

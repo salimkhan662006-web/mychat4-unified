@@ -15,6 +15,7 @@ const DEFAULTS = {
   scene: "season",           // KashirAX: "season" | "dal" | "pampore", see looks.js
   letterWidth: "narrow",     // KashirAX has its own reading width, so the valley beside the letter shows at first
   answerRecord: "shown",     // NeoXA: the column beside the chat, "shown" | "hidden"
+  neoTone: "dark",           // NeoXA: "dark" | "light"
   readingWidth: "wide",      // UP-1a: "wide" (today) | "narrow" (a centred reading column on big screens)
 };
 
@@ -48,6 +49,7 @@ export function AppearanceProvider({ children }) {
     const root = document.documentElement;
     const look = lookOf(settings.look);
     root.dataset.look = look;
+    root.dataset.tone = look === "neoxa" && settings.neoTone === "light" ? "light" : "";
     root.dataset.scene = sceneOf(settings.scene);
 
     root.style.setProperty("--smoke-intensity", settings.smokeIntensity);

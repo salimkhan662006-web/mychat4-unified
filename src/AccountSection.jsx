@@ -203,7 +203,7 @@ export default function AccountSection({ about }) {
               <div className="acc-transparency-desc">
                 Which AI provider answered each request, how many tokens it used and, when
                 you chose a thinking level above Low, which level (low, mid, high or max), and how many
-                pictures (0, 1 or 2; a video counts as 2) the AI read — powers the Usage and Rate Limits screens and your daily
+                pictures (0, 1 or 2; a video counts as 2) the AI read — powers the Usage and Limits screens and your daily
                 thinking and picture limits. No message content and no picture is included in this data. A message you stop with the Stop button is still counted,
                 because the AI provider had already received it.
               </div>
@@ -463,11 +463,11 @@ export default function AccountSection({ about }) {
           <div className="acc-transparency-row">
             <span className="acc-transparency-icon"><Icon icon={Palette} size={18} /></span>
             <div>
-              <div className="acc-transparency-label">Appearance settings</div>
+              <div className="acc-transparency-label">Your look</div>
               <div className="acc-transparency-desc">
-                Your look (aesthetic, atmosphere, sliders, text size, spacing and reading width) is kept only in
+                What you choose under Look (aesthetic, background, sliders, text size, spacing and reading width) is kept only in
                 this browser and is never sent to us. Reset data and Delete account do not touch it;
-                use "Reset to defaults" in Appearance instead.
+                use "Reset to defaults" under Look instead.
               </div>
             </div>
           </div>

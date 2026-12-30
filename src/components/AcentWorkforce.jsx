@@ -4,6 +4,7 @@ import Icon from "./Icon";
 import { Bar, Units } from "./AcentParts";
 import { baseName } from "../repoPick";
 import { useBoxAccess } from "../useBoxAccess";
+import { useIsMobile } from "../useIsMobile";
 
 const short = (n) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : n);
 const files_ = (n) => `${n} file${n === 1 ? "" : "s"}`;
@@ -71,6 +72,7 @@ function Arcs({ files, lines }) {
 // "What the AI may see" and "How the files connect". children = the form for lines and groups, shown when `open`.
 export function AccessTiles({ boxId, version, waiting, open, onToggle, onOpenMap, children }) {
   const { files, lines } = useBoxAccess(boxId, version);
+  const isMobile = useIsMobile();
   const all = files || [];
   const size = (list) => list.reduce((sum, f) => sum + f.char_count, 0);
   const off = all.filter((f) => f.ai_off);
@@ -95,7 +97,7 @@ export function AccessTiles({ boxId, version, waiting, open, onToggle, onOpenMap
       <section className="ax-tile o">
         <div className="ax-head">
           <h2>How the files connect</h2>
-          {all.length >= 2 && <button type="button" className="btn-bare ax-act" onClick={onOpenMap}><Icon icon={Waypoints} size={16} />Open the map</button>}
+          {all.length >= 2 && <button type="button" className="btn-bare ax-act" onClick={onOpenMap}><Icon icon={Waypoints} size={16} />Open the {isMobile ? "map" : "graph"}</button>}
           <button type="button" className="btn-bare ax-act" aria-expanded={open} onClick={onToggle}>{open ? "Done" : "Lines and groups"}</button>
         </div>
         {all.length >= 2 && all.length <= MAX_DOTS && <Arcs files={all} lines={lines} />}

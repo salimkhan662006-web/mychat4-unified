@@ -1371,7 +1371,7 @@ export default function App() {
           id: "image",
           icon: "image",
           label: "Create an image",
-          title: "Opens the Image Meter",
+          title: "Opens the picture settings next to the message box",
           onClick: () => startWith("image"),
         }]
       : []),
@@ -1922,7 +1922,7 @@ export default function App() {
 
   return (
     <div className="app-root" data-page={page}>
-      <Backdrop />
+      <Backdrop busy={loading || searching || generating} />
 
       <div className={`app-shell ${canvasId ? "cv-open" : ""}`}>
         {!isMobile && neo && <NeoHead page={page} onSearch={() => setCommandOpen(true)} onLook={kashirNav.onLook} />}
@@ -2033,7 +2033,7 @@ export default function App() {
             }}
           >
           <MessageList
-            hero={isMobile}
+            hero={isMobile || neo}
             models={models}
             messages={shown}
             thoughts={thoughts}

@@ -8,6 +8,7 @@ import {
 import Icon from "./components/Icon";
 import VaultStrip from "./components/VaultStrip";
 import { confirmDialog } from "./confirm";
+import NeoGlobe from "./components/NeoGlobe";
 import { useLook } from "./useLook";
 import PageStyle from "./components/PageStyle";
 import { press, pressRow } from "./press";
@@ -88,6 +89,7 @@ export default function HistorySidebar({
   return (
     <div className="history-sidebar-overlay" onClick={onClose}>
       <div className="history-sidebar" onClick={(e) => e.stopPropagation()}>
+        <NeoGlobe />
         <div className="hs-header">
           <div className="hs-title">My chats</div>
           <button type="button" className="btn-bare hs-close" aria-label="Close" onClick={onClose}><Icon icon={X} size={14} /></button>
