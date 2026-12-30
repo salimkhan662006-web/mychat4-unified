@@ -1325,6 +1325,7 @@ export default function App() {
       type: "text",
       content: data.result,
       provider: data.provider,
+      fromDoc: true, // this answer was written from the attached document (not saved)
       ...extra,
     });
     streamIntoMessage(msgId, data.result);

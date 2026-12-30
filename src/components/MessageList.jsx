@@ -99,7 +99,8 @@ export default function MessageList({
 
   // For the links box: the links the person typed, and whether an answer may quote a file.
   const givenLinks = useMemo(() => new Set(messages.filter((m) => m.role === "user").flatMap((m) => linksIn(m.content)).map(linkKey)), [messages]);
-  const hasFiles = Boolean(boxId) || messages.some((m) => m.type === "doc-card");
+  // From the first document on: one added later says nothing about the answers before it.
+  const firstDoc = messages.findIndex((m) => m.type === "doc-card");
 
   const lastReplyId = lastAssistantTextId(messages);
   // UP-1a: an empty chat (only the greeting) shows the starter pills.
@@ -158,7 +159,7 @@ export default function MessageList({
               displayed={displayed}
               onShowInGraph={onShowInGraph}
               givenLinks={givenLinks}
-              hasFiles={hasFiles}
+              hasFiles={Boolean(boxId) || (firstDoc >= 0 && firstDoc < index)}
               sent={m.role === "assistant" ? sentBefore(messages, index) : null}
               models={models}
             />

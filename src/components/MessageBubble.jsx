@@ -93,13 +93,14 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
 
   const acent = useLook() === "acentxe"; // tiles under the answer
   // What the answer was written from. `sent` = "picture" or "video", when the question came with one.
-  const used = m.canvas ? "Canvas" : m.trace ? "Workforce" : sent ? (sent === "video" ? "Video" : "Picture") : hasFiles ? "Files" : "Memory";
+  // null = the chat has files or a workforce, but nothing says that this answer used them: then no source is marked.
+  const used = m.canvas ? "Canvas" : m.trace ? "Workforce" : sent ? (sent === "video" ? "Video" : "Picture") : m.fromDoc ? "Files" : hasFiles ? null : "Memory";
   const NOTES = {
     Canvas: "Written from the text of this canvas.",
     Workforce: "Written with parts of your workforce. The web was not searched.",
     Video: "The AI saw stills of your video. The web was not searched.",
     Picture: "The AI saw your picture. The web was not searched.",
-    Files: "From memory or from your files. The web was not searched.",
+    Files: "Written from your document. The web was not searched.",
     Memory: "Nothing was looked up. Check facts before you rely on them.",
   };
 
@@ -152,9 +153,9 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
         {acent && visual}
         {acent && !isStreaming && m.role === "assistant" && (
           <AcentFacts
-            sources={["Memory", used === "Memory" ? "Files" : used, "Web"]}
+            sources={["Memory", !used || used === "Memory" ? "Files" : used, "Web"]}
             used={used}
-            note={NOTES[used]}
+            note={used ? NOTES[used] : "From memory, or from your files or workforce. The web was not searched."}
             provider={m.provider}
             models={models}
             regenerated={m.regenerated}
@@ -168,7 +169,7 @@ export default function MessageBubble({ message, isStreaming, displayed, onShowI
             provider={m.provider}
             models={models}
             rows={m.canvas ? [["Worked on", "The canvas"]] : m.provider ? [
-              ["Source", m.trace ? "Your workforce" : sent ? `Your ${sent}` : hasFiles ? "Memory or your files" : "Memory", m.trace || sent ? "good" : "warn"],
+              ["Source", m.trace ? "Your workforce" : sent ? `Your ${sent}` : m.fromDoc ? "Your document" : hasFiles ? "Memory or your files" : "Memory", m.trace || sent || m.fromDoc ? "good" : "warn"],
               ["Web search", "Not used"],
               ["Asked again", m.regenerated ? "Yes" : null],
             ] : []}
