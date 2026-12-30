@@ -3,11 +3,11 @@
 export const LOOKS = [
   { id: "redrosex", label: "RedroseX", desc: "The armour wall and red smoke. One column, nothing in the way.", ready: true },
   { id: "kashirax", label: "KashirAX", desc: "Dal Lake, the mountains above it and Pampore\u2019s saffron. A letter on the left, the valley beside it.", ready: true, light: true },
-  { id: "neoxa", label: "NeoXA", desc: "Dawn over tomorrow\u2019s city, for long work days. Tabs, a record beside every answer, and Ctrl K to go anywhere.", ready: true },
+  { id: "neoxa", label: "NeoXA", desc: "A quiet skyline at dawn, dark or light, for long work days. Tabs, a record beside every answer, and Ctrl K to go anywhere.", ready: true },
   { id: "acentxe", label: "AcentXE", desc: "For studying and explaining. Numbered questions, and every answer as tiles that show what is known about it.", ready: true, light: true },
 ];
 export const DEFAULT_LOOK = "redrosex";
-export const isLightLook = () => !!LOOKS.find((l) => l.id === document.documentElement.dataset.look)?.light;
+export const isLightLook = () => document.documentElement.dataset.tone === "light" || !!LOOKS.find((l) => l.id === document.documentElement.dataset.look)?.light;
 
 // The value of a colour name from tokens.css, for what CSS can't reach: Pixi (the graph) and downloaded pictures.
 export const colorValue = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();

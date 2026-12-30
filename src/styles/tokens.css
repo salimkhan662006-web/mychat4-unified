@@ -205,65 +205,65 @@
   --flat-edge: 0 2px 0 rgba(18, 52, 62, 0.28);
 }
 
-/* NeoXA: dawn over tomorrow's city. Flat solid blue panels with two cut corners, light blue for what is on, peach for care. */
+/* NeoXA: a skyline at dawn, drawn in thin lines. Black, white and a little gold. Dark, or light (data-tone). */
 [data-look="neoxa"] {
   --scheme: dark;
-  --font-ui: 'Saira', sans-serif;
-  --font-display: 'Saira', sans-serif;
+  --font-ui: 'Inter', sans-serif;
+  --font-display: 'Inter', sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
 
-  --ground: #060d26;
-  --panel: #0f2050;
-  --raised: #1a3170;
-  --raised-2: #1a3170;
-  --selected: #1f3a7d;
-  --card-rgb: 15 32 80;
-  --line: #34509a;
+  --ground: #07090d;
+  --panel: #0d1118;
+  --raised: #171c26;
+  --raised-2: #1c222d;
+  --selected: #232a36;
+  --card-rgb: 13 17 24;
+  --line: rgb(244 245 247 / 0.13);
 
   --white: #FFFFFF;
-  --text-strong: #FFFFFF;
-  --text: #EEF3FF;
-  --text-soft: #D4DFF8;
-  --text-muted: #A9B8DA;
+  --text-strong: #ffffff;
+  --text: #f0f2f5;
+  --text-soft: #d3d8e0;
+  --text-muted: #a3abb8;
 
-  --accent: #9DBEFF;
-  --accent-soft: #9DBEFF;
-  --accent-mid: #9DBEFF;
-  --accent-deep: #34509a;
-  --on-accent: #04081a;
-  --accent-ink: #9DBEFF;
-  --accent-ink-strong: #D6E3FF;
-  --accent-ink-dim: #A9B8DA;
-  --accent-rgb: 157 190 255;
-  --deep-rgb: 52 80 154;
+  --accent: #f4f5f7;
+  --accent-soft: #f4f5f7;
+  --accent-mid: #d3d8e0;
+  --accent-deep: #3a4250;
+  --on-accent: #090b10;
+  --accent-ink: #f4f5f7;
+  --accent-ink-strong: #ffffff;
+  --accent-ink-dim: #a3abb8;
+  --accent-rgb: 244 245 247;
+  --deep-rgb: 58 66 80;
 
-  --tint-rgb: 157 190 255;
-  --shade-rgb: 4 8 26;
+  --tint-rgb: 244 245 247;
+  --shade-rgb: 2 3 5;
 
-  --good: #8EE6B8;
-  --good-ink: #8EE6B8;
-  --good-rgb: 142 230 184;
-  --warn: #FFB987;
-  --warn-ink: #FFB987;
-  --warn-rgb: 255 185 135;
-  --bad: #ff9aa0;
-  --bad-rgb: 255 154 160;
-  --good-panel: #12382f;
-  --warn-panel: #33283f;
-  --warn-edge: #8a6a5c;
-  --hover-ink: #FFFFFF;
+  --good: #8fd6b0;
+  --good-ink: #8fd6b0;
+  --good-rgb: 143 214 176;
+  --warn: #dcb98b;
+  --warn-ink: #dcb98b;
+  --warn-rgb: 220 185 139;
+  --bad: #f0958c;
+  --bad-rgb: 240 149 140;
+  --good-panel: #12261e;
+  --warn-panel: #251f17;
+  --warn-edge: #6b583f;
+  --hover-ink: #ffffff;
 
-  --code-tag: #FFB987;
-  --code-string: #FFB987;
-  --code-name: #B9D2FF;
-  --code-call: #8EE6B8;
+  --code-tag: #dcb98b;
+  --code-string: #dcb98b;
+  --code-name: #b9c9e6;
+  --code-call: #8fd6b0;
 
-  --chart-surface: #0f2050;
-  --chart-ink: #EEF3FF;
-  --chart-ink-2: #A9B8DA;
-  --chart-grid: rgba(157,190,255,0.16);
-  --chart-node: #1a3170;
-  --chart-node-edge: #6a86cc;
+  --chart-surface: #0d1118;
+  --chart-ink: #f0f2f5;
+  --chart-ink-2: #a3abb8;
+  --chart-grid: rgba(244,245,247,0.13);
+  --chart-node: #171c26;
+  --chart-node-edge: #7d8796;
   --chart-1: #338ced;
   --chart-2: #e76624;
   --chart-3: #00a888;
@@ -273,14 +273,14 @@
   --chart-7: #9887ef;
   --chart-8: #eb6263;
 
-  --graph-ground: #060d26;
-  --graph-node: #9dbeff;
+  --graph-ground: #07090d;
+  --graph-node: #d3d8e0;
   --graph-core: #ffffff;
-  --graph-lonely: #6a86cc;
-  --graph-lonely-core: #a9b8da;
-  --graph-line: #6a86cc;
-  --graph-line-on: #ffb987;
-  --graph-label: #d4dff8;
+  --graph-lonely: #7d8796;
+  --graph-lonely-core: #a3abb8;
+  --graph-line: #7d8796;
+  --graph-line-on: #dcb98b;
+  --graph-label: #d3d8e0;
 
   --ai-import: #ff9aa0;
   --ai-mention: #FFB987;
@@ -294,9 +294,110 @@
   --group-7: #F78FB3;
   --group-8: #B8E04C;
 
-  /* Only here: the cut corners */
-  --cut: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
-  --cut-small: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  /* Only here: see-through panels, stronger lines, the gold, and the inks of the drawn background */
+  --glass: rgb(11 14 20 / 0.9);
+  --line-strong: rgb(244 245 247 / 0.42);
+  --bad-panel: #2b1716;
+  --gold: #c9a679;
+  --scene-ink: 244 245 247;
+  --scene-warm: 201 166 121;
+  --scene-glow: 190 202 226;
+  --scene-wall-top: 38 45 58;
+  --scene-wall-foot: 11 14 20;
+  --scene-deck: 8 10 14;
+}
+[data-look="neoxa"][data-tone="light"] {
+  --scheme: light;
+  --ground: #f4f6f9;
+  --panel: #ffffff;
+  --raised: #eceff4;
+  --raised-2: #e2e7ee;
+  --selected: #dfe4ec;
+  --card-rgb: 255 255 255;
+  --line: rgb(16 20 28 / 0.14);
+
+  --text-strong: #10141c;
+  --text: #10141c;
+  --text-soft: #2c3340;
+  --text-muted: #505968;
+
+  --accent: #141923;
+  --accent-soft: #141923;
+  --accent-mid: #2c3340;
+  --accent-deep: #505968;
+  --on-accent: #f4f6f9;
+  --accent-ink: #141923;
+  --accent-ink-strong: #000000;
+  --accent-ink-dim: #505968;
+  --accent-rgb: 20 25 35;
+  --deep-rgb: 80 89 104;
+  --tint-rgb: 16 20 28;
+  --shade-rgb: 16 20 28;
+
+  --good: #1c6b49;
+  --good-ink: #1c6b49;
+  --good-rgb: 28 107 73;
+  --warn: #8a5120;
+  --warn-ink: #8a5120;
+  --warn-rgb: 138 81 32;
+  --bad: #a33c32;
+  --bad-rgb: 163 60 50;
+  --good-panel: #dcefe5;
+  --warn-panel: #f8ecdc;
+  --warn-edge: #d9b48a;
+  --hover-ink: #000000;
+
+  --code-tag: #8a5120;
+  --code-string: #8a5120;
+  --code-name: #2f4f86;
+  --code-call: #1c6b49;
+
+  --chart-surface: #ffffff;
+  --chart-ink: #10141c;
+  --chart-ink-2: #505968;
+  --chart-grid: rgba(16,20,28,0.14);
+  --chart-node: #eceff4;
+  --chart-node-edge: #6f7f90;
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-6: #008a17;
+  --chart-7: #6a4ce2;
+  --chart-8: #ec4647;
+
+  --graph-ground: #ffffff;
+  --graph-node: #2c3340;
+  --graph-core: #c9a679;
+  --graph-lonely: #6f7f90;
+  --graph-lonely-core: #ffffff;
+  --graph-line: #505968;
+  --graph-line-on: #a3551a;
+  --graph-label: #10141c;
+
+  --ai-import: #b01c61;
+  --ai-mention: #a84e00;
+  --ai-shared: #5a6675;
+  --group-1: #1a52bb;
+  --group-2: #0a6f66;
+  --group-3: #7a5a00;
+  --group-4: #7a3fa8;
+  --group-5: #a84e00;
+  --group-6: #0b6670;
+  --group-7: #b01c61;
+  --group-8: #4f6414;
+
+  --glass: rgb(250 251 253 / 0.92);
+  --line-strong: rgb(16 20 28 / 0.5);
+  --bad-panel: #f9e4e1;
+  --gold: #985522;
+  --scene-ink: 18 24 36;
+  --scene-warm: 178 111 55;
+  --scene-glow: 150 168 204;
+  --scene-wall-top: 255 255 255;
+  --scene-wall-foot: 216 223 236;
+  --scene-deck: 240 243 248;
 }
 
 /* AcentXE: a chart on squared paper. A light one: white tiles with one coloured edge, near-black bands, yellow numbers on them.

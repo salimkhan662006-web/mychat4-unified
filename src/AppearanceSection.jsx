@@ -73,6 +73,20 @@ export default function AppearanceSection() {
         </div>
       )}
 
+      {neo && (
+        <div className="app-section app-choice">
+          <div className="app-section-title">Dark or light</div>
+          <div className="app-section-desc">Dark for the evening, light for a bright room.</div>
+          <div className="app-option-row">
+            {["dark", "light"].map((v) => (
+              <div key={v} className={`app-option-btn ${settings.neoTone === v ? "active" : ""}`} {...press(() => updateSetting("neoTone", v))} aria-pressed={settings.neoTone === v}>
+                {v === "dark" ? "Dark" : "Light"}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {!kashir && (
       <div className={`app-section ${neo ? "app-choice" : ""}`}>
         <div className="app-section-header">
@@ -383,7 +397,7 @@ export default function AppearanceSection() {
         /* small pictures of the four; their colours are their own, whichever one is on */
         .look-redrosex { background: url("/scale-wall.svg") center / 32px 48px, radial-gradient(circle at 80% 20%, #7a1515, #0a0304 70%); }
         .look-kashirax { background: url("/kashirax/dal.svg") 80% 70% / cover; }
-        .look-neoxa { background: url("/neoxa/city.svg") 55% 72% / 210%; }
+        .look-neoxa { background: url("/neoxa/skyline.webp") 50% 70% / cover; }
         .look-acentxe { background: url("/acentxe/chart.svg") 100% 0 / cover; }
 
         .scene-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
