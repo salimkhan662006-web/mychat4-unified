@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import {
   sendMessage,
+  wantedRepoFiles,
   uploadDocument,
   runAgentTask,
   createConversation,
@@ -183,6 +184,10 @@ export default function App() {
   const { displayed, stream, finish } = useStreamingText();
   // UP-1a Stop button: the open /chat request (if any) and whether Stop can act on it.
   const abortRef = useRef(null);
+  // Exodus 2c: a question that needs files the AI may not see yet waits here for the person: Approve, Deny or the list.
+  const [fileAsk, setFileAsk] = useState(null); // { files, near, commit, full_name, boxId, chat, finish }
+  const hereRef = useRef({});
+  const approvedForRef = useRef(new Map()); // question -> files approved for it, so Regenerate sends them first again
   const askMapNextRef = useRef(false); // IM-5a: the next message came from "Ask about this map"
   const [stoppable, setStoppable] = useState(false);
   const [streamingMsgId, setStreamingMsgId] = useState(null);
@@ -226,6 +231,12 @@ export default function App() {
     });
   }, [vault.restoredSessions]);
 
+  // Exodus 2c: the card belongs to one chat and one workforce. Leaving either one ends the question unanswered.
+  hereRef.current = { chat: conversationId, boxId: effectiveBoxId };
+  useEffect(() => {
+    if (fileAsk && (fileAsk.chat !== conversationId || fileAsk.boxId !== effectiveBoxId)) fileAsk.finish(null);
+  }, [fileAsk, conversationId, effectiveBoxId]);
+
   // PRIVACY: when the logged-in person changes (logout, or someone else logs in),
   // wipe everything the previous person had on screen — messages, incognito chats,
   // attached documents, open dialogs — so nothing leaks between accounts.
@@ -238,6 +249,7 @@ export default function App() {
     setCanvasOpen(null);
     setCanvasList({ chat: null, items: [] });
     incognitoStoreRef.current = {};
+    approvedForRef.current = new Map();
     setMessages([greetingFor(user, "ready when you are. Ask me anything, or upload a file.")]);
     setActiveBoxId(null);
     setConversationId(null);
@@ -1018,6 +1030,32 @@ export default function App() {
     }
   }
 
+  // Exodus 2c: before a question goes to the AI, look for files of the connected repository that would help and still
+  // wait for approval. Resolves to { approved, notes } when there is nothing to ask or the person has chosen, and to null
+  // when they left the chat or took the workforce off. Stop rejects it. Names are compared by the server; no AI gets them.
+  async function askForFiles(text, boxId, chat, signal) {
+    let got;
+    try {
+      got = await withWakeDetection(wantedRepoFiles(boxId, text, signal));
+    } catch (err) {
+      if (signal.aborted) throw err;
+      console.warn("Looking for more files failed (non-fatal):", err.message); // the question still goes to the AI
+      return { approved: [], notes: [] };
+    }
+    if (hereRef.current.chat !== chat || hereRef.current.boxId !== boxId) return null;
+    if (!got.files.length) return { approved: [], notes: [] };
+    try {
+      return await new Promise((resolve, reject) => {
+        const stop = () => reject(new DOMException("Stopped", "AbortError"));
+        if (signal.aborted) return stop();
+        signal.addEventListener("abort", stop, { once: true });
+        setFileAsk({ ...got, boxId, chat, finish: resolve });
+      });
+    } finally {
+      setFileAsk(null);
+    }
+  }
+
   // Asks /chat for a reply to `text` (with `history` before it), shows it and saves it.
   // Shared by Send and (UP-1a) Regenerate. Stop aborts the wait: the server still
   // finishes and the message still counts, so the note says so plainly.
@@ -1027,9 +1065,25 @@ export default function App() {
     const controller = new AbortController();
     abortRef.current = controller;
     setStoppable(true);
+    const boxId = effectiveBoxId;
+    const askedKey = `${boxId}\n${text}`;
+    let sent = false;
+    const stoppedEarly = () => pushMessage(systemMessage("Stopped before the AI was asked, so this message doesn't count toward your limits.", { isStatus: true }));
     try {
+      if (boxId) {
+        const choice = await askForFiles(text, boxId, convId, controller.signal);
+        if (!choice) {
+          if (hereRef.current.chat === convId) stoppedEarly();
+          return;
+        }
+        if (choice.approved.length) {
+          approvedForRef.current.set(askedKey, [...new Set([...(approvedForRef.current.get(askedKey) || []), ...choice.approved])]);
+        }
+        choice.notes.forEach((note) => pushMessage(systemMessage(note, { isStatus: true })));
+      }
+      sent = true;
       const data = await withWakeDetection(
-        sendMessage(history, text, effectiveBoxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap)
+        sendMessage(history, text, boxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap, approvedForRef.current.get(askedKey))
       );
       if (data.trial_left !== null && data.trial_left !== undefined) {
         setFrontierInfo((f) => (f ? { ...f, trial_left: data.trial_left } : f));
@@ -1042,7 +1096,6 @@ export default function App() {
         provider: providerTag(data),
         structure: data.structure || null,
         ...(data.trace ? { trace: data.trace } : {}), // IM-5a: the answer trace
-        ...(effectiveBoxId ? { askBox: effectiveBoxId } : {}), // Exodus 2b: look for waiting files that would help (fresh answers only)
         ...extra,
       });
       streamIntoMessage(msgId, data.reply);
@@ -1058,6 +1111,10 @@ export default function App() {
         ...(extra.regenerated ? { regenerated: true } : {}),
       });
     } catch (err) {
+      if (err?.name === "AbortError" && !sent) {
+        stoppedEarly();
+        return;
+      }
       if (err?.name === "AbortError") {
         pushMessage(systemMessage(
           "Stopped. The answer was not shown, but this message still counts toward your daily limits (and a trial message, if you picked a trial model).",
@@ -1771,6 +1828,7 @@ export default function App() {
             streamingMsgId={streamingMsgId}
             displayed={displayed}
             busy={loading || searching || generating}
+            fileAsk={fileAsk}
             wakingBackend={wakingBackend}
             errorMsg={errorMsg}
             importError={eincmImportError}

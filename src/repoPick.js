@@ -50,10 +50,10 @@ const WAIT_MS = 10000;
 const MAX_WAITS = 8;
 
 // copy(paths) resolves to { results: [{ path, status, flags, flag_count, can_hide, reason, full }] }.
-// Resolves to { done, flagged, skipped, error }. A stop, a full account or an error ends it; what is done stays done.
+// Resolves to { done, donePaths, flagged, skipped, error }. A stop, a full account or an error ends it; what is done stays done.
 export async function copyAll(paths, { copy, onProgress = () => {}, shouldStop = () => false, wait }) {
   const pause = wait || ((ms) => new Promise((r) => setTimeout(r, ms)));
-  const out = { done: 0, flagged: [], skipped: [], error: null, stopped: false };
+  const out = { done: 0, donePaths: [], flagged: [], skipped: [], error: null, stopped: false };
   let left = [...paths];
   let waits = 0;
   while (left.length) {
@@ -82,7 +82,10 @@ export async function copyAll(paths, { copy, onProgress = () => {}, shouldStop =
       else if (r.status === "refused") {
         out.skipped.push({ name: r.path, reason: r.reason });
         full = full || r.full === true;
-      } else out.done++;
+      } else {
+        out.done++;
+        out.donePaths.push(r.path);
+      }
     }
     if (later.size === now.length) {
       out.error = new Error("GitHub is very slow right now. Please try again in a few minutes.");

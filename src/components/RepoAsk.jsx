@@ -1,46 +1,48 @@
-// Exodus step 2b: a card under an answer when files of the connected repository would have helped, but still wait for
-// approval. Approve, Deny, or Pick from the list. No AI is told these names, and nothing is copied before the person says so.
+// Exodus step 2c: a question that needs files the AI may not see yet waits for this card: Approve, Deny, or Pick from the
+// list. The answer is written once, after the choice. No AI is told these names, and nothing is copied before the person
+// says so. ask.finish({ approved, notes }) lets the question go on (App.jsx askForFiles).
 import { useEffect, useRef, useState } from "react";
 import { FolderLock } from "lucide-react";
 import Icon from "./Icon";
 import FlagList from "./FlagList";
 import { baseName, copyAll, folderOf } from "../repoPick";
-import { changeRepo, copyRepoFiles, denyRepoFiles, getBoxRepo, rescanBoxLines, wantedRepoFiles } from "../api";
+import { changeRepo, copyRepoFiles, denyRepoFiles, getBoxRepo, rescanBoxLines } from "../api";
 
-const WHY = { question: "you named it", answer: "the answer mentions it", words: "its name fits your question" };
+const WHY = { question: "you named it", words: "its name fits your question" };
 const files = (n) => `${n} file${n === 1 ? "" : "s"}`;
+const NAMED = 3;
+const names = (paths) => paths.slice(0, NAMED).map(baseName).join(", ") + (paths.length > NAMED ? ` and ${paths.length - NAMED} more` : "");
 
-export default function RepoAsk({ boxId, question, answer, onAskAgain }) {
-  const [ask, setAsk] = useState(null); // { files: [{ path, why }], near: [path], commit, full_name }
+export default function RepoAsk({ ask }) {
+  const { boxId } = ask;
   const [picked, setPicked] = useState(null); // a Set while "Pick from the list" is open
   const [busy, setBusy] = useState("");
   const [flagged, setFlagged] = useState([]);
-  const [skipped, setSkipped] = useState([]);
-  const [seen, setSeen] = useState(0); // how many files were approved on this card
-  const [denied, setDenied] = useState(false);
   const [error, setError] = useState("");
+  const [some, setSome] = useState(false); // some files were approved, others still wait
+  const soFar = useRef({ approved: [], notes: [] }); // what was approved on this card, over all presses
   const cardRef = useRef(null);
   const aliveRef = useRef(true);
 
   useEffect(() => {
     aliveRef.current = true;
-    let current = true;
-    wantedRepoFiles(boxId, question, answer)
-      .then((got) => current && got.files.length && setAsk(got))
-      .catch((err) => console.warn("Looking for more files failed (non-fatal):", err.message)); // the answer is there; this is an extra
-    return () => {
-      current = false;
-      aliveRef.current = false;
-    };
-  }, [boxId, question, answer]);
+    return () => { aliveRef.current = false; };
+  }, []);
 
   const picking = picked !== null;
-  // The card comes after the answer and grows with the list: keep its buttons on the screen.
+  const waiting = flagged.length > 0;
+  // The card grows with the list: keep its buttons on the screen.
   useEffect(() => {
-    if (ask) cardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [ask, picking]);
+    cardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [picking, waiting, error]);
 
-  if (!ask) return null;
+  function goOn(note) {
+    const { approved, notes } = soFar.current;
+    ask.finish({
+      approved,
+      notes: [...(approved.length ? [`You let the AI see ${names(approved)}.`] : []), ...notes, ...(note ? [note] : [])],
+    });
+  }
 
   async function run(words, work) {
     setError("");
@@ -56,21 +58,30 @@ export default function RepoAsk({ boxId, question, answer, onAskAgain }) {
 
   const approve = (paths, hide = false) => run("Copying and checking…", async () => {
     const got = await copyAll(paths, {
-      copy: (some) => copyRepoFiles(boxId, ask.commit, some, hide),
+      copy: (group) => copyRepoFiles(boxId, ask.commit, group, hide),
       shouldStop: () => !aliveRef.current,
     });
-    if (got.done) await rescanBoxLines(boxId).catch((err) => console.warn("Re-scan after copying failed:", err.message));
+    if (got.done) rescanBoxLines(boxId).catch((err) => console.warn("Re-scan after copying failed:", err.message)); // the answer does not wait for it
     if (!aliveRef.current) return;
-    setPicked(null);
-    setSeen((n) => n + got.done);
-    setSkipped(got.skipped);
-    setFlagged((all) => [...all.filter((x) => !paths.includes(x.name)), ...got.flagged]);
+    soFar.current.approved = [...new Set([...soFar.current.approved, ...got.donePaths])];
+    soFar.current.notes.push(...got.skipped.map((x) => `${baseName(x.name)} was not copied: ${x.reason}`));
+    setSome(soFar.current.approved.length > 0);
+    const left = [...flagged.filter((x) => !paths.includes(x.name)), ...got.flagged];
+    setFlagged(left);
     if (got.error) throw got.error;
+    if (!left.length) goOn();
   });
 
   const deny = () => run("Saving…", async () => {
-    await denyRepoFiles(boxId, ask.files.map((f) => f.path));
-    if (aliveRef.current) setDenied(true);
+    const paths = ask.files.map((f) => f.path);
+    let note = `You said no to ${names(paths)}. The app won't ask for ${paths.length === 1 ? "it" : "them"} again; the GitHub card of the workforce can undo that.`;
+    try {
+      await denyRepoFiles(boxId, paths);
+    } catch (err) {
+      console.warn("Saving the no failed (non-fatal):", err.message); // the no counts for this answer anyway
+      note = `You said no to ${names(paths)}. That could not be saved, so the app may ask again.`;
+    }
+    goOn(note);
   });
 
   const leaveOut = (items) => run("Saving your rules…", async () => {
@@ -78,7 +89,10 @@ export default function RepoAsk({ boxId, question, answer, onAskAgain }) {
     if (!connected) throw new Error("This workforce is not connected to a repository any more.");
     const rules = items.map((x) => `/${x.name}`).filter((r) => !connected.leave_out.includes(r));
     if (rules.length) await changeRepo(boxId, { leave_out: [...connected.leave_out, ...rules] });
-    if (aliveRef.current) setFlagged((all) => all.filter((x) => !items.includes(x)));
+    if (!aliveRef.current) return;
+    const left = flagged.filter((x) => !items.includes(x));
+    setFlagged(left);
+    if (!left.length) goOn();
   });
 
   function toggle(path) {
@@ -100,20 +114,26 @@ export default function RepoAsk({ boxId, question, answer, onAskAgain }) {
     </li>
   );
 
-  const answered = seen > 0 || flagged.length > 0 || skipped.length > 0;
   const n = ask.files.length;
-
-  if (denied) {
-    return <div className="ra-card ra-quiet" role="status">OK, the AI does not get {n === 1 ? "this file" : "these files"}, and the app won't ask for {n === 1 ? "it" : "them"} again.</div>;
-  }
+  const without = (
+    <button type="button" className="bx-btn ghost" disabled={!!busy} onClick={() => goOn()}>
+      {some ? "Answer with the rest" : "Answer without"}
+    </button>
+  );
 
   return (
-    <section className="ra-card" ref={cardRef} aria-label="Files that wait for your approval">
-      {!answered && (
+    <section className="ra-card" ref={cardRef} aria-label="The AI waits for your approval">
+      {waiting ? (
         <>
-          <div className="ra-title"><Icon icon={FolderLock} size={15} />{n === 1 ? "One more file could help" : `${n} more files could help`}</div>
+          <FlagList items={flagged} busy={!!busy} onHide={(items) => approve(items.map((x) => x.name), true)} onLeaveOut={leaveOut} />
+          <div className="ra-actions">{without}</div>
+        </>
+      ) : (
+        <>
+          <div className="ra-title" role="status"><Icon icon={FolderLock} size={15} />{n === 1 ? "May the AI see this file?" : `May the AI see these ${n} files?`}</div>
           <div className="ra-note">
-            {n === 1 ? "It is" : "They are"} in {ask.full_name}, and the AI has not seen {n === 1 ? "it" : "them"}.
+            Your question may need {n === 1 ? "it" : "them"}. {n === 1 ? "It is" : "They are"} in {ask.full_name}, and the AI has not
+            seen {n === 1 ? "it" : "them"}. The answer comes after you choose.
           </div>
           <ul className="ra-list">{ask.files.map((f) => row(f.path, WHY[f.why]))}</ul>
           {picked && ask.near.length > 0 && (
@@ -139,20 +159,8 @@ export default function RepoAsk({ boxId, question, answer, onAskAgain }) {
                 <button type="button" className="bx-btn ghost" disabled={!!busy} onClick={deny}>Deny</button>
               </>
             )}
+            {error && without}
           </div>
-        </>
-      )}
-      {answered && (
-        <>
-          <FlagList items={flagged} busy={!!busy} onHide={(items) => approve(items.map((x) => x.name), true)} onLeaveOut={leaveOut} />
-          {seen > 0 && <div className="ra-title" role="status">The AI can now see {files(seen)} more.</div>}
-          {skipped.map((x) => <div key={x.name} className="ra-note">{x.name}: {x.reason}</div>)}
-          {seen > 0 && onAskAgain && (
-            <div className="ra-actions">
-              <button type="button" className="bx-btn primary" disabled={!!busy} title="Asks the same question again; it counts as a new message" onClick={onAskAgain}>Ask again</button>
-            </div>
-          )}
-          {!seen && !flagged.length && !skipped.length && <div className="ra-note">Nothing was shown to the AI.</div>}
         </>
       )}
       {busy && <div className="ra-note" role="status">{busy}</div>}
