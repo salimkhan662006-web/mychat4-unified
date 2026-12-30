@@ -124,7 +124,7 @@ section.answer-check { border-top: 1px solid rgb(var(--accent-rgb) / 0.12); padd
 
 .check-mark.good { color: var(--good-ink); background: rgb(var(--good-rgb) / 0.12); border-color: rgb(var(--good-rgb) / 0.45); }
 .check-mark.care { color: var(--warn-ink); background: rgb(var(--warn-rgb) / 0.12); border-color: rgb(var(--warn-rgb) / 0.45); }
-.check-mark.bad { color: var(--accent-ink); background: rgb(var(--accent-rgb) / 0.2); border-color: rgb(var(--accent-rgb) / 0.75); }
+.check-mark.bad { color: var(--bad); background: rgb(var(--bad-rgb) / 0.16); border-color: rgb(var(--bad-rgb) / 0.7); }
 .check-mark.none { color: var(--text-soft); background: rgb(var(--tint-rgb) / 0.05); border-color: rgb(var(--tint-rgb) / 0.22); }
 .check-mark:hover, .check-mark[aria-expanded="true"] { filter: brightness(1.2); }
 
@@ -154,4 +154,26 @@ section.answer-check { border-top: 1px solid rgb(var(--accent-rgb) / 0.12); padd
 @media (max-width: 720px) {
   .check-btn, .check-mark, .check-link { min-height: 44px; }
   .check-btn { width: 100%; justify-content: center; }
+}
+
+/* Exodus step 4: the same check for a workforce answer (in the row of AnswerTrace.jsx), and the marks on a change */
+.trace-check { font-weight: 600; color: var(--accent-ink-strong); border-color: rgb(var(--accent-rgb) / 0.6); }
+.trace-check:disabled { cursor: default; opacity: 0.7; }
+.trace-check:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.answer-check.file-check { margin: 10px 0 6px; padding: 12px 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); }
+.file-check .check-panel { background: rgb(var(--tint-rgb) / 0.05); }
+.file-check .check-claim:last-child { border-bottom: 0; }
+.file-check .check-mark { text-align: start; max-width: 100%; overflow-wrap: anywhere; }
+.check-code { overflow-x: auto; border: 1px solid var(--edge); border-radius: var(--r-md); background: var(--ground); }
+.check-code > div { width: max-content; min-width: 100%; padding: 4px 0; font-family: var(--mono); font-size: 12px; line-height: 1.6; color: var(--text); }
+.check-code:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.check-code-line { display: flex; white-space: pre; padding: 0 12px; }
+.check-code-no { flex-shrink: 0; min-width: 32px; margin-right: 12px; text-align: right; color: var(--text-muted); user-select: none; }
+.rc-facts .check-mark { min-height: 0; padding: 2px 10px; cursor: default; filter: none; text-align: start; }
+.rc-facts .rc-said { flex-wrap: wrap; align-items: flex-start; }
+.rc-facts .rc-said dt { flex: 1 1 220px; min-width: 0; color: var(--text); overflow-wrap: anywhere; }
+.rc-facts .rc-hint { flex-basis: 100%; text-align: start; color: var(--text-muted); }
+@media (max-width: 720px) {
+  .rc-facts .rc-said dt { flex: none; }
+  .file-check .check-mark { min-height: 44px; }
 }

@@ -181,6 +181,12 @@ export default function AccountSection({ about }) {
                 marks, the parts of each sentence, the short quotes, which AI compared them and the time with that answer, never the whole page. They are deleted with the chat, by
                 Reset data and by Delete account. Nothing is checked unless you press the button. Incognito answers can&apos;t be checked.
               </div>
+              <div className="acc-transparency-desc">
+                Under an answer from a workforce, the same button compares its sentences with the workforce&apos;s files. The sentences and the
+                matching pieces of those files go to Qwen4 35B only, through hosts that promise to keep nothing. Files you left out, files waiting for your
+                approval, files the AI may not use and hidden lines are never sent. We save the marks and the quoted lines with that answer. When the AI
+                suggests a change to your repository, Qwen4 35B also compares its own description with the changed lines before you see it. That result is not saved.
+              </div>
             </div>
           </div>
           <div className="acc-transparency-row">

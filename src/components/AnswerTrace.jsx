@@ -2,11 +2,15 @@
 // Tap it for the list: which part of which file the AI was given, how it got in (matched your words,
 // you named the file, followed your line, ...) and whether the answer cited it. Tap a part to read it.
 // The list holds no file text; a part's text is loaded from the server only when you open it.
+// Exodus step 4: "Check this answer" is in the same row. It compares every sentence with the approved files.
 import { useState } from "react";
-import { ChevronDown, ChevronRight, FileText, Network } from "lucide-react";
+import { ChevronDown, ChevronRight, FileText, Network, ShieldCheck } from "lucide-react";
 import { readBoxPart } from "../api";
 import { howItGotIn, traceSummary } from "../answerTrace";
+import { usesFiles } from "../fileCheck";
+import { useAnswerCheck } from "../useAnswerCheck";
 import { useIsMobile } from "../useIsMobile";
+import FileCheck from "./FileCheck";
 import Icon from "./Icon";
 
 function PartRow({ boxId, p }) {
@@ -54,7 +58,10 @@ function PartRow({ boxId, p }) {
   );
 }
 
-export default function AnswerTrace({ trace, onShowInGraph }) {
+// savedIdOf: gives the answer's id in the database. Missing in an incognito chat, whose answers can't be checked.
+export default function AnswerTrace({ message, onShowInGraph, savedIdOf }) {
+  const trace = message.trace;
+  const { check, fresh, busy, error, run } = useAnswerCheck(message.check, () => savedIdOf(message));
   const [open, setOpen] = useState(false);
   const isMobile = useIsMobile();
   const parts = trace?.parts || [];
@@ -73,7 +80,16 @@ export default function AnswerTrace({ trace, onShowInGraph }) {
             <span>{isMobile ? "Show in map" : "Show in graph"}</span>
           </button>
         )}
+        {!check && savedIdOf && usesFiles(message) && (
+          <button type="button" className="trace-summary trace-check" onClick={run} disabled={busy}
+            title="Compares each sentence with the approved files of this workforce">
+            <Icon icon={ShieldCheck} size={13} />
+            <span>{busy ? "Checking…" : "Check this answer"}</span>
+          </button>
+        )}
       </div>
+      {busy && <div className="check-hint" role="status">Comparing each sentence with your approved files.</div>}
+      {error && <div className="check-error" role="alert">{error}</div>}
       {open && (
         <div className="trace-panel">
           {parts.length > 0 && (
@@ -96,6 +112,7 @@ export default function AnswerTrace({ trace, onShowInGraph }) {
           </div>
         </div>
       )}
+      {check && <FileCheck check={check} fresh={fresh} />}
     </div>
   );
 }

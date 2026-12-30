@@ -5,7 +5,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, ExternalLink, GitPullRequest } from "lucide-react";
 import Icon from "./Icon";
+import ChangeMarks from "./ChangeMarks";
 import { baseName } from "../repoPick";
+import { doubtful } from "../fileCheck";
 import { countFiles, sizeOf } from "../repoChange";
 import { checkRepo, copyRepoFiles, lookAtChange, sendChange } from "../api";
 
@@ -68,6 +70,7 @@ export default function RepoChange({ ask }) {
 
   const one = items.length === 1;
   const chosen = items.filter((i) => picked.has(i.path));
+  const look = chosen.filter(doubtful);
   const stopped = chosen.filter((i) => i.stops.length);
 
   async function run(words, work) {
@@ -114,7 +117,7 @@ export default function RepoChange({ ask }) {
     const got = await lookAtChange(boxId, { path: item.path, content });
     if (!aliveRef.current) return;
     if (got.sha !== item.sha) return setNewer([item.path]);
-    setItems((all) => all.map((i) => (i === item ? { ...got, note: i.note } : i)));
+    setItems((all) => all.map((i) => (i === item ? { ...got, note: i.note, ...(got.content === i.content ? { check: i.check, edited: i.edited } : { edited: true }) } : i)));
     setEditing(null);
     setOpen(item.path);
   });
@@ -152,7 +155,7 @@ export default function RepoChange({ ask }) {
   );
   const details = (item) => (editing === item.path
     ? <Editor key={item.path} item={item} busy={!!busy} onCancel={() => setEditing(null)} onDone={(text) => takeText(item, text)} />
-    : <><Places item={item} />{flags(item)}{item.note && !one && <div className="ra-note">{item.note}</div>}{!one && <div className="rc-more">{editButton(item, "bx-link")}</div>}</>);
+    : <><Places item={item} />{flags(item)}{!one && <dl className="rc-facts"><ChangeMarks item={item} /></dl>}{!one && <div className="rc-more">{editButton(item, "bx-link")}</div>}</>);
 
   let body;
   if (newer.length) {
@@ -213,7 +216,12 @@ export default function RepoChange({ ask }) {
         {!editing && (
           <>
             <dl className="rc-facts">
-              {one && item.note && <div><dt>What the AI says it does</dt><dd>{item.note}</dd></div>}
+              {one && <ChangeMarks item={item} />}
+              {!one && chosen.some((i) => i.check) && (
+                <div><dt>What the AI says, compared with the lines</dt>
+                  {look.length ? <dd><span className="check-mark care">look at {look.map((i) => baseName(i.path)).join(", ")}</span></dd> : <dd className="good">fits</dd>}
+                </div>
+              )}
               {!chosen.some((i) => i.stops.length || i.personal.length) && <div><dt>Keys and private lines</dt><dd className="good">nothing found</dd></div>}
               <div><dt>Goes to</dt><dd>a new branch, as a pull request</dd></div>
             </dl>

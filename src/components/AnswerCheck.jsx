@@ -1,11 +1,12 @@
 // "Check this answer" under a web-search answer: the server opens the cited pages and marks every sentence that names
 // a source. Tapping a mark shows what the page says. The result is saved with the answer, so it is there when the chat
-// is opened again. It is kept here and not in the chat's messages, because a change there scrolls the chat to its end.
+// is opened again. An answer from a workforce is compared with its files instead: FileCheck.jsx.
 import { useId, useState } from "react";
 import { CircleCheck, CircleDashed, CircleDot, CircleHelp, CircleX, ExternalLink, FileX, ShieldCheck } from "lucide-react";
 import Icon from "./Icon";
-import { checkAnswer } from "../api";
-import { checkedLine, checkFrom, comparedBy, markOf, namesASource, notCovered, partsOf, showsParts } from "../answerCheck";
+import CheckLeft from "./CheckLeft";
+import { useAnswerCheck } from "../useAnswerCheck";
+import { checkedLine, comparedBy, markOf, namesASource, notCovered, partsOf, showsParts } from "../answerCheck";
 
 const ICONS = { backed: CircleCheck, one: CircleDot, partly: CircleDashed, contradicted: CircleX, unopened: FileX };
 
@@ -64,27 +65,8 @@ function Claim({ claim, sources }) {
 
 export default function AnswerCheck({ message }) {
   const sources = message.sources || [];
-  const [fresh, setFresh] = useState(null); // what the server answered to this press
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const check = checkFrom(fresh?.check) || message.check;
-
-  async function run() {
-    setBusy(true);
-    setError("");
-    try {
-      // An answer that has just arrived is still being saved; message.saving gives its id, or null when that failed.
-      const id = message.savedId || (await message.saving);
-      if (!id) throw new Error("This answer couldn't be saved, so it can't be checked.");
-      const data = await checkAnswer(id);
-      if (!checkFrom(data.check)) throw new Error("The server didn't answer properly. Please try again in a moment.");
-      setFresh(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
+  // message.saving gives the id of an answer that has just arrived, or null when saving failed.
+  const { check, fresh, busy, error, run } = useAnswerCheck(message.check, async () => message.savedId || (await message.saving));
 
   if (check) {
     const rest = notCovered(check);
@@ -96,8 +78,7 @@ export default function AnswerCheck({ message }) {
         </ul>
         {rest && <div className="check-hint">{rest}</div>}
         <div className="check-hint">&ldquo;Backed&rdquo; means the pages say this. It does not prove that it is true. An AI{comparedBy(check)} does the comparing and can make mistakes.</div>
-        {fresh && !fresh.saved && <div className="check-hint">This result couldn&apos;t be saved, so it will be gone when you reopen the chat.</div>}
-        {fresh && <div className="check-hint">{Math.max(0, fresh.max - fresh.used)} of {fresh.max} checks left this month.</div>}
+        <CheckLeft fresh={fresh} />
       </section>
     );
   }
