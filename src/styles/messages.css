@@ -116,6 +116,12 @@
   overflow-wrap: anywhere;   /* long identifiers may break inside inline code only */
 }
 
+/* Formulas (KaTeX). A wide one scrolls sideways by itself, like a table. */
+.md-math.block { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.md-math .katex { font-size: 1.12em; }
+.md-math.block .katex-display { margin: 0.35em 0; }
+.md-math.raw { font-family: var(--mono, ui-monospace, monospace); font-size: 0.88em; overflow-wrap: anywhere; white-space: pre-wrap; }
+
 /* Code block: solid dark panel so the wall and smoke never show through code */
 .md-codeblock {
   background: var(--panel); border: 1px solid rgb(var(--tint-rgb) / 0.08);
