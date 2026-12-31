@@ -44,7 +44,7 @@ import { useAppearance } from "./AppearanceContext";
 import { useLook } from "./useLook";
 import { useNeoChats } from "./neoChats";
 import { RecordColumn } from "./recordContext";
-import { ReceiptLines } from "./receipts";
+import { joinReceipts, ReceiptLines, ShowShared } from "./receipts";
 import { NeoCommand, NeoHead, NeoNav, NeoTabs } from "./components/NeoFrame";
 import { AcentHead, AcentMap } from "./components/AcentFrame";
 import { useNeoKeys } from "./useNeoKeys";
@@ -54,6 +54,7 @@ import TopBar from "./components/TopBar";
 import MessageList from "./components/MessageList";
 import ChatInput from "./components/ChatInput";
 import PreviewModal from "./components/PreviewModal";
+import SharedInChat from "./components/SharedInChat";
 import EincmDialog from "./components/EincmDialog";
 import BoxPanel from "./components/BoxPanel";
 import { takeGithubReturn } from "./githubReturn";
@@ -173,6 +174,7 @@ export default function App() {
   // What the AI is doing right now, for the chat whose first message is `first`. See nextLive (thinking.js) and LiveReply.jsx.
   const [live, setLive] = useState(null);
   const [receiptLines, setReceiptLines] = useState(() => new Map());
+  const [sharedOpen, setSharedOpen] = useState(null); // the chat whose "Everything shared in this chat" is open
   useEffect(() => setThoughts((prev) => keepThoughts(prev, messages)), [messages]);
   // UP-2b pictures attached to the NEXT message: [{ key, id, url, width, height, bytes, name }]. `url` is a local
   // preview (blob:) that never leaves this browser; `id` is the server's 10-minute memory hold. Never in incognito.
@@ -517,8 +519,10 @@ export default function App() {
     const onScreen = () => canvasChatRef.current === chat;
     const tell = (words, extra) => id && setCanvasNote({ id, text: words, ...extra });
     let chat = canvasChat;
-    let started = false;
+    let started = false; // the server's first line came
+    let asked = false; // the request left this device, so the AI may have it before that line comes
     let sentId = null;
+    const receiptId = crypto.randomUUID(); // Exodus step 5
     try {
       setCanvasJob({ chat, id, since: Date.now(), again: false });
       const rev = id ? await panel().prepareForAi() : undefined;
@@ -530,8 +534,9 @@ export default function App() {
       }
       let begun;
       const first = new Promise((resolve) => { begun = resolve; });
+      asked = true;
       const asking = askCanvas(
-        { conversation_id: chat, request: text, ...(id ? { canvas_id: id, rev, propose: !appliesAtOnce() } : { lang }), ...(lines || {}), ...(error ? { error } : {}) },
+        { conversation_id: chat, request: text, receipt_id: receiptId, ...(id ? { canvas_id: id, rev, propose: !appliesAtOnce() } : { lang }), ...(lines || {}), ...(error ? { error } : {}) },
         controller.signal,
         (step) => {
           if (step.type === "start") {
@@ -548,13 +553,14 @@ export default function App() {
       await withWakeDetection(Promise.race([first, asking]));
       const done = await asking;
       if (Number.isInteger(done.used)) setCanvasUse({ used: done.used, max: done.max });
+      const [shown, saved] = receiptOf(done);
 
       if (done.proposed) {
         const wait = "This is only a suggestion. It is used when you press Apply in the canvas.";
         const words = [String(done.note || "").trim(), wait].filter(Boolean).join("\n\n");
         setSuggestions((prev) => ({ ...prev, [id]: { ...done.proposed, chat, places: done.places || 1, note: done.note || "", request: text, lines } }));
-        persistMessage(chat, "assistant", words, { type: "text", provider: "qwen4" });
-        if (onScreen()) streamIntoMessage(pushMessage({ role: "assistant", type: "text", content: words, provider: "qwen4", forCanvas: true }), words);
+        persistMessage(chat, "assistant", words, { type: "text", provider: "qwen4", ...saved });
+        if (onScreen()) streamIntoMessage(pushMessage({ role: "assistant", type: "text", content: words, provider: "qwen4", forCanvas: true, ...shown }), words);
         return true;
       }
 
@@ -566,7 +572,7 @@ export default function App() {
         places: done.places || 0,
         ...(done.kind === "new" ? { made: true } : {}),
       };
-      persistMessage(chat, "assistant", reply, { type: "text", provider: "qwen4", ...(card ? { canvas: card } : {}) });
+      persistMessage(chat, "assistant", reply, { type: "text", provider: "qwen4", ...saved, ...(card ? { canvas: card } : {}) });
       if (done.kind === "new") {
         setCanvasList((prev) => {
           const items = prev.chat === chat ? prev.items.filter((c) => c.id !== done.canvas.id) : [];
@@ -575,7 +581,7 @@ export default function App() {
       }
       if (done.kind === "change") await panel()?.reload().catch(() => {});
       if (onScreen()) {
-        const msgId = pushMessage({ role: "assistant", type: "text", content: reply, provider: "qwen4", forCanvas: true, ...(card ? { canvas: card } : {}) });
+        const msgId = pushMessage({ role: "assistant", type: "text", content: reply, provider: "qwen4", forCanvas: true, ...shown, ...(card ? { canvas: card } : {}) });
         streamIntoMessage(msgId, reply);
         if (done.kind === "new") showCanvas(chat, done.canvas.id);
       }
@@ -602,9 +608,10 @@ export default function App() {
       if (!started && sentId) setMessages((prev) => prev.filter((m) => m.id !== sentId));
       tell(words);
       if (stopped || finished) {
-        if (onScreen()) pushMessage(systemMessage(words, { isStatus: true }));
+        if (onScreen()) pushMessage(systemMessage(words, { isStatus: true, ...(asked ? { receipt: { id: receiptId } } : {}) }));
       } else {
         setErrorMsg(words);
+        if (onScreen()) noteWhoGotIt(err, asked ? { id: receiptId, chat } : null);
       }
       if (!id && !started) setInput((now) => now || text);
       return false;
@@ -994,7 +1001,7 @@ export default function App() {
       }
       setMessages(foldRows(msgs.map(messageFromRow)));
       // Exodus step 5: "Shared 2 files with 2 AIs" needs the numbers. Without them the button says "Receipt".
-      if (msgs.some((m) => m.meta?.receipt)) {
+      if (msgs.some((m) => m.meta?.receipt || m.meta?.check?.receipt)) {
         listReceipts(id)
           .then((d) => seq === loadSeqRef.current && setReceiptLines(new Map(d.receipts.map((r) => [r.id, r]))))
           .catch((err) => console.warn("Receipts could not be listed (non-fatal):", err.message));
@@ -1136,30 +1143,36 @@ export default function App() {
 
   // Exodus step 3: the AI wants to change files of the connected repository. It writes the change, the card shows every
   // line, and the person decides. Resolves to { content, sent }, or to null when they left the chat. Stop rejects it.
-  async function handleChange(change, text, boxId, chat, signal, onLate) {
+  // receipt = { id, chat }, the one of the question; `asked` = what is known of it so far. The change is one more round in it.
+  async function handleChange(change, text, boxId, chat, signal, onLate, receipt, asked) {
+    let whole = asked;
     for (;;) {
       let got;
       setChangeJob("Preparing the change…");
       try {
-        got = await suggestChange(boxId, { paths: change.paths, task: change.task, message: text }, signal, (step) => {
+        got = await suggestChange(boxId, { paths: change.paths, task: change.task, message: text, receipt_id: receipt.id, conversation_id: receipt.chat }, signal, (step) => {
           if (step.type === "file") setChangeJob(`Writing the change to ${baseName(step.path)}${step.total > 1 ? ` (${step.n} of ${step.total})` : ""}…`);
           if (step.type === "compare") setChangeJob("Comparing the description with the changed lines…");
         });
+      } catch (err) {
+        if (err.name !== "AbortError" && (err.status || err.receipt)) err.receipt = joinReceipts(whole, err.receipt);
+        throw err;
       } finally {
         setChangeJob(null);
       }
+      whole = joinReceipts(whole, got.receipt);
       if (hereRef.current.chat !== chat || hereRef.current.boxId !== boxId) return null;
-      if (!got.items.length && !got.changed.length) return { content: changeAnswer({ outcome: "failed", failed: got.failed }) };
+      if (!got.items.length && !got.changed.length) return { content: changeAnswer({ outcome: "failed", failed: got.failed }), receipt: whole };
       let choice;
       try {
         choice = await new Promise((resolve, reject) => {
-          const ask = { ...got, boxId, chat, full_name: change.full_name, title: change.title, byAi: true };
+          const ask = { ...got, receipt: whole, boxId, chat, full_name: change.full_name, title: change.title, byAi: true };
           const stop = () => { if (!ask.sending) reject(new DOMException("Stopped", "AbortError")); };
           if (signal.aborted) return stop();
           signal.addEventListener("abort", stop, { once: true });
           let left = false;
           ask.finish = (result) => {
-            if (left && result?.sent) onLate(result, got.failed); // sent while the person left the chat: the chat still says so
+            if (left && result?.sent) onLate(result, got.failed, whole); // sent while the person left the chat: the chat still says so
             left = result === null;
             resolve(result);
           };
@@ -1170,8 +1183,23 @@ export default function App() {
       }
       if (!choice) return null;
       if (choice.again) continue;
-      if (choice.denied) return { content: got.items.length ? changeAnswer({ outcome: "denied", items: got.items }) : "Nothing was changed, and nothing was sent to GitHub." };
-      return { content: changeAnswer({ outcome: "sent", items: choice.items, failed: got.failed, sent: choice.sent }), sent: choice.sent };
+      if (choice.denied) return { content: got.items.length ? changeAnswer({ outcome: "denied", items: got.items }) : "Nothing was changed, and nothing was sent to GitHub.", receipt: whole };
+      return { content: changeAnswer({ outcome: "sent", items: choice.items, failed: got.failed, sent: choice.sent }), sent: choice.sent, receipt: whole };
+    }
+  }
+
+  // Exodus step 5: the receipt of an answer, for the message on the screen (all of it) and for the saved one (only its id).
+  const receiptOf = ({ receipt }) => [receipt ? { receipt } : {}, receipt?.saved ? { receipt: receipt.id } : {}];
+
+  // No answer came, but the text may have left. The server's error says who got it. No status = the connection broke, so
+  // nobody knows: then the receipt `asked` ({ id, chat }) can be looked up, if the chat is saved.
+  function noteWhoGotIt(err, asked) {
+    const got = err?.receipt;
+    if (got?.rounds?.some((r) => r.to?.length)) {
+      const arrived = got.rounds.some((r) => r.to.some((t) => t.result !== "unreached"));
+      pushMessage(systemMessage(arrived ? "No answer came back, but your message was sent." : "No AI could be reached, so nothing was sent.", { isStatus: true, receipt: got }));
+    } else if (!err?.status && !err?.fromServer && asked?.chat) {
+      pushMessage(systemMessage("The connection was lost, so your message may have been sent.", { isStatus: true, receipt: { id: asked.id } }));
     }
   }
 
@@ -1280,12 +1308,13 @@ export default function App() {
       if (data.change) {
         stage = "changing";
         const provider = providerTag(data);
-        const done = await handleChange(data.change, text, boxId, convId, controller.signal, ({ sent, items }, failed) => {
-          persistMessage(convId, "assistant", changeAnswer({ outcome: "sent", items, failed, sent }), { type: "text", provider, sent });
-        });
+        const done = await handleChange(data.change, text, boxId, convId, controller.signal, ({ sent, items }, failed, whole) => {
+          persistMessage(convId, "assistant", changeAnswer({ outcome: "sent", items, failed, sent }), { type: "text", provider, sent, ...receiptOf({ receipt: whole })[1] });
+        }, receipt, data.receipt);
         if (!done) return;
         const card = done.sent ? { sent: done.sent } : {};
-        deliverAnswer(convId, { content: done.content, provider, ...card, ...extra }, { provider, ...card, ...(extra.regenerated ? { regenerated: true } : {}) }, swap);
+        const [shownReceipt, savedReceipt] = receiptOf(done);
+        deliverAnswer(convId, { content: done.content, provider, ...card, ...shownReceipt, ...extra }, { provider, ...card, ...savedReceipt, ...(extra.regenerated ? { regenerated: true } : {}) }, swap);
         return true;
       }
       if (change.agreed.length && /\?\s*$/.test(data.reply)) agreedRef.current = { key: `${convId}\n${boxId}`, paths: change.agreed };
@@ -1294,13 +1323,13 @@ export default function App() {
         provider: providerTag(data),
         structure: data.structure || null,
         ...(data.trace ? { trace: data.trace } : {}), // IM-5a: the answer trace
-        ...(data.receipt ? { receipt: data.receipt } : {}),
+        ...receiptOf(data)[0],
         ...extra,
       }, {
         provider: providerTag(data),
         ...(data.structure ? { structure: data.structure } : {}),
         ...(data.trace ? { trace: data.trace } : {}), // IM-5a: saved so a reopened chat shows it too
-        ...(data.receipt?.saved ? { receipt: data.receipt.id } : {}),
+        ...receiptOf(data)[1],
         ...(extra.regenerated ? { regenerated: true } : {}),
       }, swap, data.thoughts);
       // A plain note when the answer used a lower level than the one picked (a daily limit, or Max on a free model).
@@ -1311,7 +1340,7 @@ export default function App() {
     } catch (err) {
       if (err?.name === "AbortError" && stage !== "sent") {
         if (stage === "asking") stoppedAsking();
-        else if (stage === "changing") pushMessage(systemMessage("Stopped. Nothing was sent to GitHub. The AI had read your message, so it counts toward your daily limits.", { isStatus: true }));
+        else if (stage === "changing") pushMessage(systemMessage("Stopped. Nothing was sent to GitHub. The AI had read your message, so it counts toward your daily limits.", { isStatus: true, ...receiptNote }));
         else stoppedEarly();
         return;
       }
@@ -1328,14 +1357,7 @@ export default function App() {
         setSelectedModel("auto");
       }
       // Exodus step 5: no answer, but the text may have left. No status = the connection broke, so nobody knows.
-      if (stage === "sent" && hereRef.current.chat === convId) {
-        const got = err?.receipt;
-        if (got?.rounds.at(-1).to.length) {
-          pushMessage(systemMessage(got.ais ? "No answer came back, but your message was sent." : "No AI could be reached, so nothing was sent.", { isStatus: true, receipt: got }));
-        } else if (!err?.status && convId) {
-          pushMessage(systemMessage("The connection was lost, so your message may have been sent.", { isStatus: true, ...receiptNote }));
-        }
-      }
+      if ((stage === "sent" || stage === "changing") && hereRef.current.chat === convId) noteWhoGotIt(err, receipt);
       throw err;
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
@@ -1520,17 +1542,23 @@ export default function App() {
     setSearching(true);
     setErrorMsg("");
 
+    const receipt = { id: crypto.randomUUID(), chat: null }; // Exodus step 5
+    let asked = false;
     try {
       const convId = await ensureConversation(query);
       persistMessage(convId, "user", `🔍 ${query}`);
 
-      const data = await withWakeDetection(runWebSearch(query, convId, selectedModel, selectedThinking));
+      receipt.chat = convId;
+      asked = true;
+      const data = await withWakeDetection(runWebSearch(query, receipt, selectedModel, selectedThinking));
+      const [shownReceipt, savedReceipt] = receiptOf(data);
 
       const saving = persistMessage(convId, "assistant", data.answer, {
         type: "search-card",
         sources: data.sources,
         warning: data.warning,
         provider: providerTag(data),
+        ...savedReceipt,
       });
       pushMessage({
         role: "assistant",
@@ -1540,9 +1568,11 @@ export default function App() {
         warning: data.warning,
         provider: providerTag(data),
         saving, // Verify mode: "Check this answer" waits for the id
+        ...shownReceipt,
       });
       if (data.note) pushMessage(systemMessage(data.note, { isStatus: true }));
     } catch (err) {
+      if (asked) noteWhoGotIt(err, receipt);
       setErrorMsg(err.message);
     } finally {
       setSearching(false);
@@ -1612,10 +1642,15 @@ export default function App() {
   // The document assistant answers `task` about the attached document. `prior` = its last answer, so a follow-up
   // does not resend the whole document (the server asks for it again only when it needs it).
   async function answerFromDocument(convId, task, prior, extra = {}, swap = null) {
-    const data = await withWakeDetection(runAgentTask(activeDoc.text, task, prior));
+    const receipt = { id: crypto.randomUUID(), chat: convId }; // Exodus step 5
+    const data = await withWakeDetection(runAgentTask(activeDoc.text, task, prior, receipt)).catch((err) => {
+      noteWhoGotIt(err, receipt);
+      throw err;
+    });
+    const [shownReceipt, savedReceipt] = receiptOf(data);
     setLastDocAnswer(data.result);
     // fromDoc: this answer was written from the attached document (not saved)
-    deliverAnswer(convId, { content: data.result, provider: data.provider, fromDoc: true, ...extra }, { provider: data.provider, ...extra }, swap);
+    deliverAnswer(convId, { content: data.result, provider: data.provider, fromDoc: true, ...shownReceipt, ...extra }, { provider: data.provider, ...savedReceipt, ...extra }, swap);
   }
 
   // A chip on the document card (Summarise, Key points, ...) or, since UP-3, a question you typed.
@@ -1651,11 +1686,17 @@ export default function App() {
     setGenerating(true);
     setErrorMsg("");
 
+    const receipt = { id: crypto.randomUUID(), chat: null }; // Exodus step 5
+    let asked = false;
     try {
       const convId = await ensureConversation(requestText);
       persistMessage(convId, "user", `${label}: ${requestText}`);
 
-      const { plan, provider } = await withWakeDetection(planDocument(requestText, docType));
+      receipt.chat = convId;
+      asked = true;
+      const data = await withWakeDetection(planDocument(requestText, docType, receipt));
+      const { plan, provider } = data;
+      const [shownReceipt, savedReceipt] = receiptOf(data);
 
       pushMessage({
         role: "assistant",
@@ -1664,6 +1705,7 @@ export default function App() {
         docType,
         plan,
         provider,
+        ...shownReceipt,
       });
 
       persistMessage(convId, "assistant", plan.title || "Untitled", {
@@ -1671,8 +1713,10 @@ export default function App() {
         docType,
         plan,
         provider,
+        ...savedReceipt,
       });
     } catch (err) {
+      if (asked) noteWhoGotIt(err, receipt);
       setErrorMsg(err.message);
     } finally {
       setGenerating(false);
@@ -1888,6 +1932,8 @@ export default function App() {
     return <AuthScreen />;
   }
 
+  const showShared = isIncognito || !conversationId ? null : () => setSharedOpen(conversationId);
+
   // KashirAX shows one sheet at a time: the chat, My chats, the workforces or the settings.
   const ownPages = neo || acent; // Usage and Account are pages of their menu
   const page = settingsOpen
@@ -2060,6 +2106,7 @@ export default function App() {
           <CanvasStrip canvases={canvases} openId={canvasId} onOpen={(id) => showCanvas(canvasChat, id)} />
 
           <ReceiptLines.Provider value={receiptLines}>
+          <ShowShared.Provider value={showShared}>
           <RecordColumn.Provider value={recordColumn}>
           <OpenInCanvas.Provider value={isIncognito ? null : openCodeInCanvas}>
           <CanvasCards.Provider
@@ -2108,6 +2155,7 @@ export default function App() {
           </CanvasCards.Provider>
           </OpenInCanvas.Provider>
           </RecordColumn.Provider>
+          </ShowShared.Provider>
           </ReceiptLines.Provider>
 
           <ChatInput
@@ -2122,6 +2170,7 @@ export default function App() {
             onToggleImage={() => setImageOpen((o) => !o)}
             onImageStarted={handleImageStarted}
             imageBusy={!!imageBusyId}
+            imageChat={isIncognito ? null : conversationId}
             searchMode={searchMode}
             loading={loading}
             generating={generating}
@@ -2193,6 +2242,8 @@ export default function App() {
       {commandOpen && neo && <NeoCommand chats={neoChats.list} go={goCommand} onClose={() => setCommandOpen(false)} />}
 
       {isMobile && kashir && <KashirTabs {...kashirNav} />}
+
+      {sharedOpen && <SharedInChat chatId={sharedOpen} onClose={() => setSharedOpen(null)} />}
 
       {expandedPreview && (
         <PreviewModal

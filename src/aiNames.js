@@ -7,6 +7,9 @@ export const AI_NAMES = {
   "qwen-flash": "Qwen Flash",
   "groq-qwen": "Qwen at Groq",
   gemini: "Gemini",
+  "flux-klein": "FLUX.2 klein",
+  "flux-flex": "FLUX.2 flex",
+  tavily: "Tavily",
 };
 export const aiName = (id) => AI_NAMES[id] || id;
 export const requests = (n) => `${n.toLocaleString()} request${n === 1 ? "" : "s"}`;

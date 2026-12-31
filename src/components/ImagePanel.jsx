@@ -10,20 +10,23 @@ import { useState, useEffect } from "react";
 import { X, Lock } from "lucide-react";
 import { getImageStatus, buildImagePrompt, startImage } from "../api";
 import Icon from "./Icon";
+import { ReceiptRow } from "./Receipt";
 import { TIER_ORDER, RATIO_ORDER, MODEL_LABEL, usd } from "./imageKinds";
 
-export default function ImagePanel({ open, onClose, onStarted, busy }) {
+// chat: the id of the open chat, for the data receipt (Exodus step 5). null = the chat has no message yet.
+export default function ImagePanel({ open, onClose, onStarted, busy, chat = null }) {
   const [info, setInfo] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [tier, setTier] = useState("E");
   const [ratio, setRatio] = useState("1:1");
   const [positive, setPositive] = useState("");
   const [negative, setNegative] = useState("");
-  const [built, setBuilt] = useState(null); // { prompt, key, cost_usd, width, height }
+  const [built, setBuilt] = useState(null); // { prompt, key, cost_usd, width, height, receipt }
   const [promptDraft, setPromptDraft] = useState("");
   const [building, setBuilding] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
+  const [failed, setFailed] = useState(null); // the receipt of a prompt build that gave no prompt
 
   // Fresh numbers every time the panel opens.
   useEffect(() => {
@@ -97,13 +100,16 @@ export default function ImagePanel({ open, onClose, onStarted, busy }) {
   async function handleBuild() {
     if (!canBuild) return;
     setError("");
+    setFailed(null);
     setBuilding(true);
     try {
-      const r = await buildImagePrompt(pos, neg, ratio, tier);
-      setBuilt({ prompt: r.prompt, key, cost_usd: r.cost_usd, width: r.width, height: r.height });
+      const receipt = { id: crypto.randomUUID(), chat }; // the prompt and the picture share one receipt
+      const r = await buildImagePrompt(pos, neg, ratio, tier, receipt);
+      setBuilt({ prompt: r.prompt, key, cost_usd: r.cost_usd, width: r.width, height: r.height, asked: receipt, receipt: r.receipt });
       setPromptDraft(r.prompt);
     } catch (err) {
       setError(err.message);
+      setFailed(err.receipt || null);
     } finally {
       setBuilding(false);
     }
@@ -115,13 +121,13 @@ export default function ImagePanel({ open, onClose, onStarted, busy }) {
     setStarting(true);
     try {
       const prompt = promptDraft.trim();
-      const r = await startImage(pos, neg, prompt, ratio, tier);
+      const r = await startImage(pos, neg, prompt, ratio, tier, built.asked);
       setBuilt(null);
       setPromptDraft("");
       if (onStarted) {
         onStarted({
           jobId: r.job_id, tier: r.tier, ratio: r.ratio, model: r.model,
-          width: r.width, height: r.height, cost_usd: r.cost_usd, prompt,
+          width: r.width, height: r.height, cost_usd: r.cost_usd, prompt, receipt: built.receipt,
         });
       }
     } catch (err) {
@@ -239,6 +245,7 @@ export default function ImagePanel({ open, onClose, onStarted, busy }) {
       )}
 
       {error && <div className="img-error">{error}</div>}
+      <ReceiptRow receipt={failed || (built && !error ? built.receipt : null)} />
 
       <div className="img-actions">
         <button className="bx-btn ghost" disabled={!canBuild} onClick={handleBuild}>

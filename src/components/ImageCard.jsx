@@ -2,11 +2,13 @@
 // it asks the server how the job is going every few seconds, fetches the finished picture with your login,
 // and shows it from a blob in this browser's memory. Nothing is saved: leave the chat and it is gone,
 // so the card says to download what you want to keep.
-// message.job = { jobId, tier, ratio, model, width, height, cost_usd, prompt }
-import { useEffect, useRef, useState } from "react";
+// message.job = { jobId, tier, ratio, model, width, height, cost_usd, prompt, receipt } (receipt: of building the prompt)
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Image as ImageIcon, Download } from "lucide-react";
 import { getImageProgress, fetchImageBlob } from "../api";
 import Icon from "./Icon";
+import { joinReceipts } from "../receipts";
+import { ReceiptRow } from "./Receipt";
 import { usd } from "./imageKinds";
 
 const POLL_MS = 2500;
@@ -86,6 +88,7 @@ export default function ImageCard({ message, onSettled }) {
     };
   }, [job.jobId]);
 
+  const receipt = useMemo(() => joinReceipts(job.receipt, prog?.receipt), [job.receipt, prog?.receipt]);
   const elapsed = prog?.elapsed_seconds ?? 0;
   const ratioStyle = { aspectRatio: `${job.width} / ${job.height}` };
 
@@ -136,6 +139,7 @@ export default function ImageCard({ message, onSettled }) {
             <div>{job.prompt}</div>
           </details>
         )}
+        {state !== "working" && prog?.receipt && <ReceiptRow receipt={receipt} />}
       </div>
     </div>
   );

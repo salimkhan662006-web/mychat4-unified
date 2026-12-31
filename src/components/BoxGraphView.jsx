@@ -36,6 +36,7 @@ import {
   dismissUseProposal,
 } from "../api";
 import { press } from "../press";
+import { ReceiptRow } from "./Receipt";
 
 export default function BoxGraphView({ boxId, title, onBack, onError, spotlight = null, onClearSpotlight, onBackToAnswer, onAskMap }) {
   const look = useLook();
@@ -46,6 +47,7 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
   const [proposals, setProposals] = useState([]); // groups the AI proposed; nothing is real until approved
   const [groupLimits, setGroupLimits] = useState(null);
   const [suggesting, setSuggesting] = useState(false);
+  const [suggestReceipt, setSuggestReceipt] = useState(null); // Exodus step 5: of the last "Suggest groups", not saved
   const [busyProposalId, setBusyProposalId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState({ text: "", info: false });
@@ -176,8 +178,10 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
     if (suggesting) return;
     say("");
     setSuggesting(true);
+    setSuggestReceipt(null);
     try {
       const r = await suggestBoxGroups(boxId);
+      setSuggestReceipt(r.receipt || null);
       await reloadGroups();
       const n = (r.proposals || []).length;
       say(
@@ -188,6 +192,7 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
       );
     } catch (err) {
       say(err.message);
+      setSuggestReceipt(err.receipt || null);
     } finally {
       setSuggesting(false);
     }
@@ -414,6 +419,7 @@ export default function BoxGraphView({ boxId, title, onBack, onError, spotlight 
       {spotlight && !loading && (
         <AnswerSpotlight spotlight={spot} files={files} onClear={onClearSpotlight} onBackToAnswer={onBackToAnswer} />
       )}
+      <ReceiptRow receipt={suggestReceipt} />
       <div className={`wf-graph-stage ${isMobile ? "scroll" : ""}`}>
         {notice.text && (
           <div className={`bx-graph-notice ${notice.info ? "info" : ""}`} {...press(() => say(""))}>{notice.text}</div>

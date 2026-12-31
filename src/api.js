@@ -54,6 +54,10 @@ async function readErrorDetail(res) {
   return NO_PROPER_ANSWER;
 }
 
+// Exodus step 5: { id, chat } of a receipt, as every request that reaches an AI sends it. The id is made here, so the
+// receipt is found after Stop. Without a chat it is not saved.
+const receiptFields = ({ id, chat } = {}) => ({ ...(id ? { receipt_id: id } : {}), ...(chat ? { conversation_id: chat } : {}) });
+
 /** SEC-2: the error for a failed response: the server's own sentence, with the status in err.status, never in the text. */
 async function failed(res) {
   const receipt = await res.clone().json().then((d) => d?.receipt, () => null); // Exodus step 5: who got the text although no answer came
@@ -170,18 +174,18 @@ export async function uploadDocument(file) {
 /**
  * Runs a specific task against previously uploaded document text.
  */
-export async function runAgentTask(docText, task, priorContext = null) {
+export async function runAgentTask(docText, task, priorContext = null, receipt = {}) {
   const res = await send(`${BACKEND_URL}/agent`, {
     method: "POST",
     headers: await authHeaders({ "Content-Type": "application/json" }),
-    body: JSON.stringify({ doc_text: docText, task, prior_context: priorContext }),
+    body: JSON.stringify({ doc_text: docText, task, prior_context: priorContext, ...receiptFields(receipt) }),
   });
 
   if (!res.ok) {
     throw await failed(res);
   }
 
-  return res.json(); // { result, provider }
+  return res.json(); // { result, provider, receipt }
 }
 
 // ---------------------------------------------------------------
@@ -348,16 +352,16 @@ export async function confirmAccountDeletion(token) {
 // ---------------------------------------------------------------
 // Document generation — Excel & PowerPoint
 // ---------------------------------------------------------------
-export async function planDocument(request, docType) {
+export async function planDocument(request, docType, receipt = {}) {
   const res = await send(`${BACKEND_URL}/generate/plan`, {
     method: "POST",
     headers: await authHeaders({ "Content-Type": "application/json" }),
-    body: JSON.stringify({ request, doc_type: docType }),
+    body: JSON.stringify({ request, doc_type: docType, ...receiptFields(receipt) }),
   });
   if (!res.ok) {
     throw await failed(res);
   }
-  return res.json(); // { plan, provider }
+  return res.json(); // { plan, provider, receipt }
 }
 
 /**
@@ -391,16 +395,16 @@ export async function downloadGeneratedFile(plan, docType) {
 // ---------------------------------------------------------------
 // Web search / research
 // ---------------------------------------------------------------
-export async function runWebSearch(query, conversationId = null, model = null, thinking = null) {
+export async function runWebSearch(query, receipt = {}, model = null, thinking = null) {
   const res = await send(`${BACKEND_URL}/search`, {
     method: "POST",
     headers: await authHeaders({ "Content-Type": "application/json" }),
-    body: JSON.stringify({ query, conversation_id: conversationId, model, thinking }),
+    body: JSON.stringify({ query, model, thinking, ...receiptFields(receipt) }),
   });
   if (!res.ok) {
     throw await failed(res);
   }
-  return res.json(); // { answer, sources, provider, thinking, note, warning }
+  return res.json(); // { answer, sources, provider, thinking, note, warning, receipt }
 }
 
 /** Verify mode: opens the pages a saved web-search answer cites and marks its sentences. Can take over a minute. */
@@ -412,7 +416,7 @@ export async function checkAnswer(messageId) {
   if (!res.ok) {
     throw await failed(res);
   }
-  return res.json(); // { check, saved, used, max }
+  return res.json(); // { check, saved, used, max, receipt }
 }
 
 /** "Check links": our server opens the addresses and says which pages exist. Only the addresses are sent. */
@@ -441,9 +445,8 @@ async function boxRequest(method, path, body, errLabel, signal) {
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) {
-    const errText = await readErrorDetail(res);
-    const err = new Error(`${errLabel}: ${errText}`);
-    err.status = res.status; // Canvas C1: 409 = changed somewhere else
+    const err = await failed(res); // Canvas C1: status 409 = changed somewhere else
+    err.message = `${errLabel}: ${err.message}`;
     throw err;
   }
   return res.json();
@@ -480,6 +483,7 @@ export const readBoxPart = (boxId, fileId, part) =>
 export const listReceipts = (chatId) =>
   boxRequest("GET", `/conversations/${chatId}/receipts`, null, "Could not load the receipts");
 export const readReceipt = (id) => boxRequest("GET", `/receipts/${id}`, null, "Could not load this receipt");
+export const sharedInChat = (chatId) => boxRequest("GET", `/conversations/${chatId}/shared`, null, "Could not add this up");
 // SEC-2 part 4: "Never send to AI" on or off.
 export const setBoxFileAiOff = (boxId, fileId, off) =>
   boxRequest("PATCH", `/boxes/${boxId}/files/${fileId}`, { ai_off: off }, "Could not change this file");
@@ -646,7 +650,7 @@ async function askSteps(path, body, signal, onStep) {
   });
   if (!res.ok) throw told(await readErrorDetail(res), res.status);
   const end = await readSteps(res, onStep);
-  if (end.type === "error") throw Object.assign(told(end.message), { used: end.used });
+  if (end.type === "error") throw Object.assign(told(end.message), { used: end.used, ...(end.receipt ? { receipt: end.receipt } : {}) });
   return end;
 }
 
@@ -675,10 +679,10 @@ async function readSteps(res, onStep) {
 
 // SU-3: images. Tiers, prices, sizes and limits come from the server (imageStatus).
 export const getImageStatus = () => boxRequest("GET", "/images/status", null, "Could not load image settings");
-export const buildImagePrompt = (positive, negative, ratio, tier) =>
-  boxRequest("POST", "/images/prompt", { positive, negative, ratio, tier }, "Could not build the prompt");
-export const startImage = (positive, negative, prompt, ratio, tier) =>
-  boxRequest("POST", "/images", { positive, negative, prompt, ratio, tier }, "Could not start the image");
+export const buildImagePrompt = (positive, negative, ratio, tier, receipt) =>
+  boxRequest("POST", "/images/prompt", { positive, negative, ratio, tier, ...receiptFields(receipt) }, "Could not build the prompt");
+export const startImage = (positive, negative, prompt, ratio, tier, receipt) =>
+  boxRequest("POST", "/images", { positive, negative, prompt, ratio, tier, ...receiptFields(receipt) }, "Could not start the image");
 export const getImageProgress = (jobId) =>
   boxRequest("GET", `/images/${jobId}`, null, "Could not check the image");
 export async function fetchImageBlob(jobId) {

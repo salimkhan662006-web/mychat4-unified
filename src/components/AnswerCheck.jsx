@@ -5,7 +5,6 @@ import { useId, useState } from "react";
 import { CircleCheck, CircleDashed, CircleDot, CircleHelp, CircleX, ExternalLink, FileX, ShieldCheck } from "lucide-react";
 import Icon from "./Icon";
 import CheckLeft from "./CheckLeft";
-import { useAnswerCheck } from "../useAnswerCheck";
 import { checkedLine, comparedBy, markOf, namesASource, notCovered, partsOf, showsParts } from "../answerCheck";
 
 const ICONS = { backed: CircleCheck, one: CircleDot, partly: CircleDashed, contradicted: CircleX, unopened: FileX };
@@ -63,10 +62,10 @@ function Claim({ claim, sources }) {
   );
 }
 
-export default function AnswerCheck({ message }) {
+// `state` comes from useAnswerCheck (SearchCard.jsx).
+export default function AnswerCheck({ message, state }) {
   const sources = message.sources || [];
-  // message.saving gives the id of an answer that has just arrived, or null when saving failed.
-  const { check, fresh, busy, error, run } = useAnswerCheck(message.check, async () => message.savedId || (await message.saving));
+  const { check, fresh, busy, error, run } = state;
 
   if (check) {
     const rest = notCovered(check);

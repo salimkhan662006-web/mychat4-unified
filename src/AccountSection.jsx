@@ -178,14 +178,15 @@ export default function AccountSection({ about }) {
             <div>
               <div className="acc-transparency-label">Data receipts</div>
               <div className="acc-transparency-desc">
-                For every chat message that goes to an AI, our server writes a receipt before it is sent: the time, which AI got it, the company and,
+                For everything of yours that goes to an AI, our server writes a receipt before it is sent: the time, which AI got it, the company and,
                 if OpenRouter tells us, the host, and whether an answer came. It lists the names of the files whose text was sent, which parts, how
                 many characters, and a short fingerprint of each part, which shows later whether the file has changed. Everything else is only
                 counted: earlier messages, notes, hidden lines and the files that stayed here. A receipt never holds the text of a message, a
                 file or an answer, or the name of a file you left out. A file you leave out later stays in older receipts, because it was already
                 sent. Receipts are deleted with their chat, by Reset data and by Delete account. In an incognito chat the receipt is only in the
-                open tab. For now this covers chat answers, not yet document questions, web searches, created files, images, canvases, checks
-                and changes to a repository.
+                open tab. This covers chat answers, questions about a document, web searches (with Tavily, which is listed as a company, not as an
+                AI), created files, canvases, checked answers, changes to a repository and pictures (with Black Forest Labs). Receipts of suggested notes
+                and groups are only shown, not saved. &ldquo;Everything shared in this chat&rdquo;, at the end of a receipt, adds up all receipts of the chat.
               </div>
             </div>
           </div>
