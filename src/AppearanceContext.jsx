@@ -14,7 +14,8 @@ const DEFAULTS = {
   panelSolidity: 0.78,       // UP-1a: how solid the AI message panel is, 0.4 (see-through) to 1 (solid)
   scene: "season",           // KashirAX: "season" | "dal" | "pampore", see looks.js
   letterWidth: "narrow",     // KashirAX has its own reading width, so the valley beside the letter shows at first
-  answerRecord: "shown",     // NeoXA: the column beside the chat, "shown" | "hidden"
+  answerRecord: "shown",     // NeoXA: the column on the right (answer record, access record), "shown" | "hidden"
+  neoMenu: "wide",           // NeoXA: the menu on the left, "wide" | "icons"
   neoTone: "dark",           // NeoXA: "dark" | "light"
   readingWidth: "wide",      // UP-1a: "wide" (today) | "narrow" (a centred reading column on big screens)
 };

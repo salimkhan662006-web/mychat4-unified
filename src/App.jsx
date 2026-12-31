@@ -1925,8 +1925,10 @@ export default function App() {
     if (next) openTab(next.id);
     else startNewChat();
   }
-  const showSide = neo && wide && !canvasId && ["chat", "incognito", "workforces"].includes(page);
-  const showRecord = showSide && page !== "workforces" && appearance.answerRecord !== "hidden" && messages.some((m) => m.role === "user");
+  const canSide = neo && wide && !canvasId && (page === "workforces" || (["chat", "incognito"].includes(page) && messages.some((m) => m.role === "user")));
+  const showSide = canSide && appearance.answerRecord !== "hidden";
+  const showRecord = showSide && page !== "workforces";
+  const canMenu = wide && (!canvasId || boxPanelOpen); // narrower, or beside a canvas, the menu is always icons
   const answers = shown.filter((m) => m.role === "assistant" && !m.isGreeting && m.provider && (m.type === "text" || m.type === "search-card"));
   const lastAnswer = answers[answers.length - 1]?.id || null;
   const recordId = recordPick?.last === lastAnswer && answers.some((m) => m.id === recordPick.id) ? recordPick.id : lastAnswer;
@@ -1944,11 +1946,11 @@ export default function App() {
   };
 
   return (
-    <div className="app-root" data-page={page}>
+    <div className="app-root" data-page={page} data-menu={neo && !isMobile && (!canMenu || appearance.neoMenu === "icons") ? "icons" : undefined}>
       <Backdrop busy={loading || searching || generating} />
 
       <div className={`app-shell ${canvasId ? "cv-open" : ""}`}>
-        {!isMobile && neo && <NeoHead page={page} onSearch={() => setCommandOpen(true)} onLook={kashirNav.onLook} />}
+        {!isMobile && neo && <NeoHead page={page} canMenu={canMenu} canSide={canSide} onSearch={() => setCommandOpen(true)} onLook={kashirNav.onLook} />}
         {!isMobile && neo && (
           <NeoNav
             page={page}
