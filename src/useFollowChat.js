@@ -65,7 +65,7 @@ export function useFollowChat(ref, { messages, scrollKey, displayed, busy, strea
     const after = () => {
       if (follow !== null) following.current = follow;
       follow = null;
-      go("instant");
+      go(streamingMsgId ? "instant" : "smooth"); // smooth: an instant jump is undone by a smooth scroll still under way
     };
     document.addEventListener("formulas-drawing", before);
     document.addEventListener("formulas-drawn", after);
@@ -73,7 +73,7 @@ export function useFollowChat(ref, { messages, scrollKey, displayed, busy, strea
       document.removeEventListener("formulas-drawing", before);
       document.removeEventListener("formulas-drawn", after);
     };
-  }, [look, go]);
+  }, [look, go, streamingMsgId]);
 
   return look;
 }
