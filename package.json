@@ -23,6 +23,7 @@
     "@supabase/supabase-js": "^2.112.4",
     "codemirror": "6.0.2",
     "d3-force": "^3.0.0",
+    "katex": "0.19.1",
     "lucide-react": "^1.61.0",
     "pixi.js": "^8.22.0",
     "pyodide": "314.0.8",

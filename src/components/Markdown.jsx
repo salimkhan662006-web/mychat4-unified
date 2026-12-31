@@ -5,6 +5,7 @@
 // - and 1. lists (nested by indent), > quotes, --- rules, simple | tables |,
 // and ``` fenced code blocks with a language badge and a Copy button.
 // IM-5a: ⟦n⟧ citation markers from a workforce answer are drawn as small numbers (see answerTrace.js).
+// Formulas ($…$, $$…$$, \(…\), \[…\]) are drawn by Formula.jsx; mathText.js tells them from prices.
 // While the reply is still typing out (streaming), an unclosed ** or ` or ```
 // is treated as already closed, so the text does not jump when it closes.
 import { useMemo, useState, useRef, useEffect, createContext, useContext } from "react";
@@ -12,6 +13,8 @@ import { Copy, Check, SquareCode } from "lucide-react";
 import Icon from "./Icon";
 import { hidePartialMark } from "../answerTrace";
 import { inlineTokens } from "../inlineText";
+import { mathAt, mathBlock, joinMath, hidePartialMath } from "../mathText";
+import Formula from "./Formula";
 import { isDead } from "../linkMarks";
 import { OpenInCanvas } from "../canvasContext";
 
@@ -52,6 +55,7 @@ function renderInline(text, key = "i", inLink = false) {
     const inner = () => renderInline(t.text, k, inLink || t.type === "link");
     if (t.type === "text") out.push(t.text);
     else if (t.type === "code") out.push(<code key={k} className="md-code">{t.text}</code>);
+    else if (t.type === "math") out.push(<Formula key={k} tex={t.text} display={t.display} />);
     else if (t.type === "link" && t.href && !inLink) out.push(<Link key={k} href={t.href}>{inner()}</Link>);
     else if (t.type === "link") out.push(<span key={k}>{inner()}</span>);
     else if (t.type === "address") out.push(inLink ? t.text : <Link key={k} href={t.href} written>{t.text}</Link>);
@@ -80,7 +84,7 @@ function Cite({ n }) {
 
 // Text with single line breaks kept (the old bubble showed every "\n" as a break).
 function inlineWithBreaks(text, key) {
-  const lines = text.split("\n");
+  const lines = joinMath(text).split("\n");
   return lines.map((line, i) => (
     <span key={`${key}-l${i}`}>
       {renderInline(line, `${key}-l${i}`)}
@@ -185,7 +189,11 @@ function splitRow(line) {
   const cells = [];
   let cur = "";
   for (let i = 0; i < s.length; i++) {
-    if (s[i] === "\\" && s[i + 1] === "|") {
+    const math = mathAt(s, i); // $P(A|B)$ is one cell
+    if (math) {
+      cur += s.slice(i, math.end).replace(/\\\|/g, "|");
+      i = math.end - 1;
+    } else if (s[i] === "\\" && s[i + 1] === "|") {
       cur += "|";
       i++;
     } else if (s[i] === "|") {
@@ -199,8 +207,11 @@ function splitRow(line) {
   return cells;
 }
 
-function isBlockStart(line, next) {
+function isBlockStart(lines, i) {
+  const line = lines[i];
+  const next = lines[i + 1];
   return (
+    mathBlock(lines, i) !== null ||
     FENCE.test(line) ||
     HEADING.test(line) ||
     HR.test(line) ||
@@ -274,6 +285,13 @@ function parseBlocks(text) {
       continue;
     }
 
+    const math = mathBlock(lines, i);
+    if (math) {
+      blocks.push({ type: "math", tex: math.tex });
+      i = math.end;
+      continue;
+    }
+
     const h = HEADING.exec(line);
     if (h) {
       blocks.push({ type: "heading", level: h[1].length, text: h[2] });
@@ -301,6 +319,12 @@ function parseBlocks(text) {
       const items = [];
       while (i < lines.length) {
         const l = lines[i];
+        const math = items.length && /^\s{2,}/.test(l) ? mathBlock(lines, i) : null; // before "- 3" in it looks like a new item
+        if (math) {
+          items[items.length - 1].text += ` $$${math.tex.replace(/\n/g, " ")}$$`;
+          i = math.end;
+          continue;
+        }
         const u = UL.exec(l);
         const o = u ? null : OL.exec(l);
         if (u || o) {
@@ -338,7 +362,7 @@ function parseBlocks(text) {
 
     const para = [line];
     i++;
-    while (i < lines.length && lines[i].trim() && !isBlockStart(lines[i], lines[i + 1])) {
+    while (i < lines.length && lines[i].trim() && !isBlockStart(lines, i)) {
       para.push(lines[i]);
       i++;
     }
@@ -370,6 +394,8 @@ function Block({ b, k, streaming, last, tail }) {
         </div>
       );
     }
+    case "math":
+      return <Formula tex={b.tex} display />;
     case "hr":
       return <hr className="md-hr" />;
     case "quote":
@@ -414,7 +440,7 @@ function Block({ b, k, streaming, last, tail }) {
 // `tail` (the typing cursor) is drawn at the end of the last paragraph or heading,
 // or after the last block when that block is a list, table or code.
 export default function Markdown({ text, streaming = false, tail = null, cites = null, linkResults = null }) {
-  const shown = streaming ? hidePartialMark(text || "") : text || "";
+  const shown = streaming ? hidePartialMath(hidePartialMark(text || "")) : text || "";
   const blocks = useMemo(() => parseBlocks(shown), [shown]);
   const links = useMemo(() => ({ streaming, results: linkResults }), [streaming, linkResults]);
   const lastType = blocks.length ? blocks[blocks.length - 1].type : null;

@@ -1,6 +1,8 @@
 // Finds bold, code, links and so on inside one line of an AI reply. Markdown.jsx draws the result, and linksIn() lists
 // the links for the box under the answer, so the box and the text can never disagree about what a link is.
 
+import { mathAt } from "./mathText";
+
 // Endings of plain names such as python.org that become links. Kept short on purpose: main.py, README.md, Node.js or
 // System.Net are not websites. A name must be in small letters; a full https:// address always counts.
 const NAME = "(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+(?:com|org|net|in|edu|gov|io|dev|ai|co|info|uk|pk|eu)(?![\\w-]|\\.\\w)(?:/[^\\s<>\"|`\\u27e6]*)?";
@@ -12,12 +14,13 @@ const INLINE = new RegExp(
   [
     "(`+)([^`]|[^`][\\s\\S]*?[^`])\\1(?!`)", // 1,2 code
     "\\[([^\\]\\n]+)\\]\\(\\s*<?((?:[^()\\s<>]|\\([^()\\s<>]*\\))+)>?(?:\\s+(?:\"[^\"\\n]*\"|'[^'\\n]*'))?\\s*\\)", // 3,4 link; the address may hold (brackets)
+    "(?:\\$\\$?|\\\\[(\\[])", // where a formula may start; mathText.js decides
     "\\*\\*(?=\\S)([\\s\\S]*?\\S)\\*\\*", // 5 bold **
     "__(?=\\S)([\\s\\S]*?\\S)__(?!\\w)", // 6 bold __
     "~~(?=\\S)([\\s\\S]*?\\S)~~", // 7 strike
     "(^|[^\\w*])\\*(?=[^\\s*])([^*\\n]*?[^\\s*])\\*(?![\\w*])", // 8,9 italic *
     "(^|[^\\w])_(?=[^\\s_])([^_\\n]*?[^\\s_])_(?!\\w)", // 10,11 italic _
-    "\\\\([\\\\`*_{}\\[\\]()#+\\-.!~|>])", // 12 escaped character
+    "\\\\([\\\\`*_{}\\[\\]()#+\\-.!~|>$])", // 12 escaped character
     "\u27e6(\\d{1,3})\u27e7", // 13 IM-5a citation marker
     `(^|[^\\w@/.:=&?#%+-])((?:https?://|www\\.)[^\\s<>"|\`\\u27e6]+|${NAME})(?!@)`, // 14,15 a plain address
   ].join("|")
@@ -41,7 +44,7 @@ function trimAddress(address) {
   return address.slice(0, end);
 }
 
-/** The parts of one line, in order: { type, text } with type text, code, link, address, bold, strike, italic or cite. */
+/** The parts of one line, in order: { type, text } with type text, code, math, link, address, bold, strike, italic or cite. */
 export function inlineTokens(text) {
   const out = [];
   let rest = text;
@@ -57,6 +60,14 @@ export function inlineTokens(text) {
       break;
     }
     let end = m.index + m[0].length;
+    if (/^(?:\$\$?|\\[([])$/.test(m[0])) {
+      const start = text.length - rest.length + m.index;
+      const math = mathAt(text, start);
+      plain(rest.slice(0, m.index) + (math ? "" : m[0].replace("\\", "")));
+      if (math) out.push({ type: "math", text: math.tex, display: math.display });
+      rest = text.slice(math ? math.end : start + m[0].length);
+      continue;
+    }
     // <https://a.org> is Markdown for a plain address: the two signs around it are not shown.
     const wrapped = m[14] === "<" && rest[end] === ">" && /^https?:/.test(m[15]) && trimAddress(m[15]) === m[15];
     // Some patterns capture the character in front; it stays plain text.
