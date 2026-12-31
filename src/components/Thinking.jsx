@@ -1,18 +1,24 @@
 // What the model wrote before its answer: one closed line that opens to the text. Plain text on purpose, so a link or a
-// picture inside it stays dead. `thoughts` comes from the server: { text, cut } or { why: "maker" }.
+// picture inside it stays dead. `thoughts` comes from the server: { text, cut } or { why: "maker" },
+// both with `seconds` when the server measured them.
 import { useId, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import Icon from "./Icon";
+import { aiName } from "../aiNames";
+import { secondsText } from "../thinking";
 
 export default function Thinking({ thoughts, provider, models, tile = false }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   if (!thoughts) return null;
   const key = (provider || "").split(" · ")[0];
-  const name = (models || []).find((m) => m.id === key)?.label || key || "The AI";
+  const name = (models || []).find((m) => m.id === key)?.label || aiName(key) || "The AI";
+  const time = secondsText(thoughts.seconds);
+  const title = time ? `Thought for ${time}` : "How it thought";
   if (!thoughts.text) {
     if (thoughts.why !== "maker") return null;
-    const why = `${name} doesn't show its thinking, because its maker advises against it.`;
+    const why = time ? `${name} thought for ${time}. Its thinking stays hidden, because its maker advises against showing it.`
+      : `${name} doesn't show its thinking, because its maker advises against it.`;
     return tile
       ? <section className="ax-tile g th-tile"><div className="ax-head"><h3>How it thought</h3></div><p>{why}</p></section>
       : <p className="th-none">{why}</p>;
@@ -30,6 +36,7 @@ export default function Thinking({ thoughts, provider, models, tile = false }) {
           <h3>How it thought</h3>
           <button type="button" className="btn-bare ax-act" aria-expanded={open} aria-controls={open ? id : undefined} aria-label={open ? "Hide how it thought" : "Show how it thought"} onClick={() => setOpen(!open)}>{open ? "Hide" : "Show"}</button>
         </div>
+        {time && !open && <p>{title}.</p>}
         {body}
       </section>
     );
@@ -37,7 +44,7 @@ export default function Thinking({ thoughts, provider, models, tile = false }) {
   return (
     <div className="th">
       <button type="button" className="btn-bare th-head" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
-        <Icon icon={open ? ChevronDown : ChevronRight} size={15} />How it thought
+        <Icon icon={open ? ChevronDown : ChevronRight} size={15} />{title}
       </button>
       {body}
     </div>

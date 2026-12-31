@@ -106,7 +106,7 @@
 [data-look="neoxa"][data-reading="narrow"] .main:not(.wf-open) > * { width: 100%; max-width: 700px; margin-inline: auto; }
 [data-look="neoxa"][data-reading] .app-root .msg-row.ai .msg-bubble { max-width: 100%; }
 [data-look="neoxa"] .msg-avatar { display: none; }
-[data-look="neoxa"] .msg-row.ai > *:not(.typing-bubble) { flex: 1; max-width: 100%; min-width: 0; }
+[data-look="neoxa"] .msg-row.ai > * { flex: 1; max-width: 100%; min-width: 0; }
 [data-look="neoxa"] .msg-row.user .ai-response-stack { max-width: 82%; }
 [data-look="neoxa"] .app-root :is(.msg-row.ai .msg-bubble, .link-box, .search-card, .gen-card, .doc-inline-card, .img-card, .ra-card) { background: var(--glass); border: 1px solid var(--edge); border-radius: 18px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 [data-look="neoxa"] .app-root :is(.msg-row.ai .msg-bubble, .link-box, .search-card, .gen-card, .doc-inline-card, .img-card) { padding: 16px 20px; }
@@ -421,7 +421,7 @@
 [data-look="neoxa"] .app-root .messages:not(:has(> .hero)) > :last-child { height: 14px; padding: 0; border: 0; background: none; }
 [data-look="neoxa"] .messages > .msg-row::before { content: counter(turn, decimal-leading-zero) "  IsahiriAI"; display: block; white-space: pre; font-family: var(--mono); font-size: 12px; color: var(--text-muted); }
 [data-look="neoxa"] .messages > .msg-row.user::before { content: counter(turn, decimal-leading-zero) "  You"; color: var(--gold); }
-[data-look="neoxa"] .app-root .messages > .msg-row :is(.msg-bubble, .typing-bubble) { max-width: 100%; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text); }
+[data-look="neoxa"] .app-root .messages > .msg-row .msg-bubble { max-width: 100%; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text); }
 [data-look="neoxa"] .app-root .messages > .msg-row.user .msg-bubble { font-size: calc(var(--chat-font-size, 15px) + 1.5px); font-weight: 500; color: var(--text-strong); }
 [data-look="neoxa"] .app-root .messages > .msg-row > *, [data-look="neoxa"] .app-root .messages > .msg-row .ai-response-stack { width: 100%; max-width: 100%; }
 [data-look="neoxa"] .app-root .messages > .msg-row.user .msg-tools { position: static; justify-content: flex-start; }
