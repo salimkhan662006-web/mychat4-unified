@@ -24,9 +24,11 @@ import Thinking from "./Thinking";
 import WroteIt from "./WroteIt";
 import MessageTools from "./MessageTools";
 import AnswerRecord from "./AnswerRecord";
+import { ReceiptPanel, ReceiptPill } from "./Receipt";
 import { AcentFacts } from "./AcentParts";
 import { useLook } from "../useLook";
 import { useRecord } from "../recordContext";
+import { useReceipt } from "../useReceipt";
 import { citeMap } from "../answerTrace";
 import { linksIn } from "../inlineText";
 
@@ -110,6 +112,11 @@ export default function MessageBubble({ message, thoughts, isStreaming, displaye
   // Above the answer; NeoXA has it in the column beside the chat, AcentXE as a tile.
   const thinking = thoughts && <Thinking thoughts={thoughts} provider={m.provider} models={models} tile={acent} />;
 
+  // Exodus step 5: which AI got what. A workforce answer has it in its own row (AnswerTrace), a note of the app under it.
+  const receipt = useReceipt(m.receipt);
+  const plain = receipt && !m.trace && !m.isGreeting;
+  const receiptRow = receipt && <div className="answer-trace"><div className="trace-row"><ReceiptPill r={receipt} /></div><ReceiptPanel r={receipt} /></div>;
+
   const linkBox = <LinkBox links={links} given={givenLinks} hasFiles={hasFiles || Boolean(m.trace)} results={linkResults} onResults={setLinkResults} />;
 
   // The A / B choice and the drawing. AcentXE shows them right under the answer, before its tiles.
@@ -150,14 +157,18 @@ export default function MessageBubble({ message, thoughts, isStreaming, displaye
               models={models}
               did={m.canvas ? "worked on this canvas." : `answered${m.trace ? " with parts of your workforce" : ""}. The web was not searched.`}
               regenerated={m.regenerated && !m.versions}
-            />
+            >
+              {plain && <> <button type="button" className="btn-bare rcp-word" title="Which AI got what" {...receipt.press}>Receipt</button></>}
+            </WroteIt>
           )}
+          {!isStreaming && plain && !record.inColumn && !acent && <ReceiptPanel r={receipt} />}
         </div>
         {!isStreaming && <MessageTools message={m} quiet={quietEdit} onEdit={onEdit} onVersion={onVersion} />}
         {/* UP-1b: when the AI attached a visual, you choose: A (the answer) or B (the answer plus the visual).
             Line, pie, table and flow are app-drawn cards; the old tree and bar chart are unchanged.
             The pills only appear after the typing ends, and the JSON never reaches the screen (the server cuts it off). */}
         {!isStreaming && m.role === "assistant" && m.trace && <AnswerTrace message={m} onShowInGraph={onShowInGraph} savedIdOf={savedIdOf} />}
+        {m.isGreeting && receiptRow}
         {links.length > 0 && !record.inColumn && !acent && linkBox}
         {acent && visual}
         {acent && !isStreaming && m.role === "assistant" && (
@@ -170,6 +181,15 @@ export default function MessageBubble({ message, thoughts, isStreaming, displaye
             regenerated={m.regenerated}
           >
             {thinking}
+            {plain && (
+              <section className="ax-tile th-tile">
+                <div className="ax-head">
+                  <h3>Data receipt</h3>
+                  <button type="button" className="btn-bare ax-act" aria-label={receipt.open ? "Hide the data receipt" : "Show the data receipt"} {...receipt.press}>{receipt.open ? "Hide" : "Show"}</button>
+                </div>
+                {receipt.open ? <ReceiptPanel r={receipt} /> : <p>{receipt.summary === "Receipt" ? "Which AI got what." : `${receipt.summary}.`}</p>}
+              </section>
+            )}
             {links.length > 0 && linkBox}
           </AcentFacts>
         )}
@@ -185,6 +205,7 @@ export default function MessageBubble({ message, thoughts, isStreaming, displaye
             ] : []}
           >
             {thinking}
+            {plain && receiptRow}
             {links.length > 0 && linkBox}
           </AnswerRecord>
         )}

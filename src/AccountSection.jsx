@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { MessageSquare, Bot, Activity, Archive, Server, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon, ImagePlus, Palette, FileText, Film, SquareCode, ShieldCheck, Link2 } from "lucide-react";
+import { MessageSquare, Bot, Activity, Archive, Server, Hash, KeyRound, Package, VenetianMask, Image as ImageIcon, ImagePlus, Palette, FileText, Film, SquareCode, ShieldCheck, Link2, Receipt } from "lucide-react";
 import { useAuth } from "./AuthContext";
 import { getAccountSummary, resetAccountData, requestAccountDeletion } from "./api";
 import Icon from "./components/Icon";
@@ -164,8 +164,28 @@ export default function AccountSection({ about }) {
                 only to Qwen4 35B or Kimi K3.1 Pro through OpenRouter, under the same rule, never to Groq (see
                 "Pictures you attach" below), and so do the stills of a video (see "Videos you attach"). The text
                 of a document you upload goes to the same providers as chat when you ask about it. Each has its own privacy terms. Google
-                Gemini is not used. Don't share anything you wouldn't want a third-party AI service to
+                Gemini is not used. Llama 3.1 8B is the last backup: it answers only when the other AIs can&apos;t, for example because
+                they are too busy, and it is simpler than they are. It runs through OpenRouter under the same rule; when no host there
+                promises to keep nothing, it isn&apos;t used. OpenRouter itself says it doesn&apos;t store prompts, with two exceptions: it sorts a
+                small sample of requests into categories without linking them to an account, and it scans all requests for images of child
+                abuse and may keep what it finds. Don't share anything you wouldn't want a third-party AI service to
                 process.
+              </div>
+            </div>
+          </div>
+          <div className="acc-transparency-row">
+            <span className="acc-transparency-icon"><Icon icon={Receipt} size={18} /></span>
+            <div>
+              <div className="acc-transparency-label">Data receipts</div>
+              <div className="acc-transparency-desc">
+                For every chat message that goes to an AI, our server writes a receipt before it is sent: the time, which AI got it, the company and,
+                if OpenRouter tells us, the host, and whether an answer came. It lists the names of the files whose text was sent, which parts, how
+                many characters, and a short fingerprint of each part, which shows later whether the file has changed. Everything else is only
+                counted: earlier messages, notes, hidden lines and the files that stayed here. A receipt never holds the text of a message, a
+                file or an answer, or the name of a file you left out. A file you leave out later stays in older receipts, because it was already
+                sent. Receipts are deleted with their chat, by Reset data and by Delete account. In an incognito chat the receipt is only in the
+                open tab. For now this covers chat answers, not yet document questions, web searches, created files, images, canvases, checks
+                and changes to a repository.
               </div>
             </div>
           </div>

@@ -307,3 +307,37 @@
 .th-foot { margin: 10px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--text-muted); }
 .th-none { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
 @media (max-width: 720px) { .th-head { min-height: 44px; } }
+
+/* ---------- Exodus step 5: the data receipt (Receipt.jsx) ---------- */
+.rcp { font-size: 13px; line-height: 1.5; text-align: left; color: var(--text); font-family: inherit; }
+.rcp h4 { margin: 14px 0 2px; font-size: 13px; font-weight: 600; color: var(--text); }
+.rcp h4:first-child { margin-top: 0; }
+.rcp p { margin: 8px 0; }
+.rcp ul { list-style: none; margin: 0; padding: 0; }
+.rcp :is(.rcp-who, .rcp-list) > li { border-bottom: 1px solid var(--line); }
+.rcp :is(.rcp-who, .rcp-list) > li:last-child { border-bottom: 0; }
+.rcp-who > li, .rcp-fact { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 7px 0; }
+.rcp-who .rcp-soft { flex-basis: 100%; }
+.rcp-fact > span:first-child { flex: 1 1 0; min-width: 0; }
+.rcp-fact .rcp-soft { display: block; }
+.rcp-soft { font-size: 12.5px; color: var(--text-muted); }
+.rcp-value { text-align: right; font-variant-numeric: tabular-nums; }
+.rcp-mark { font-weight: 500; }
+.rcp-mark.good { color: var(--good); }
+.rcp-mark.warn { color: var(--warn); }
+.rcp-mark.off { color: var(--text-muted); }
+.rcp .rcp-file { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 8px; align-items: center; width: 100%; padding: 7px 0; text-align: left; }
+.rcp-file .rcp-name { overflow-wrap: anywhere; font-weight: 600; }
+.rcp-file > .rcp-soft { grid-column: 2 / -1; }
+.rcp .rcp-part { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; width: 100%; min-height: 32px; padding: 4px 0 4px 20px; text-align: left; }
+.rcp .trace-part-body { padding-left: 20px; }
+.rcp-changed { padding: 4px 0; color: var(--warn); }
+.rcp .rcp-foot { margin: 10px 0 0; font-size: 12.5px; color: var(--text-muted); }
+.rcp-again, .rcp-word { color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.rcp-word { padding: 4px 2px; }
+.msg-bubble > .rcp { margin-top: 10px; }
+.ax-tile > .rcp { margin-top: 10px; border: 0; padding: 0; }
+@media (max-width: 720px) {
+  .rcp .rcp-file, .rcp .rcp-part, .rcp-again { min-height: 44px; }
+  .rcp-word { display: inline-flex; align-items: center; min-height: 44px; }
+}

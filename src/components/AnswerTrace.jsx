@@ -2,37 +2,28 @@
 // Tap it for the list: which part of which file the AI was given, how it got in (matched your words,
 // you named the file, followed your line, ...) and whether the answer cited it. Tap a part to read it.
 // The list holds no file text; a part's text is loaded from the server only when you open it.
+// Exodus step 5: an answer with a receipt has "Shared 2 files with 2 AIs" in its place (Receipt.jsx). This list stays for
+// answers from before.
 // Exodus step 4: "Check this answer" is in the same row. It compares every sentence with the approved files.
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, FileText, Network, ShieldCheck } from "lucide-react";
-import { readBoxPart } from "../api";
 import { howItGotIn, traceSummary } from "../answerTrace";
 import { usesFiles } from "../fileCheck";
 import { useAnswerCheck } from "../useAnswerCheck";
 import { useIsMobile } from "../useIsMobile";
+import { useReceipt } from "../useReceipt";
 import FileCheck from "./FileCheck";
 import Icon from "./Icon";
+import PartText from "./PartText";
+import { ReceiptPanel, ReceiptPill } from "./Receipt";
 
 function PartRow({ boxId, p }) {
   const [open, setOpen] = useState(false);
-  const [state, setState] = useState({ loading: false, text: null, note: "" });
-
-  async function toggle() {
-    const next = !open;
-    setOpen(next);
-    if (!next || state.text !== null || state.loading || !p.file_id) return;
-    setState({ loading: true, text: null, note: "" });
-    try {
-      const r = await readBoxPart(boxId, p.file_id, p.part);
-      setState({ loading: false, text: r.content, note: r.hidden || "" });
-    } catch (e) {
-      setState({ loading: false, text: null, note: String(e.message || e).replace(/^Could not load this part: /, "") });
-    }
-  }
+  const part = useMemo(() => ({ n: p.part, chars: p.chars }), [p.part, p.chars]);
 
   return (
     <li className={`trace-part ${p.cited ? "cited" : ""}`}>
-      <button type="button" className="trace-part-head" onClick={toggle} disabled={!p.file_id}
+      <button type="button" className="trace-part-head" onClick={() => setOpen(!open)} disabled={!p.file_id}
         title={p.file_id ? "Show what the AI was given" : "This part can't be opened"}>
         <span className="trace-num">{p.n}</span>
         <span className="trace-file">
@@ -42,18 +33,7 @@ function PartRow({ boxId, p }) {
         <span className="trace-how">{howItGotIn(p)}</span>
         {p.cited && <span className="trace-cited">cited</span>}
       </button>
-      {open && (
-        <div className="trace-part-body">
-          {state.loading && <div className="trace-muted">Loading…</div>}
-          {!state.loading && state.text !== null && <pre className="trace-pre">{state.text}</pre>}
-          {!state.loading && state.text !== null && p.chars > 0 && p.chars < state.text.length && (
-            <div className="trace-muted">
-              The AI was given the first {p.chars.toLocaleString()} characters of this part, because your question named many files.
-            </div>
-          )}
-          {!state.loading && state.note && <div className="trace-muted">{state.note}</div>}
-        </div>
-      )}
+      {open && <PartText boxId={boxId} fileId={p.file_id} part={part} />}
     </li>
   );
 }
@@ -64,15 +44,18 @@ export default function AnswerTrace({ message, onShowInGraph, savedIdOf }) {
   const { check, fresh, busy, error, run } = useAnswerCheck(message.check, () => savedIdOf(message));
   const [open, setOpen] = useState(false);
   const isMobile = useIsMobile();
+  const receipt = useReceipt(message.receipt);
   const parts = trace?.parts || [];
   if (!parts.length && !trace?.map) return null;
   return (
     <div className="answer-trace">
       <div className="trace-row">
-        <button type="button" className="trace-summary" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-          <Icon icon={open ? ChevronDown : ChevronRight} size={13} />
-          <span>{traceSummary(trace)}</span>
-        </button>
+        {receipt ? <ReceiptPill r={receipt} /> : (
+          <button type="button" className="trace-summary" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+            <Icon icon={open ? ChevronDown : ChevronRight} size={13} />
+            <span>{traceSummary(trace)}</span>
+          </button>
+        )}
         {onShowInGraph && trace.box_id && parts.some((p) => p.file_id) && (
           <button type="button" className="trace-summary trace-graph-btn" onClick={() => onShowInGraph(trace)}
             title="Open the workforce graph with the files and lines this answer used lit up">
@@ -90,7 +73,8 @@ export default function AnswerTrace({ message, onShowInGraph, savedIdOf }) {
       </div>
       {busy && <div className="check-hint" role="status">Comparing each sentence with your approved files.</div>}
       {error && <div className="check-error" role="alert">{error}</div>}
-      {open && (
+      {receipt && <ReceiptPanel r={receipt} trace={trace} />}
+      {!receipt && open && (
         <div className="trace-panel">
           {parts.length > 0 && (
             <ul className="trace-list">
