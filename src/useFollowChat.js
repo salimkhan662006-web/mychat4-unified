@@ -11,18 +11,20 @@ const isOwn = (m) => m?.role === "user" || OWN.has(m?.type);
 export function useFollowChat(ref, { messages, scrollKey, displayed, busy, streamingMsgId, toQuestion }) {
   const following = useRef(true);
   const lastTop = useRef(0);
+  const lastHeight = useRef(0);
   const before = useRef(null);
 
   // Only the reader ever moves the page up, so a smaller scrollTop means "stay here". When the text got
-  // shorter the browser moves the page up too, but then it stands at the end.
+  // shorter the browser moves the page up too, so then nothing is decided.
   const look = useCallback(() => {
     const el = ref.current;
     if (!el) return;
     const top = el.scrollTop;
     const left = el.scrollHeight - el.clientHeight - top;
-    if (top < lastTop.current) following.current = left < 2;
+    if (top < lastTop.current) following.current = left < 2 || (following.current && el.scrollHeight < lastHeight.current);
     else if (top > lastTop.current && left < 24) following.current = true;
     lastTop.current = top;
+    lastHeight.current = el.scrollHeight;
   }, [ref]);
 
   const first = messages[0]?.id;
@@ -30,6 +32,15 @@ export function useFollowChat(ref, { messages, scrollKey, displayed, busy, strea
   const lastId = last?.id;
   const lastIsOwn = isOwn(last);
   const newest = messages.findLast((m) => m.role === "user")?.id;
+
+  const go = useCallback((behavior) => {
+    const el = ref.current;
+    if (!el || !following.current) return;
+    const question = toQuestion && newest && document.getElementById(`msg-${newest}`);
+    if (!question) el.scrollTo({ top: el.scrollHeight, behavior });
+    else if (question.getBoundingClientRect().top > el.getBoundingClientRect().top + 4) question.scrollIntoView({ behavior, block: "start" });
+    look();
+  }, [ref, look, toQuestion, newest]);
 
   useEffect(() => {
     const was = before.current;
@@ -42,15 +53,27 @@ export function useFollowChat(ref, { messages, scrollKey, displayed, busy, strea
       if (was.first !== first || (was.lastId !== lastId && lastIsOwn) || (busy && !was.busy)) following.current = true;
     }
 
-    const el = ref.current;
-    if (!el || !following.current) return;
     // While the answer types out this runs many times a second; a smooth scroll each time would fight the reader.
-    const behavior = streamingMsgId ? "instant" : "smooth";
-    const question = toQuestion && newest && document.getElementById(`msg-${newest}`);
-    if (!question) el.scrollTo({ top: el.scrollHeight, behavior });
-    else if (question.getBoundingClientRect().top > el.getBoundingClientRect().top + 4) question.scrollIntoView({ behavior, block: "start" });
-    look();
-  }, [ref, look, scrollKey, displayed, busy, streamingMsgId, toQuestion, newest, first, lastId, lastIsOwn]); // when an answer is complete its card appears under it
+    go(streamingMsgId ? "instant" : "smooth");
+  }, [ref, look, go, scrollKey, displayed, busy, streamingMsgId, toQuestion, newest, first, lastId, lastIsOwn]); // when an answer is complete its card appears under it
+
+  // The first formula of a visit is drawn a moment after its text and is taller than it. While a chat opens, that
+  // can look like the reader scrolling up, so whether to follow is decided just before.
+  useEffect(() => {
+    let follow = null;
+    const before = () => { look(); follow = following.current; };
+    const after = () => {
+      if (follow !== null) following.current = follow;
+      follow = null;
+      go("instant");
+    };
+    document.addEventListener("formulas-drawing", before);
+    document.addEventListener("formulas-drawn", after);
+    return () => {
+      document.removeEventListener("formulas-drawing", before);
+      document.removeEventListener("formulas-drawn", after);
+    };
+  }, [look, go]);
 
   return look;
 }
