@@ -39,7 +39,6 @@
 }
 [data-look="redrosex"] .msg-row.user .msg-bubble { background: var(--selected); border-color: #6d1c23; border-radius: 14px 14px 4px 14px; color: var(--text); }
 [data-look="redrosex"] .link-box { padding: 14px 18px; }
-[data-look="redrosex"] .typing-bubble { flex: none; }
 [data-look="redrosex"] .msg-actions, [data-look="redrosex"] .starter-wrap, [data-look="redrosex"] .sg-wrap { margin-left: 0; }
 
 /* which model wrote it: a sentence, not a code */

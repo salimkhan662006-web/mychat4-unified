@@ -48,7 +48,7 @@
 
 /* ---------- Everything that carries text over the wall sits on a solid card ---------- */
 .app-root .link-box, .app-root .input-shell, .app-root .starter-pill, .app-root .vz-pill,
-.app-root .msg-action-btn, .app-root .typing-bubble, .app-root .md-think-btn {
+.app-root .msg-action-btn, .app-root .md-think-btn {
   background: var(--glass-ai);
 }
 .app-root .search-card, .app-root .gen-card, .app-root .doc-inline-card, .app-root .sg-card,
@@ -78,7 +78,6 @@
   border-radius: var(--r-lg) var(--r-lg) 3px var(--r-lg);
   color: var(--text-strong);
 }
-.app-root .typing-bubble { border-radius: 3px var(--r-lg) var(--r-lg) var(--r-lg); }
 
 /* ---------- Cards, rows, buttons: tighter radii, fainter edges ---------- */
 .app-root .search-card, .app-root .gen-card, .app-root .doc-inline-card,

@@ -15,6 +15,7 @@ import MessageActions from "./MessageActions";
 import MessageEditor from "./MessageEditor";
 import StarterPills from "./StarterPills";
 import CanvasProgress from "./CanvasProgress";
+import LiveReply, { Dots } from "./LiveReply";
 import { useFollowChat } from "../useFollowChat";
 import { useLook } from "../useLook";
 import { stripMarks } from "../answerTrace";
@@ -84,6 +85,7 @@ export default function MessageList({
   changeOk = null,
   changeAsk = null,
   changeJob = null,
+  live = null,
   wakingBackend,
   errorMsg,
   importError,
@@ -109,7 +111,7 @@ export default function MessageList({
   canvasJobHere = true,
 }) {
   const listRef = useRef(null);
-  const onScroll = useFollowChat(listRef, { messages, scrollKey, displayed, busy, streamingMsgId, toQuestion: useLook() === "acentxe" });
+  const onScroll = useFollowChat(listRef, { messages, scrollKey, displayed: live ? `${live.phase} ${live.text}` : displayed, busy, streamingMsgId: live ? "live" : streamingMsgId, toQuestion: useLook() === "acentxe" });
 
   // For the links box: the links the person typed, and whether an answer may quote a file.
   const givenLinks = useMemo(() => new Set(messages.filter((m) => m.role === "user").flatMap((m) => linksIn(m.content)).map(linkKey)), [messages]);
@@ -223,22 +225,16 @@ export default function MessageList({
 
       {busy && !fileAsk && !changeOk && !changeAsk && (
         <div className="msg-row ai">
-          <div className="msg-avatar"></div>
-          <div className="msg-bubble typing-bubble">
-            {wakingBackend ? (
-              <span className="waking-text">Waking up the AI backend, this can take up to a minute on first use…</span>
-            ) : changeJob ? (
-              <span role="status">{changeJob}</span>
-            ) : canvasJob ? (
-              <CanvasProgress job={canvasJob} elsewhere={!canvasJobHere} />
-            ) : (
-              <>
-                <span className="type-dot"></span>
-                <span className="type-dot" style={{ animationDelay: "0.2s" }}></span>
-                <span className="type-dot" style={{ animationDelay: "0.4s" }}></span>
-              </>
-            )}
-          </div>
+          {live ? <LiveReply live={live} /> : (
+            <div className="live">
+              <p className="live-line">
+                <Dots />
+                {wakingBackend ? <span>Waking up the AI backend, this can take up to a minute on first use…</span>
+                  : changeJob ? <span role="status">{changeJob}</span>
+                    : canvasJob && <CanvasProgress job={canvasJob} elsewhere={!canvasJobHere} />}
+              </p>
+            </div>
+          )}
         </div>
       )}
 

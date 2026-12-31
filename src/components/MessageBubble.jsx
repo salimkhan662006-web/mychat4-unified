@@ -131,9 +131,9 @@ export default function MessageBubble({ message, thoughts, isStreaming, displaye
     <div id={`msg-${m.id}`} className={`msg-row ${m.role === "user" ? "user" : "ai"} ${long ? "long" : ""}`}>
       {m.role === "assistant" && <div className="msg-avatar"></div>}
       <div className="ai-response-stack">
+        {!acent && !record.inColumn && thinking}
         <div className="msg-bubble">
           {acent && m.role === "assistant" && !m.isGreeting && <div className="ax-head"><h3>Answer</h3></div>}
-          {!acent && !record.inColumn && thinking}
           {m.role === "assistant" ? (
             <Markdown text={shownText} streaming={isStreaming} tail={cursor} cites={cites} linkResults={linkResults} />
           ) : (

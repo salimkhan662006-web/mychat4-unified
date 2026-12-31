@@ -64,7 +64,7 @@ async function failed(res) {
  * Sends a chat message and returns the AI's reply plus which provider
  * answered. Works whether or not the user is logged in.
  */
-export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null, askMap = false, focusFiles = [], mayAsk = false, showThinking = false, change = {}, receipt = {}) {
+export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null, askMap = false, focusFiles = [], mayAsk = false, showThinking = false, change = {}, receipt = {}, onStep = () => {}) {
   // Only real conversation turns go to the AI: skip document cards, generated-file
   // cards, and the app's own greeting/status messages (isGreeting).
   const formattedHistory = history
@@ -81,6 +81,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
         body: JSON.stringify({
       history: formattedHistory.slice(-20), // the server only reads the last 20 anyway; keeps requests small
       message: newMessage,
+      live: true, // the server says what happens while the answer is made; an older one answers in one piece
       ...(boxId ? { box_id: boxId } : {}),
       ...(model && model !== "auto" ? { model } : {}),
       ...(thinking && thinking !== "low" ? { thinking } : {}), // UP-2a: low is the default, so it is not sent
@@ -107,6 +108,11 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
     throw await failed(res);
   }
 
+  if (res.headers.get("content-type")?.includes("ndjson")) {
+    const end = await readSteps(res, onStep);
+    if (end.type === "error") throw Object.assign(new Error(end.detail), { status: end.status, ...(end.receipt?.rounds ? { receipt: end.receipt } : {}) });
+    return end.data;
+  }
   return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note, images, images_note, stills, trace, thoughts, receipt } or { need: { files, near, commit, full_name }, trial_left } or { change: { paths, title, task, full_name }, provider, trial_left }
 }
 
@@ -639,19 +645,28 @@ async function askSteps(path, body, signal, onStep) {
     body: JSON.stringify(body),
   });
   if (!res.ok) throw told(await readErrorDetail(res), res.status);
+  const end = await readSteps(res, onStep);
+  if (end.type === "error") throw Object.assign(told(end.message), { used: end.used });
+  return end;
+}
+
+// Reads JSON lines as they arrive. Returns the last one ("done" or "error"); onStep gets every one before it.
+async function readSteps(res, onStep) {
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let rest = "";
   for (;;) {
-    const { done, value } = await reader.read();
+    const { done, value } = await reader.read().catch((err) => {
+      if (err?.name === "AbortError") throw err; // the Stop button
+      return { done: true };
+    });
     rest += decoder.decode(value, { stream: !done });
     const lines = rest.split("\n");
     rest = lines.pop();
     for (const line of lines) {
       if (!line.trim()) continue;
       const step = JSON.parse(line);
-      if (step.type === "done") return step;
-      if (step.type === "error") throw Object.assign(told(step.message), { used: step.used });
+      if (step.type === "done" || step.type === "error") return step;
       onStep(step);
     }
     if (done) throw new Error("The connection was lost.");

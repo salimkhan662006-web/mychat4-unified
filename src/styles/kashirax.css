@@ -55,7 +55,7 @@
 [data-look="kashirax"][data-reading] .app-root :is(.msg-bubble, .ai-response-stack, .search-card, .gen-card, .img-card, .msg-row.user .ai-response-stack) { max-width: 100%; }
 [data-look="kashirax"] .msg-avatar { display: none; }
 [data-look="kashirax"] .msg-row { flex-shrink: 0; }
-[data-look="kashirax"] .msg-row.ai > *:not(.typing-bubble) { flex: 1; min-width: 0; }
+[data-look="kashirax"] .msg-row.ai > * { flex: 1; min-width: 0; }
 [data-look="kashirax"] .app-root .msg-row .msg-bubble { background: none; border: 0; border-radius: 0; padding: 0; line-height: 1.6; -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* your question is the heading of its answer; a line parts it from the answer before */
 [data-look="kashirax"] .msg-row.user { justify-content: flex-start; }
@@ -74,7 +74,7 @@
 [data-look="kashirax"] .hero + .starter-wrap { margin: 0; padding: 0 0 8px; }
 
 /* things under an answer: lines, not boxes in a box */
-[data-look="kashirax"] .app-root :is(.link-box, .search-card, .gen-card, .doc-inline-card, .img-card, .typing-bubble) { background: none; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
+[data-look="kashirax"] .app-root :is(.link-box, .search-card, .gen-card, .doc-inline-card, .img-card) { background: none; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
 [data-look="kashirax"] .app-root .link-box { border-top: 1px solid var(--line); padding-top: 14px; }
 [data-look="kashirax"] :is(.msg-actions, .starter-wrap, .sg-wrap) { margin-left: 0; }
 [data-look="kashirax"] .msg-actions { margin-top: 0; }

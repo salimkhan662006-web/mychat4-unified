@@ -35,7 +35,7 @@ import HistorySidebar from "./HistorySidebar";
 import { useAuth } from "./AuthContext";
 import AuthScreen from "./AuthScreen";
 import { buildCompressedSaveFile, downloadSaveFile, parseCompressedSaveFile, unpackMessage } from "./eincm";
-import { keepThoughts, levelsOf, readShow, saveShow } from "./thinking";
+import { keepThoughts, nextLive, levelsOf, readShow, saveShow } from "./thinking";
 import { messageFromRow } from "./messageMapping";
 import { foldRows, replaceMessage, shownMessages } from "./messageVersions";
 import Backdrop from "./components/Backdrop";
@@ -170,6 +170,8 @@ export default function App() {
   // "Show the thinking": the switch, and what the models wrote before the answers on the screen: { message id: thoughts }.
   const [showThinking, setShowThinking] = useState(readShow);
   const [thoughts, setThoughts] = useState({});
+  // What the AI is doing right now, for the chat whose first message is `first`. See nextLive (thinking.js) and LiveReply.jsx.
+  const [live, setLive] = useState(null);
   const [receiptLines, setReceiptLines] = useState(() => new Map());
   useEffect(() => setThoughts((prev) => keepThoughts(prev, messages)), [messages]);
   // UP-2b pictures attached to the NEXT message: [{ key, id, url, width, height, bytes, name }]. `url` is a local
@@ -1197,9 +1199,19 @@ export default function App() {
       choice.notes.forEach((note) => pushMessage(systemMessage(note, { isStatus: true })));
     };
     const askTheAi = async (mayAsk) => {
-      const got = await withWakeDetection(
-        sendMessage(history, text, boxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap, approvedForRef.current.get(askedKey), mayAsk, showThinking, change, receipt)
-      );
+      let begun;
+      const first = new Promise((resolve) => { begun = resolve; }); // a server that says something is awake
+      const asking = sendMessage(history, text, boxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap, approvedForRef.current.get(askedKey), mayAsk, showThinking, change, receipt, (step) => {
+        begun();
+        setLive((now) => nextLive(now, step, messages[0]?.id));
+      });
+      let got;
+      try {
+        await withWakeDetection(Promise.race([first, asking]));
+        got = await asking;
+      } finally {
+        setLive(null);
+      }
       if (got.trial_left !== null && got.trial_left !== undefined) {
         setFrontierInfo((f) => (f ? { ...f, trial_left: got.trial_left } : f));
         if (got.trial_left <= 0) setSelectedModel("auto"); // trial used up: back to the free chain
@@ -2071,6 +2083,7 @@ export default function App() {
             changeOk={changeOk}
             changeAsk={changeAsk}
             changeJob={changeJob}
+            live={live?.first === messages[0]?.id ? live : null}
             wakingBackend={wakingBackend}
             errorMsg={errorMsg}
             importError={eincmImportError}

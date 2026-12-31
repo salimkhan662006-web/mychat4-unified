@@ -93,8 +93,8 @@
 [data-look="acentxe"][data-reading="narrow"] .main:not(.wf-open) > * { width: 100%; max-width: 780px; }
 [data-look="acentxe"] .msg-avatar { display: none; }
 [data-look="acentxe"] .msg-row { flex-shrink: 0; scroll-margin-top: 0; }
-[data-look="acentxe"][data-reading] .app-root :is(.msg-row.ai > *:not(.typing-bubble), .ai-response-stack, .msg-bubble, .gen-card, .img-card) { max-width: 100%; }
-[data-look="acentxe"] .msg-row.ai > *:not(.typing-bubble) { flex: 1; min-width: 0; }
+[data-look="acentxe"][data-reading] .app-root :is(.msg-row.ai > *, .ai-response-stack, .msg-bubble, .gen-card, .img-card) { max-width: 100%; }
+[data-look="acentxe"] .msg-row.ai > * { flex: 1; min-width: 0; }
 [data-look="acentxe"] .ai-response-stack { gap: 12px; }
 [data-look="acentxe"] .msg-row.user .ai-response-stack { width: 100%; align-items: stretch; }
 [data-look="acentxe"] .app-root .msg-row.user .msg-bubble {

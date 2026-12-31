@@ -19,6 +19,28 @@ export function keepThoughts(thoughts, messages) {
   return left.length === Object.keys(thoughts).length ? thoughts : Object.fromEntries(left);
 }
 
+// One step from the server (live_chat.py) added to what the screen shows while an answer is made. `first` is the id of the
+// chat's first message, so that nothing of it can show in another chat.
+export function nextLive(now, step, first) {
+  if (step.type === "ask") {
+    const before = now?.first === first && now.ai !== step.ai ? now.ai : null; // that one gave no answer
+    return { first, ai: step.ai, phase: "ask", text: "", before, since: Date.now() };
+  }
+  if (!now) return now;
+  if (step.type === "write") return { ...now, phase: "write", since: Date.now() };
+  if (step.type !== "think") return now;
+  return { ...now, phase: "think", text: now.text + (step.text || ""), why: step.why || now.why, since: now.phase === "think" ? now.since : Date.now() };
+}
+
+// "6 seconds", for how long a model thought. Empty when nobody measured it.
+export function secondsText(seconds) {
+  if (typeof seconds !== "number") return "";
+  const s = Math.round(seconds);
+  if (s < 1) return "less than a second";
+  if (s < 60) return s === 1 ? "1 second" : `${s} seconds`;
+  return `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}`;
+}
+
 const KEY = "mychat4_show_thinking";
 export function readShow() {
   try { return localStorage.getItem(KEY) === "1"; } catch { return false; }
