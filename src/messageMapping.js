@@ -41,6 +41,8 @@ export function messageFromRow(row) {
     structure: meta?.structure || null,
     // IM-5a: which file parts the AI was given and which the answer cited (never their text).
     ...(meta?.trace && Array.isArray(meta.trace.parts) ? { trace: meta.trace } : {}),
+    // Exodus step 5: only the receipt's id is saved with the answer. What it says comes from the server's own table.
+    ...(typeof meta?.receipt === "string" ? { receipt: { id: meta.receipt } } : {}),
     // Exodus step 4: the marks of "Check this answer".
     ...(checkFrom(meta?.check) ? { check: checkFrom(meta.check) } : {}),
     // UP-2b: only the NUMBER of pictures is saved, never the pictures, so a reopened chat shows a placeholder.
@@ -52,4 +54,4 @@ export function messageFromRow(row) {
     // Exodus step 3: the pull request this answer tells about.
     ...(sentFrom(meta?.sent) ? { sent: sentFrom(meta.sent) } : {}),
   };
-}
+}

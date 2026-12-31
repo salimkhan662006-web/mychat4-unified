@@ -56,14 +56,15 @@ async function readErrorDetail(res) {
 
 /** SEC-2: the error for a failed response: the server's own sentence, with the status in err.status, never in the text. */
 async function failed(res) {
-  return Object.assign(new Error(await readErrorDetail(res)), { status: res.status });
+  const receipt = await res.clone().json().then((d) => d?.receipt, () => null); // Exodus step 5: who got the text although no answer came
+  return Object.assign(new Error(await readErrorDetail(res)), { status: res.status, ...(receipt?.rounds ? { receipt } : {}) });
 }
 
 /**
  * Sends a chat message and returns the AI's reply plus which provider
  * answered. Works whether or not the user is logged in.
  */
-export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null, askMap = false, focusFiles = [], mayAsk = false, showThinking = false, change = {}) {
+export async function sendMessage(history, newMessage, boxId = null, model = null, thinking = null, signal = null, imageIds = null, video = null, askMap = false, focusFiles = [], mayAsk = false, showThinking = false, change = {}, receipt = {}) {
   // Only real conversation turns go to the AI: skip document cards, generated-file
   // cards, and the app's own greeting/status messages (isGreeting).
   const formattedHistory = history
@@ -96,6 +97,9 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
       ...(boxId && !change.refused ? { may_change: true } : {}),
       ...(boxId && change.agreed?.length ? { change_files: change.agreed } : {}), // 3b: the person said yes to changing these
       ...(focusFiles.length && boxId ? { focus_files: focusFiles } : {}),
+      // Exodus step 5: the receipt's id is made here, so it can be found after Stop. Without a chat it is not saved (incognito).
+      ...(receipt.id ? { receipt_id: receipt.id } : {}),
+      ...(receipt.chat ? { conversation_id: receipt.chat } : {}),
     }),
   });
 
@@ -103,7 +107,7 @@ export async function sendMessage(history, newMessage, boxId = null, model = nul
     throw await failed(res);
   }
 
-  return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note, images, images_note, stills, trace, thoughts } or { need: { files, near, commit, full_name }, trial_left } or { change: { paths, title, task, full_name }, provider, trial_left }
+  return res.json(); // { reply, provider, structure, trial_left, thinking, thinking_note, images, images_note, stills, trace, thoughts, receipt } or { need: { files, near, commit, full_name }, trial_left } or { change: { paths, title, task, full_name }, provider, trial_left }
 }
 
 /**
@@ -466,6 +470,10 @@ export const listBoxFiles = (boxId) =>
 // IM-5a: the text of one stored part (1-based), opened from an answer's "Used N parts" list.
 export const readBoxPart = (boxId, fileId, part) =>
   boxRequest("GET", `/boxes/${boxId}/files/${fileId}/parts/${part}`, null, "Could not load this part");
+// Exodus step 5: the receipts of a chat (one short line each), and one whole receipt.
+export const listReceipts = (chatId) =>
+  boxRequest("GET", `/conversations/${chatId}/receipts`, null, "Could not load the receipts");
+export const readReceipt = (id) => boxRequest("GET", `/receipts/${id}`, null, "Could not load this receipt");
 // SEC-2 part 4: "Never send to AI" on or off.
 export const setBoxFileAiOff = (boxId, fileId, off) =>
   boxRequest("PATCH", `/boxes/${boxId}/files/${fileId}`, { ai_off: off }, "Could not change this file");

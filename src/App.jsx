@@ -21,6 +21,7 @@ import {
   askCanvas,
   getCanvasUse,
   openBoxFileInCanvas,
+  listReceipts,
 } from "./api";
 import { changeAnswer } from "./repoChange";
 import { baseName } from "./repoPick";
@@ -43,6 +44,7 @@ import { useAppearance } from "./AppearanceContext";
 import { useLook } from "./useLook";
 import { useNeoChats } from "./neoChats";
 import { RecordColumn } from "./recordContext";
+import { ReceiptLines } from "./receipts";
 import { NeoCommand, NeoHead, NeoNav, NeoTabs } from "./components/NeoFrame";
 import { AcentHead, AcentMap } from "./components/AcentFrame";
 import { useNeoKeys } from "./useNeoKeys";
@@ -168,6 +170,7 @@ export default function App() {
   // "Show the thinking": the switch, and what the models wrote before the answers on the screen: { message id: thoughts }.
   const [showThinking, setShowThinking] = useState(readShow);
   const [thoughts, setThoughts] = useState({});
+  const [receiptLines, setReceiptLines] = useState(() => new Map());
   useEffect(() => setThoughts((prev) => keepThoughts(prev, messages)), [messages]);
   // UP-2b pictures attached to the NEXT message: [{ key, id, url, width, height, bytes, name }]. `url` is a local
   // preview (blob:) that never leaves this browser; `id` is the server's 10-minute memory hold. Never in incognito.
@@ -988,6 +991,12 @@ export default function App() {
         return;
       }
       setMessages(foldRows(msgs.map(messageFromRow)));
+      // Exodus step 5: "Shared 2 files with 2 AIs" needs the numbers. Without them the button says "Receipt".
+      if (msgs.some((m) => m.meta?.receipt)) {
+        listReceipts(id)
+          .then((d) => seq === loadSeqRef.current && setReceiptLines(new Map(d.receipts.map((r) => [r.id, r]))))
+          .catch((err) => console.warn("Receipts could not be listed (non-fatal):", err.message));
+      }
     } catch (err) {
       if (seq !== loadSeqRef.current) return;
       setMessages([systemMessage("Couldn't load this chat. Please try again.", { isStatus: true })]);
@@ -1175,10 +1184,12 @@ export default function App() {
     setStoppable(true);
     const boxId = effectiveBoxId;
     const askedKey = `${boxId}\n${text}`;
+    const receipt = { id: crypto.randomUUID(), chat: convId }; // Exodus step 5: one for all rounds of this question
+    const receiptNote = convId ? { receipt: { id: receipt.id } } : {}; // incognito: after Stop there is nothing to look up
     const change = { agreed: [], refused: false }; // step 3b: the files they said yes to, or a no
     let stage = "before"; // then "sent", "asking" while the card shows what the AI asked for, "changing" while a change is written or waits
     const stoppedEarly = () => pushMessage(systemMessage("Stopped before the AI was asked, so this message doesn't count toward your limits.", { isStatus: true }));
-    const stoppedAsking = () => pushMessage(systemMessage("Stopped before an answer. The AI had read your message to ask for files, so it counts toward your daily limits.", { isStatus: true }));
+    const stoppedAsking = () => pushMessage(systemMessage("Stopped before an answer. The AI had read your message to ask for files, so it counts toward your daily limits.", { isStatus: true, ...receiptNote }));
     const keepChoice = (choice) => {
       if (choice.approved.length) {
         approvedForRef.current.set(askedKey, [...new Set([...(approvedForRef.current.get(askedKey) || []), ...choice.approved])]);
@@ -1187,7 +1198,7 @@ export default function App() {
     };
     const askTheAi = async (mayAsk) => {
       const got = await withWakeDetection(
-        sendMessage(history, text, boxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap, approvedForRef.current.get(askedKey), mayAsk, showThinking, change)
+        sendMessage(history, text, boxId, selectedModel, selectedThinking, controller.signal, pictureIds, videoInfo, askMap, approvedForRef.current.get(askedKey), mayAsk, showThinking, change, receipt)
       );
       if (got.trial_left !== null && got.trial_left !== undefined) {
         setFrontierInfo((f) => (f ? { ...f, trial_left: got.trial_left } : f));
@@ -1271,11 +1282,13 @@ export default function App() {
         provider: providerTag(data),
         structure: data.structure || null,
         ...(data.trace ? { trace: data.trace } : {}), // IM-5a: the answer trace
+        ...(data.receipt ? { receipt: data.receipt } : {}),
         ...extra,
       }, {
         provider: providerTag(data),
         ...(data.structure ? { structure: data.structure } : {}),
         ...(data.trace ? { trace: data.trace } : {}), // IM-5a: saved so a reopened chat shows it too
+        ...(data.receipt?.saved ? { receipt: data.receipt.id } : {}),
         ...(extra.regenerated ? { regenerated: true } : {}),
       }, swap, data.thoughts);
       // A plain note when the answer used a lower level than the one picked (a daily limit, or Max on a free model).
@@ -1293,7 +1306,7 @@ export default function App() {
       if (err?.name === "AbortError") {
         pushMessage(systemMessage(
           `Stopped. ${swap ? "Nothing was replaced" : "The answer was not shown"}, but this message still counts toward your daily limits (and a trial message, if you picked a trial model).`,
-          { isStatus: true }
+          { isStatus: true, ...receiptNote }
         ));
         return false;
       }
@@ -1301,6 +1314,15 @@ export default function App() {
         // Frontier trial is used up: stop offering it and fall back to the free chain.
         setFrontierInfo((f) => (f ? { ...f, trial_left: 0 } : f));
         setSelectedModel("auto");
+      }
+      // Exodus step 5: no answer, but the text may have left. No status = the connection broke, so nobody knows.
+      if (stage === "sent" && hereRef.current.chat === convId) {
+        const got = err?.receipt;
+        if (got?.rounds.at(-1).to.length) {
+          pushMessage(systemMessage(got.ais ? "No answer came back, but your message was sent." : "No AI could be reached, so nothing was sent.", { isStatus: true, receipt: got }));
+        } else if (!err?.status && convId) {
+          pushMessage(systemMessage("The connection was lost, so your message may have been sent.", { isStatus: true, ...receiptNote }));
+        }
       }
       throw err;
     } finally {
@@ -2023,6 +2045,7 @@ export default function App() {
 
           <CanvasStrip canvases={canvases} openId={canvasId} onOpen={(id) => showCanvas(canvasChat, id)} />
 
+          <ReceiptLines.Provider value={receiptLines}>
           <RecordColumn.Provider value={recordColumn}>
           <OpenInCanvas.Provider value={isIncognito ? null : openCodeInCanvas}>
           <CanvasCards.Provider
@@ -2070,6 +2093,7 @@ export default function App() {
           </CanvasCards.Provider>
           </OpenInCanvas.Provider>
           </RecordColumn.Provider>
+          </ReceiptLines.Provider>
 
           <ChatInput
             input={input}
