@@ -15,7 +15,7 @@ import { useReceipt } from "../useReceipt";
 import FileCheck from "./FileCheck";
 import Icon from "./Icon";
 import PartText from "./PartText";
-import { ReceiptPanel, ReceiptPill } from "./Receipt";
+import { ReceiptPanel, ReceiptPill, ReceiptRow } from "./Receipt";
 
 function PartRow({ boxId, p }) {
   const [open, setOpen] = useState(false);
@@ -41,7 +41,7 @@ function PartRow({ boxId, p }) {
 // savedIdOf: gives the answer's id in the database. Missing in an incognito chat, whose answers can't be checked.
 export default function AnswerTrace({ message, onShowInGraph, savedIdOf }) {
   const trace = message.trace;
-  const { check, fresh, busy, error, run } = useAnswerCheck(message.check, () => savedIdOf(message));
+  const { check, fresh, busy, error, run, receipt: checkReceipt } = useAnswerCheck(message.check, () => savedIdOf(message));
   const [open, setOpen] = useState(false);
   const isMobile = useIsMobile();
   const receipt = useReceipt(message.receipt);
@@ -73,7 +73,7 @@ export default function AnswerTrace({ message, onShowInGraph, savedIdOf }) {
       </div>
       {busy && <div className="check-hint" role="status">Comparing each sentence with your approved files.</div>}
       {error && <div className="check-error" role="alert">{error}</div>}
-      {receipt && <ReceiptPanel r={receipt} trace={trace} />}
+      {receipt && <ReceiptPanel r={receipt} trace={trace} check={checkReceipt} />}
       {!receipt && open && (
         <div className="trace-panel">
           {parts.length > 0 && (
@@ -97,6 +97,7 @@ export default function AnswerTrace({ message, onShowInGraph, savedIdOf }) {
         </div>
       )}
       {check && <FileCheck check={check} fresh={fresh} />}
+      {!receipt && <ReceiptRow receipt={checkReceipt} />}
     </div>
   );
 }

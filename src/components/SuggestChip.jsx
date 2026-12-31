@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Lightbulb } from "lucide-react";
 import { suggestBoxNotes, addBoxNote } from "../api";
 import Icon from "./Icon";
+import { ReceiptRow } from "./Receipt";
 import { press } from "../press";
 
 const MAX_NOTE = 500;
@@ -16,10 +17,12 @@ export default function SuggestChip({ boxId, userMessage, reply }) {
   const [skipped, setSkipped] = useState(0);
   const [savedCount, setSavedCount] = useState(0);
   const [error, setError] = useState("");
+  const [receipt, setReceipt] = useState(null); // Exodus step 5: only here, it is not saved
 
   async function handleSuggest() {
     setStatus("loading");
     setError("");
+    setReceipt(null);
     try {
       const data = await suggestBoxNotes(boxId, userMessage.slice(0, 4000), reply.slice(0, 6000));
       const list = (data.suggestions || []).map((text, i) => ({
@@ -30,10 +33,12 @@ export default function SuggestChip({ boxId, userMessage, reply }) {
         busy: false,
       }));
       setItems(list);
+      setReceipt(data.receipt || null);
       setSkipped(data.skipped || 0);
       setStatus(list.length ? "ready" : "done");
     } catch (err) {
       setError(err.message);
+      setReceipt(err.receipt || null);
       setStatus("idle");
     }
   }
@@ -127,6 +132,8 @@ export default function SuggestChip({ boxId, userMessage, reply }) {
             : "Nothing worth saving from this reply."}
         </div>
       )}
+
+      <ReceiptRow receipt={receipt} />
     </div>
   );
 }

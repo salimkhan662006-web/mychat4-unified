@@ -132,7 +132,7 @@ export default function ChatInput({
   input, onInputChange, onKeyDown, onSend, onGenerate, onToggleSearch, searchMode,
   loading, generating, searching, uploading, onUploadFiles,
   activeDoc, onClearDoc, models, frontierInfo, selectedModel, onSelectModel,
-  isIncognito, imageOpen, onToggleImage, onImageStarted, imageBusy,
+  isIncognito, imageOpen, onToggleImage, onImageStarted, imageBusy, imageChat,
   selectedThinking, onSelectThinking, showThinking, onShowThinking, canStop, onStop,
   pictures = [], pictureBusy = false, preparing = false, onRemovePicture, video = null, onRemoveVideo,
   modelSees = false, visionModel = null, onUseVisionModel,
@@ -352,6 +352,7 @@ export default function ChatInput({
         onClose={onToggleImage}
         onStarted={onImageStarted}
         busy={!!imageBusy}
+        chat={imageChat}
       />
 
       <UploadTray

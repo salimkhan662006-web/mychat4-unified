@@ -5,9 +5,12 @@ import Icon from "./Icon";
 import AnswerCheck from "./AnswerCheck";
 import WroteIt from "./WroteIt";
 import AnswerRecord from "./AnswerRecord";
+import { ReceiptPanel, ReceiptPill, ReceiptRow, ReceiptTile } from "./Receipt";
 import { AcentFacts } from "./AcentParts";
 import { useLook } from "../useLook";
 import { useRecord } from "../recordContext";
+import { useAnswerCheck } from "../useAnswerCheck";
+import { useReceipt } from "../useReceipt";
 import { dayText, warningText } from "../searchWarning";
 import { press } from "../press";
 
@@ -67,6 +70,10 @@ export default function SearchCard({ message, models }) {
   const warning = warningText(m.warning);
   const record = useRecord(m.id); // NeoXA: the column beside the chat
   const acent = useLook() === "acentxe";
+  // m.saving gives the id of an answer that has just arrived, or null when saving failed.
+  const checking = useAnswerCheck(m.check, async () => m.savedId || (await m.saving));
+  const receipt = useReceipt(m.receipt); // Exodus step 5: Tavily got the question, then an AI got it with the pages
+  const panel = receipt && <ReceiptPanel r={receipt} check={checking.receipt} />;
   const card = (
       <div className="search-card">
         {acent ? <div className="ax-head"><h3>Answer</h3></div> : <div className="search-card-label"><Icon icon={Search} size={13} className="ico-inline" />Web search</div>}
@@ -85,7 +92,8 @@ export default function SearchCard({ message, models }) {
         <div className="search-card-answer">
           {renderAnswerWithCitations(m.content, m.id)}
         </div>
-        <AnswerCheck message={m} />
+        <AnswerCheck message={m} state={checking} />
+        {!receipt && <ReceiptRow receipt={checking.receipt} />}
         {m.sources?.length > 0 && (
           <div className="search-sources">
             <div className="search-sources-label">Sources</div>
@@ -112,13 +120,20 @@ export default function SearchCard({ message, models }) {
             ))}
           </div>
         )}
-        {!record.inColumn && !acent && <WroteIt provider={m.provider} models={models} did="answered from these web results." />}
+        {!record.inColumn && !acent && (
+          <WroteIt provider={m.provider} models={models} did="answered from these web results.">
+            {receipt && <> <button type="button" className="btn-bare rcp-word" title="Which AI got what" {...receipt.press}>Receipt</button></>}
+          </WroteIt>
+        )}
+        {!record.inColumn && !acent && panel}
         <AnswerRecord
           record={record}
           provider={m.provider}
           models={models}
           rows={[["Source", "Web pages", "good"], ["Web search", "Used"], ["Pages", m.sources?.length], ["Warning", warning?.title, "warn"]]}
-        />
+        >
+          {receipt && <div className="answer-trace"><div className="trace-row"><ReceiptPill r={receipt} /></div>{panel}</div>}
+        </AnswerRecord>
       </div>
   );
   return (
@@ -127,7 +142,9 @@ export default function SearchCard({ message, models }) {
       {acent ? (
         <div className="ai-response-stack">
           {card}
-          <AcentFacts sources={["Memory", "Web"]} used="Web" note={`Written from ${m.sources?.length || 0} web page${m.sources?.length === 1 ? "" : "s"}.`} provider={m.provider} models={models} />
+          <AcentFacts sources={["Memory", "Web"]} used="Web" note={`Written from ${m.sources?.length || 0} web page${m.sources?.length === 1 ? "" : "s"}.`} provider={m.provider} models={models}>
+            {receipt && <ReceiptTile r={receipt}>{panel}</ReceiptTile>}
+          </AcentFacts>
         </div>
       ) : card}
     </div>

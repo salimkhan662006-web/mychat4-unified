@@ -348,6 +348,7 @@
 .rcp-fact > span:first-child { flex: 1 1 0; min-width: 0; }
 .rcp-fact .rcp-soft { display: block; }
 .rcp-soft { font-size: 12.5px; color: var(--text-muted); }
+.rcp-soft.warn { color: var(--warn); }
 .rcp-value { text-align: right; font-variant-numeric: tabular-nums; }
 .rcp-mark { font-weight: 500; }
 .rcp-mark.good { color: var(--good); }
@@ -364,6 +365,17 @@
 .rcp-word { padding: 4px 2px; }
 .msg-bubble > .rcp { margin-top: 10px; }
 .ax-tile > .rcp { margin-top: 10px; border: 0; padding: 0; }
+.rcp-row { margin-top: 10px; }
+.rcp .rcp-row { margin-top: 0; }
+.rcp .rcp-row .rcp { margin-top: 8px; border: 0; border-left: 2px solid var(--line); border-radius: 0; padding: 0 0 0 12px; background: none; }
+
+/* "Everything shared in this chat" (SharedInChat.jsx) */
+.shared-dialog { display: flex; flex-direction: column; width: 560px; max-height: min(720px, 100%); outline: none; }
+.shared-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.shared-head .cf-title { margin: 0; }
+.shared-close { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px -12px -10px 0; color: var(--text-muted); }
+.shared-body { margin-top: 8px; overflow-y: auto; }
+.shared-body .rcp-name { overflow-wrap: anywhere; font-weight: 600; }
 @media (max-width: 720px) {
   .rcp .rcp-file, .rcp .rcp-part, .rcp-again { min-height: 44px; }
   .rcp-word { display: inline-flex; align-items: center; min-height: 44px; }

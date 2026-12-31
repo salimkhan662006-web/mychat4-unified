@@ -24,7 +24,7 @@ import Thinking from "./Thinking";
 import WroteIt from "./WroteIt";
 import MessageTools from "./MessageTools";
 import AnswerRecord from "./AnswerRecord";
-import { ReceiptPanel, ReceiptPill } from "./Receipt";
+import { ReceiptPanel, ReceiptPill, ReceiptTile } from "./Receipt";
 import { AcentFacts } from "./AcentParts";
 import { useLook } from "../useLook";
 import { useRecord } from "../recordContext";
@@ -182,13 +182,7 @@ export default function MessageBubble({ message, thoughts, isStreaming, displaye
           >
             {thinking}
             {plain && (
-              <section className="ax-tile th-tile">
-                <div className="ax-head">
-                  <h3>Data receipt</h3>
-                  <button type="button" className="btn-bare ax-act" aria-label={receipt.open ? "Hide the data receipt" : "Show the data receipt"} {...receipt.press}>{receipt.open ? "Hide" : "Show"}</button>
-                </div>
-                {receipt.open ? <ReceiptPanel r={receipt} /> : <p>{receipt.summary === "Receipt" ? "Which AI got what." : `${receipt.summary}.`}</p>}
-              </section>
+              <ReceiptTile r={receipt}><ReceiptPanel r={receipt} /></ReceiptTile>
             )}
             {links.length > 0 && linkBox}
           </AcentFacts>

@@ -32,6 +32,7 @@ import FilePicker from "./FilePicker";
 import ProposalList from "./ProposalList";
 import UseProposals from "./UseProposals";
 import Icon from "./Icon";
+import { ReceiptRow } from "./Receipt";
 import { press, pressRow } from "../press";
 
 export default function BoxLines({ boxId, version, onError, onOpenGraph, onProposalsChange, followAi = false, onFollowAiChange }) {
@@ -42,6 +43,7 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
   const [busy, setBusy] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [note, setNote] = useState("");
+  const [suggestReceipt, setSuggestReceipt] = useState(null); // Exodus step 5: of the last "Suggest groups", not saved
   const [aId, setAId] = useState("");
   const [bId, setBId] = useState("");
   const [label, setLabel] = useState("");
@@ -291,8 +293,10 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
     onError("");
     setNote("");
     setSuggesting(true);
+    setSuggestReceipt(null);
     try {
       const r = await suggestBoxGroups(boxId);
+      setSuggestReceipt(r.receipt || null);
       await load(true);
       const n = (r.proposals || []).length;
       const parts = [n ? `${n} proposal${n === 1 ? "" : "s"} waiting for your approval.` : "Nothing worth proposing right now."];
@@ -300,6 +304,7 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
       setNote(parts.join(" "));
     } catch (err) {
       onError(err.message);
+      setSuggestReceipt(err.receipt || null);
     } finally {
       setSuggesting(false);
     }
@@ -569,6 +574,7 @@ export default function BoxLines({ boxId, version, onError, onOpenGraph, onPropo
             secret or personal number), which files are connected and how, and your group names with their files to
             an AI provider. Nothing becomes a group until you approve it.
           </div>
+          <ReceiptRow receipt={suggestReceipt} />
 
           {pickOpen && (
             <div className="bx-line-form">

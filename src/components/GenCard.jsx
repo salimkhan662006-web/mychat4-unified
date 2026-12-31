@@ -2,6 +2,7 @@
 
 import { Presentation, Table, Maximize2, Download } from "lucide-react";
 import Icon from "./Icon";
+import { ReceiptRow } from "./Receipt";
 import { press } from "../press";
 
 export default function GenCard({ message, onExpand, onDownload }) {
@@ -73,6 +74,7 @@ export default function GenCard({ message, onExpand, onDownload }) {
         >
           <Icon icon={Download} size={14} className="ico-inline" />Download {isPptx ? ".pptx" : ".xlsx"}
         </div>
+        <ReceiptRow receipt={m.receipt} />
       </div>
     </div>
   );

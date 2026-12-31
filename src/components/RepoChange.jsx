@@ -1,11 +1,12 @@
 // Exodus step 3: a change to the connected repository waits here for the person: Approve, Edit or Deny, file by file.
 // Used in the chat (the AI suggests) and in SendToGithub.jsx (a file of the person's own). Nothing is on GitHub before
 // "Approve and send", and then only as a pull request. The server checks everything again.
-// ask = { boxId, full_name, title, byAi, items, failed, changed, finish }. finish gets { sent, items }, { denied, items } or { again }.
+// ask = { boxId, full_name, title, byAi, items, failed, changed, receipt, finish }. finish gets { sent, items }, { denied, items } or { again }.
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, ExternalLink, GitPullRequest } from "lucide-react";
 import Icon from "./Icon";
 import ChangeMarks from "./ChangeMarks";
+import { ReceiptRow } from "./Receipt";
 import { baseName } from "../repoPick";
 import { doubtful } from "../fileCheck";
 import { countFiles, sizeOf } from "../repoChange";
@@ -245,6 +246,7 @@ export default function RepoChange({ ask }) {
   return (
     <section className="ra-card rc-card" ref={cardRef} aria-label={byAi ? "The AI waits for your approval of a change" : "Send a file to GitHub"}>
       {body}
+      {!editing && <ReceiptRow receipt={ask.receipt} />}
       {busy && <div className="ra-note" role="status">{busy}</div>}
       {error && <div className="ra-note ra-error" role="alert">{error}</div>}
     </section>

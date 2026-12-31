@@ -9,7 +9,9 @@ import { sentFrom } from "./repoChange";
 export function messageFromRow(row) {
   const meta = row.meta && typeof row.meta === "object" ? row.meta : null;
   // `replaces` = the row this one stands in for (a regenerated answer, an edited message); see messageVersions.js.
-  const base = { id: row.id, role: row.role, content: row.content, ...(meta?.replaces ? { replaces: meta.replaces } : {}) };
+  // Exodus step 5: only the receipt's id is saved with the answer. What it says comes from the server's own table.
+  const receipt = typeof meta?.receipt === "string" ? { receipt: { id: meta.receipt } } : {};
+  const base = { id: row.id, role: row.role, content: row.content, ...receipt, ...(meta?.replaces ? { replaces: meta.replaces } : {}) };
 
   if (meta?.type === "search-card") {
     return {
@@ -41,8 +43,6 @@ export function messageFromRow(row) {
     structure: meta?.structure || null,
     // IM-5a: which file parts the AI was given and which the answer cited (never their text).
     ...(meta?.trace && Array.isArray(meta.trace.parts) ? { trace: meta.trace } : {}),
-    // Exodus step 5: only the receipt's id is saved with the answer. What it says comes from the server's own table.
-    ...(typeof meta?.receipt === "string" ? { receipt: { id: meta.receipt } } : {}),
     // Exodus step 4: the marks of "Check this answer".
     ...(checkFrom(meta?.check) ? { check: checkFrom(meta.check) } : {}),
     // UP-2b: only the NUMBER of pictures is saved, never the pictures, so a reopened chat shows a placeholder.
