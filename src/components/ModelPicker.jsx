@@ -111,7 +111,7 @@ export default function ModelPicker({ models, frontierInfo, value, onChange, dis
     ? `Not with ${current.label}. Qwen4 and Kimi can.`
     : current.id === "auto"
     ? "Auto asks Qwen4 first, because it can show it"
-    : "One closed line with each answer";
+    : "Live while it thinks, then one closed line";
   const maxLockedReason = isFrontier && !frontierReady ? "Your free trial messages are used up." : "";
 
   const hint =
