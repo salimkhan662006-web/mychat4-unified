@@ -159,8 +159,8 @@ export default function AppearanceSection() {
 
       {neo && (
         <div className="app-section app-choice app-wide-only">
-          <div className="app-section-title">Answer record</div>
-          <div className="app-section-desc">The column on the right of a chat: model, source and links.</div>
+          <div className="app-section-title">Right sidebar</div>
+          <div className="app-section-desc">The answer record beside a chat, the access record beside a workforce.</div>
           <div className="app-option-row">
             {["shown", "hidden"].map((v) => (
               <div

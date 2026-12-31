@@ -1,7 +1,7 @@
 // NeoXA: the header with the search box, the menu on the left and the tabs of the open chats.
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Activity, Clock, CornerDownLeft, Download, FilePlus2, Image as ImageIcon, MessageSquare, Moon, Orbit, Package, Palette, Plus, Search, SquareCode,
+  Activity, Clock, CornerDownLeft, Download, FilePlus2, Image as ImageIcon, MessageSquare, Moon, Orbit, Package, Palette, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus, Search, SquareCode,
   Sun, User, VenetianMask, X,
 } from "lucide-react";
 import Icon from "./Icon";
@@ -11,21 +11,38 @@ import { useAppearance } from "../AppearanceContext";
 
 const keyName = (letter) => (MAC ? `⌘ ${letter}` : `Ctrl ${letter}`);
 
-export function NeoHead({ onSearch, onLook, page }) {
+function PanelButton({ icon, word, open, onClick, className = "" }) {
+  return (
+    <button type="button" className={`btn-bare nx-panel ${className}`} title={word} aria-label={word} aria-expanded={open} onClick={onClick}>
+      <Icon icon={icon} size={18} />
+    </button>
+  );
+}
+
+// canMenu / canSide: there is room for a wide menu, and there is a record to show. Without them there is nothing to collapse.
+export function NeoHead({ onSearch, onLook, page, canMenu, canSide }) {
   const { settings, updateSetting } = useAppearance();
   const next = settings.neoTone === "light" ? "dark" : "light";
+  const menuOpen = settings.neoMenu !== "icons";
+  const sideOpen = settings.answerRecord !== "hidden";
+  const record = page === "workforces" ? "access record" : "answer record";
   return (
     <header className="nx-head">
-      <div className="nx-brand"><i><Icon icon={Orbit} size={17} /></i><div className="brand-mark">Isahiri<span>AI</span></div></div>
+      <div className="nx-brand"><i><Icon icon={Orbit} size={17} /></i><div className="brand-mark">Isahiri<span>AI</span></div>
+        {canMenu && <PanelButton icon={menuOpen ? PanelLeftClose : PanelLeftOpen} word={menuOpen ? "Collapse the menu" : "Expand the menu"} open={menuOpen} onClick={() => updateSetting("neoMenu", menuOpen ? "icons" : "wide")} />}
+      </div>
       <button type="button" className="btn-bare nx-search" onClick={onSearch} aria-haspopup="dialog">
         <Icon icon={Search} size={16} /><span>Go to a chat, a workforce or a command</span><kbd>{keyName("K")}</kbd>
       </button>
+      <div className="nx-head-end">
+      {canSide && <PanelButton className="nx-panel-side" icon={sideOpen ? PanelRightClose : PanelRightOpen} word={`${sideOpen ? "Hide" : "Show"} the ${record}`} open={sideOpen} onClick={() => updateSetting("answerRecord", sideOpen ? "hidden" : "shown")} />}
       <button type="button" className="btn-bare nx-tone" title={`Switch to ${next}`} aria-label={`Switch to ${next}`} onClick={() => updateSetting("neoTone", next)}>
         <Icon icon={next === "light" ? Sun : Moon} size={17} />
       </button>
       <button type="button" className="btn-bare nx-look" aria-current={page === "look" ? "page" : undefined} onClick={onLook}>
         <Icon icon={Palette} size={17} />Look
       </button>
+      </div>
     </header>
   );
 }
